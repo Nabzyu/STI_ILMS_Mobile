@@ -1,10 +1,17 @@
 ---
-gsd_state_version: '1.0'
-status: planning
+gsd_state_version: "1.0"
+current_phase: 1
+current_phase_name: Sign-in Contract and Session End
+status: executing
+stopped_at: Roadmap and state initialized; awaiting approval
+last_updated: "2026-11-12T13:48:41.342Z"
+last_activity: 2026-11-12
+last_activity_desc: Roadmap created (6 phases, 24/24 v1 requirements mapped)
+state_head: 6e08d70256aa24ecee796c4bb99c935f71dd15ed
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 0
+  total_plans: 3
   completed_plans: 0
   percent: 0
 ---
@@ -20,9 +27,9 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Phase: 1 of 6 (Sign-in Contract and Session End)
+Phase: 1 (Sign-in Contract and Session End) — READY TO EXECUTE
 Plan: 0 of TBD in current phase
-Status: Ready to plan
+Status: Ready to execute
 Last activity: 2026-11-12 - Roadmap created (6 phases, 24/24 v1 requirements mapped)
 
 Progress: [░░░░░░░░░░] 0%
@@ -69,6 +76,10 @@ None yet.
 - [Phase 3]: Before planning, confirm the current stable `security-crypto` release. Upstream has deprecated its APIs, so check whether that changes the approach. Re-test restore on API 26
 - [Phase 5]: There is no DI framework, so the fake API needs a seam into the Application-scoped repository for instrumented tests
 - [Phase 6]: AGP 9 + R8 may need keep rules for the Retrofit and JSON DTOs. The smoke test's print request creates real data on production
+- [Phase 1, plan gate 2026-11-12]: Ethan force-proceeded past the plan checker's max 3 iterations with 2 warnings accepted as known risks, for `/gsd-verify-work` to re-surface:
+  - W1: the `loadAttendancePass` skip-write-after-sign-out guard (01-01 Task 2, T-01-10) is pinned only by an awk ordering gate, not a behavioural test
+  - W2: Coil's process-wide image memory cache (profile avatar, `ProfileScreen.kt` `memoryCachePolicy(ENABLED)`) is not cleared on session end
+  - Ethan also accepted Gradle verify latency over 30 s (`01-VALIDATION.md`)
 - [UI phases 2, 5]: Confirm UI changes on an emulator with the project's `android-visual-verification` skill. Compose previews are not proof
 
 ## Deferred Items

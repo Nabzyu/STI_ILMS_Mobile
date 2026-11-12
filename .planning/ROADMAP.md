@@ -34,8 +34,13 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 3 plans
 
 Plans:
+**Wave 1**
 - [ ] 01-01-PLAN.md — Tracer plus ApiClient session-end mapping: SessionStorage seam, endSessionIfNeeded with stale-token guard, raw download paths, SessionEndMappingTest (REL-03, REL-04, TEST-03)
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 01-02-PLAN.md — Nothing left behind: reflection guard LogoutClearsStateTest, the missing resets, shouldReturnToSignIn (TEST-01, REL-03)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 01-03-PLAN.md — Sign-in body pinned by loginRequestFor and LoginRequestBodyTest; bug report, wiki and CONCERNS.md corrected (REL-05, TEST-04)
 
 ### Phase 2: Resilient Dashboard Refresh
