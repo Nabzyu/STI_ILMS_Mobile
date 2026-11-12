@@ -414,6 +414,7 @@ class LibraryRepository(
         activityTracker.stop()
         sessionStore.clear()
         clearLocalData()
+        clearPendingRecovery()
         session = LibrarySession()
     }
 
@@ -1260,6 +1261,10 @@ class LibraryRepository(
         printUnavailableReason = null
         clearance = null
         clearanceError = null
+        isLoading = false
+        printDocxAutoCountAvailable = true
+        isPrintSubmitting = false
+        isClearanceLoading = false
         lastError = null
     }
 
