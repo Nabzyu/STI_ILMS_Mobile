@@ -15,6 +15,11 @@ import com.example.stismartlib.ui.auth.UserType
 import com.example.stismartlib.ui.dashboard.DashboardScreen
 import com.example.stismartlib.ui.dashboard.staff.StaffHomeScreen
 
+/** True when the session has ended and the student is on a screen that needs one. */
+fun shouldReturnToSignIn(isAuthenticated: Boolean, route: String?): Boolean =
+    !isAuthenticated && route != null && route != Screen.Login.route &&
+        route != Screen.ActivateAccount.route && route != Screen.ForgotPassword.route
+
 @Composable
 fun AppNavGraph(startDestination: String = Screen.Login.route) {
 
@@ -25,11 +30,7 @@ fun AppNavGraph(startDestination: String = Screen.Login.route) {
     // The session can end outside a screen's control (server code, 10-minute idle limit).
     // Send the user back to sign-in; the login screen shows the reason.
     LaunchedEffect(isAuthenticated) {
-        if (isAuthenticated) return@LaunchedEffect
-        val route = navController.currentDestination?.route
-        if (route != null && route != Screen.Login.route && route != Screen.ActivateAccount.route &&
-            route != Screen.ForgotPassword.route
-        ) {
+        if (shouldReturnToSignIn(isAuthenticated, navController.currentDestination?.route)) {
             navController.navigate(Screen.Login.route) {
                 popUpTo(0) { inclusive = true }
             }
