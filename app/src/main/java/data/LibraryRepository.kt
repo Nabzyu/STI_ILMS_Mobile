@@ -389,7 +389,7 @@ class LibraryRepository(
         val accountId = session.accountId
         try {
             val data = ApiClient.unwrap(ApiClient.api.sessionActivity())
-            if (session.isAuthenticated && session.accountId == accountId) {
+            if (session.isStillSignedInAs(accountId)) {
                 data.token?.takeIf { it.isNotBlank() }?.let(sessionStore::updateToken)
                 activityTracker.markPinged(clock())
             }
@@ -1042,7 +1042,8 @@ class LibraryRepository(
     }
 
     suspend fun loadAttendancePass() = withContext(Dispatchers.IO) {
-        val pass = ApiClient.unwrap(ApiClient.api.attendancePass())
+        val accountId = session.accountId
+        val pass =ApiClient.unwrap(ApiClient.api.attendancePass())
         val png = try {
             val pngResponse = ApiClient.api.attendancePassPng()
             if (pngResponse.isSuccessful) {
@@ -1057,8 +1058,9 @@ class LibraryRepository(
             if (error is kotlinx.coroutines.CancellationException) throw error
             null
         }
-        // The PNG reply, or a parallel one, may have ended the session; do not write the pass back.
-        if (!session.isAuthenticated) return@withContext
+        // The PNG reply, or a parallel one, may have ended the session, and another account may have
+        // signed in since; write the pass only for the account that asked for it.
+        if (!session.isStillSignedInAs(accountId)) return@withContext
         attendancePass = AttendancePass(
             schoolId = pass.profile?.schoolId ?: session.schoolId,
             fullName = pass.profile?.name ?: session.userName,

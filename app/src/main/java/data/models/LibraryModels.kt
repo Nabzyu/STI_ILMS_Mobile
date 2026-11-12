@@ -223,7 +223,11 @@ data class LibrarySession(
     val schoolId: String = "",
     val accountId: Int = 0,
     val isAuthenticated: Boolean = false,
-)
+) {
+    /** True when the account that started a request is still the one signed in, so its late reply may be written back. */
+    fun isStillSignedInAs(startedForAccountId: Int): Boolean =
+        isAuthenticated && accountId == startedForAccountId
+}
 
 enum class AvatarApprovalStatus(val label: String) {
     NONE("No photo"),
