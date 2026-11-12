@@ -1,0 +1,91 @@
+# Requirements: STI ILMS Mobile
+
+**Defined:** 2026-11-12
+**Core Value:** A student can sign in, see their own library data and borrow books reliably, with one account's data never leaking to another and the session token never left unprotected.
+
+Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
+
+## v1 Requirements
+
+### Reliability
+
+- [ ] **REL-01**: After sign-in, a student still sees every other list (books, history, reservations, fines, notifications, print history, pass) when one endpoint fails, and the failed list shows its own error
+- [ ] **REL-02**: Independent startup loads run in parallel, so the dashboard fills faster than the current sequential refresh
+- [ ] **REL-03**: When the server ends the session (`JWT_INVALID`, `JWT_REQUIRED`, `ACCOUNT_DEACTIVATED`, `ACCOUNT_ACCESS_REVOKED`), the student is returned to the sign-in screen at once, without needing another tap
+- [ ] **REL-04**: A 401 without an error code on a protected route ends the session instead of showing "Invalid student ID or password"
+- [ ] **REL-05**: The sign-in request body matches the live server contract (`portal` vs `login_as` settled by a live probe), and the bug report and wiki say the same thing
+
+### Security
+
+- [ ] **SEC-01**: The session token is never written to unencrypted storage; if encrypted storage is unavailable the student must sign in again, and any old plain fallback file is deleted
+- [ ] **SEC-02**: Session and login-hint preferences are excluded from cloud backup and device-to-device transfer (or backup is disabled)
+- [ ] **SEC-03**: Release builds write no HTTP logging to logcat
+- [ ] **SEC-04**: `androidx.security:security-crypto` is on a stable release, and session restore still works on API 26+
+- [ ] **SEC-05**: Release builds reject all cleartext traffic; the localhost cleartext rules exist only in debug builds
+- [ ] **SEC-06**: A developer can point a debug build at another API base URL through `local.properties`; release builds always use production
+
+### Testing
+
+- [ ] **TEST-01**: A unit test proves logout and server session end clear every in-memory list, the cart and the cached viewer data
+- [ ] **TEST-02**: Unit tests cover the repository refresh behaviour (partial failure, all lists loaded) using a fake API
+- [ ] **TEST-03**: Unit tests cover the network error and session mapping in `ApiClient` (coded and bare 401, deactivation, revoke)
+- [ ] **TEST-04**: A unit test pins the sign-in request body to the agreed server contract
+- [ ] **TEST-05**: Instrumented Compose tests cover sign-in to the dashboard, and session end routing back to sign-in, against a fake API
+
+### Cleanup
+
+- [ ] **CLN-01**: `LibraryRepository` is split into feature repositories (auth/session, catalog, dashboard lists, printing, profile) behind the existing facade, with no screen behaviour change
+- [ ] **CLN-02**: CameraX, ML Kit, `QrLoginScreen`, the `CAMERA` permission and the required-camera feature are removed, so the app installs on devices without a camera
+- [ ] **CLN-03**: The stub staff home and the staff-only code paths are removed; staff accounts still get the "use the website" message at sign-in
+- [ ] **CLN-04**: Empty packages are deleted and each layer has one model home
+- [ ] **CLN-05**: The student's light/dark theme choice persists across app restarts
+- [ ] **CLN-06**: Messages and Notifications no longer show as two top-bar icons opening the same screen with the same count
+
+### Release
+
+- [ ] **REL-06**: A minified (R8) signed release APK builds from documented steps; the keystore and passwords stay out of git
+- [ ] **REL-07**: The release APK passes a smoke test on the emulator against production: sign-in, catalog, cart, history, print request and sign-out all work with R8 on
+
+## v2 Requirements
+
+Deferred to a later milestone. Tracked, not in this roadmap.
+
+### Distribution
+
+- **DIST-01**: Play Store listing with the data-safety form, store assets and an internal testing track
+- **DIST-02**: A versioning and release-notes routine for each APK
+
+### Staff
+
+- **STAFF-01**: Librarian, admin and desk-staff use of the app (revive the `archive/librarian-sign-in` and `archive/desk-staff-support` branches)
+
+### Performance
+
+- **PERF-01**: Notifications and other unpaged lists use the existing load-more paging
+- **PERF-02**: The idle sign-out runs on a timer while the app is backgrounded, not only on the next interaction
+
+## Out of Scope
+
+| Feature | Reason |
+|---------|--------|
+| Profile and fines-policy backend routes | Server deploy in StiOrmocLibrary; the app already soft-fails |
+| QR / camera features | Removed this milestone; revisit only with a real flow |
+| A staging server | None exists; SEC-06 gives a debug URL override instead |
+| Offline cache or local database | The app is online-only by design |
+| Rewriting screens onto ViewModels | CLN-01 keeps the facade; a full architecture change is not needed for release |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+
+**Coverage:**
+- v1 requirements: 24 total
+- Mapped to phases: 0
+- Unmapped: 24 ⚠️
+
+---
+*Requirements defined: 2026-11-12*
+*Last updated: 2026-11-12 after initial definition*
