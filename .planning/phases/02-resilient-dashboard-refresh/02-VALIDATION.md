@@ -37,17 +37,24 @@ created: "2026-11-13"
 
 ## Per-Task Verification Map
 
-Filled from the PLAN.md files once planning is done. Requirement-level map from research:
+Filled in by the planner (2026-11-13). Task IDs are `{plan}-T{n}`. "Same class" means `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.RefreshStudentDataTest"`.
 
-| Requirement | Behavior | Test Type | Automated Command | File Exists | Status |
-|-------------|----------|-----------|-------------------|-------------|--------|
-| TEST-02 / REL-01 | Clean refresh loads every list, no list error | unit (routed stub) | `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.RefreshStudentDataTest"` | ❌ W0 | ⬜ pending |
-| TEST-02 / REL-01 | One 404 route: that list empty with its own error, every other list loaded, no throw, still signed in | unit | same class | ❌ W0 | ⬜ pending |
-| REL-01 | A failed list's error clears when a later load of it succeeds | unit | same class | ❌ W0 | ⬜ pending |
-| REL-02 | Loads overlap (`maxInFlight >= 3`) | unit | same class | ❌ W0 | ⬜ pending |
-| REL-01 / T (privacy) | Late reply after `logout()` writes no list and no error | unit (latch) | same class | ❌ W0 | ⬜ pending |
-| regression | Cancellation still propagates out of `refreshStudentData` | unit | same class or `ReviewFixesTest` | ❌ W0 | ⬜ pending |
-| regression | New `*Error` fields reset on sign-out | unit (existing) | `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.LogoutClearsStateTest"` | ✅ | ⬜ pending |
+| Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
+|---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
+| 02-01-T1 | 02-01 | 1 | TEST-02 / REL-01 | T-02-02, T-02-03 | Tracer: reservations 404 → reservations empty, `reservationsError` set, every other list and the pass loaded, no throw, still signed in (`oneFailingEndpointLeavesEveryOtherListLoaded`) | unit (routed stub) | `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.RefreshStudentDataTest"` | ❌ W0 (created in this task) | ⬜ pending |
+| 02-01-T1 | 02-01 | 1 | REL-02 | T-02-05 | Startup loads overlap, `maxInFlight >= 3` (`startupLoadsRunInParallel`) | unit (in-flight counter) | same class | ❌ W0 (created in this task) | ⬜ pending |
+| 02-01-T2 | 02-01 | 1 | REL-01 | T-02-01 | Late books/reservations replies after `logout()` write no list, cursor, viewer, pass or error (`lateRepliesAfterLogoutWriteNothing`) | unit (latch) | same class | ✅ after T1 | ⬜ pending |
+| 02-01-T2 | 02-01 | 1 | REL-01 | T-02-01, T-02-15 | A session-ending reply on one branch signs out exactly once (token-less follow-ups answered 401 JWT_REQUIRED do not re-fire) and leaves nothing behind (`sessionEndingReplyMidRefreshLeavesNothingBehind`) | unit (stub) | same class | ✅ after T1 | ⬜ pending |
+| 02-01-T2 | 02-01 | 1 | REL-01 | T-02-15 | Logout mid-refresh is never reported as a session end: queued loads go out token-less, get 401 JWT_REQUIRED, fire nothing; `sessionEndReason` stays null (`logoutMidRefreshIsNeverReportedAsASessionEnd`) | unit (stub + latch) | same class | ✅ after T1 | ⬜ pending |
+| 02-01-T2 | 02-01 | 1 | TEST-03 (regression, Phase 1 behaviour changed) | T-02-15 | A reply to a token-less request is a plain REQUEST_FAILED; JWT_REQUIRED for the stored token still ends the session | unit (stub client) | `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.SessionEndMappingTest"` | ✅ | ⬜ pending |
+| 02-01-T1/T2 | 02-01 | 1 | regression | T-02-03 | `reservationsError` reset on sign-out | unit (existing reflection guard) | `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.LogoutClearsStateTest"` | ✅ | ⬜ pending |
+| 02-02-T1 | 02-02 | 2 | REL-01 / TEST-02 | T-02-06 | Fines or history failing alone shows only its own error; two failures keep two errors; empty fines list is not an error; retry clears `finesError` | unit (routed stub) | same class | ✅ | ⬜ pending |
+| 02-02-T2 | 02-02 | 2 | TEST-02 / REL-01 | T-02-06, T-02-08 | Each of the five error lists failing alone; clean refresh loads every list once, books in server order, exact-path routing | unit (routed stub) | same class | ✅ | ⬜ pending |
+| 02-02-T3 | 02-02 | 2 | REL-01 / REL-02 | T-02-07, T-02-09 | Every load failing → throws after all loads ran, every error set; cancelling the refresh writes no error and resets `isLoading` | unit (stub + latch) | same class | ✅ | ⬜ pending |
+| 02-02-T1..T3 | 02-02 | 2 | regression | T-02-06 | Four new error fields reset on sign-out | unit (existing reflection guard) | `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.LogoutClearsStateTest"` | ✅ | ⬜ pending |
+| 02-03-T1 | 02-03 | 3 | REL-02 | T-02-13 | Baseline APK built from cbd643a in a removed temporary worktree; both APKs present; app installed | build + adb | `test -s build/timing/app-debug-baseline.apk && test -s build/timing/app-debug-phase.apk` | n/a | ⬜ pending |
+| 02-03-T2 | 02-03 | 3 | REL-02 | T-02-14 | Human signs in once (emailed code); session restores on cold start | checkpoint:human-action + adb check | cold start, `uiautomator dump`, grep for the Overview "Dashboard" tab (02-03 Task 2 `<automated>`) | n/a | ⬜ pending |
+| 02-03-T3 | 02-03 | 3 | REL-02 / REL-01 | T-02-10, T-02-11, T-02-12 | Phase median refresh span lower than baseline; dispatcher rule applied only on measurement; drill edit reverted; only Reserve shows a banner on device | manual timing + human-check | `git diff --exit-code -- app/src/main/java/network/LibraryApi.kt` and `./gradlew :app:testDebugUnitTest` | n/a | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -67,8 +74,8 @@ No framework install needed.
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| Dashboard fills faster than the sequential refresh | REL-02 | Wall-clock on a device against the production API; needs a real account and emailed sign-in code | 3 cold starts per build (baseline from current HEAD first, then Phase 2 build); `adb logcat -v time -s okhttp.OkHttpClient`; median span from first to last refresh request; record numbers only in the SUMMARY. If gain < ~2x, try `maxRequestsPerHost = 12` and re-measure |
-| Only the failed list shows its own error on screen | REL-01 | Needs a real failing route on device | Local uncommitted edit pointing one `@GET` at a non-existent route; install; open Overview, Reserve, Fines; only the failed list shows a banner; revert with `git checkout`. Screenshots via the `android-visual-verification` skill |
+| Dashboard fills faster than the sequential refresh | REL-02 | Wall-clock on a device against the production API; needs a real account and emailed sign-in code | Plan 02-03 Tasks 1-3. The baseline APK is built from the pre-phase commit cbd643a in a temporary worktree, so it is pre-change code even though it is measured after the change. One discarded warm-up plus 3 cold starts per build, same sitting. `adb logcat -d -v time` searched for `--> GET` / `<--` lines (no tag filter, A4). Median span over the 13 startup paths; numbers only in the SUMMARY. If gain < ~2x and no 429, try `maxRequestsPerHost = 12` and keep it only if it measures faster |
+| Only the failed list shows its own error on screen | REL-01 | Needs a real failing route on device | Plan 02-03 Task 3 `<human-check>`: local uncommitted edit appending `-drill` to the reservations `@GET`; install; open Overview, Reserve, Fines, History, Notifications; only Reserve shows a banner (also dark mode and large font); revert with `git checkout`, gated by `git diff --exit-code`. Screenshots via the `android-visual-verification` skill |
 
 ---
 

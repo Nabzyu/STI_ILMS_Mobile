@@ -332,15 +332,19 @@ Not a rename/refactor/migration phase. Omitted.
 | A5 | The production API does not rate-limit a burst of about 13 authenticated GETs | Pitfall 4 | Some lists would show a (mislabelled) error; the emulator run will show it |
 | A6 | A route "not yet deployed" answers an ordinary non-session 404 (not a session-ending code) | REL-01 test | If it answered 401/`JWT_*` the whole session would end; Phase 1 research and `api-route-deploy-gap` skill treat it as a plain failure |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Should `refreshStudentData` still throw when something failed?**
    - Known: DashboardScreen and others wrap it in `runCatching`. Nothing reads its exception.
    - Recommendation: it does not throw for per-list failures (errors live in the `*Error` fields); only `CancellationException` escapes. Keep the signature `suspend fun refreshStudentData()`.
+   - RESOLVED: no throw for per-list failures (02-01 Task 1), with one addition: it throws the first failure when every load failed, so an offline pull on Overview still shows its banner (02-02 Task 3, `everyLoadFailingThrowsAfterAllFinish`). The signature is unchanged.
 2. **DashboardOverviewScreen's own pull-to-refresh (lines 107-116) is a second sequential refresh** of history, notifications, fines, reservations, print history and books, which aborts on the first failure.
    - Recommendation: replace its body with `repository.refreshStudentData()` (one call, parallel, partial-failure-safe) because SC1 is about the dashboard; it adds research, receipts, pass to the pull (acceptable) and `refreshError` would no longer be set on partial failure (the per-list banners take over). If the planner wants minimal scope, leave it and note it in the summary.
+   - RESOLVED: replaced with `onRefresh = { repository.refreshStudentData() }` (02-02 Task 3). The faculty branch keeps its summary-only pull.
 3. **Raise `maxRequestsPerHost`?** Decide after the before/after timing (below). The change is one line.
+   - RESOLVED: decided by measurement in 02-03 Task 3 step 5. It is tried only if the phase median is more than half the cbd643a baseline median and no 429 appeared, and it is kept only if it measures faster with no 429.
 4. **Add `booksError`/`researchError`?** Only if a screen will read them (see Pattern 3).
+   - RESOLVED: not added, because no screen would read them. Books and research still go through the account-guarded `tracked()` with no error field (02-01 Task 2), and the catalog screens keep their local banners.
 
 ## Environment Availability
 
