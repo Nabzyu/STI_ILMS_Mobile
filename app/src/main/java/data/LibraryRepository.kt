@@ -45,7 +45,6 @@ import com.example.stismartlib.network.dto.CatalogViewerDto
 import com.example.stismartlib.network.dto.ClearanceRecordDto
 import com.example.stismartlib.network.dto.FineReceiptDto
 import com.example.stismartlib.network.dto.InLibraryUseDto
-import com.example.stismartlib.network.dto.LoginRequest
 import com.example.stismartlib.network.dto.LoginResendRequest
 import com.example.stismartlib.network.dto.LoginVerifyRequest
 import com.example.stismartlib.network.dto.PasswordRecoveryRequest
@@ -248,9 +247,7 @@ class LibraryRepository(
             // Drop any previous token so login is not sent with a stale Authorization header.
             endLocalSession()
             val data = ApiClient.unwrap(
-                ApiClient.api.login(
-                    LoginRequest(schoolId = normalizedSchoolId, password = password, portal = PORTAL_USER),
-                ),
+                ApiClient.api.login(loginRequestFor(normalizedSchoolId, password)),
             )
             when (val step = interpretLoginData(data, normalizedSchoolId)) {
                 is LoginStep.CodeRequired -> LoginOutcome.CodeRequired(step.challenge)
@@ -419,7 +416,6 @@ class LibraryRepository(
     }
 
     private companion object {
-        const val PORTAL_USER = "user"
         const val MAX_PRINT_DOCUMENT_BYTES = 4 * 1024 * 1024
         const val STAFF_ACCOUNT_MESSAGE =
             "Librarian and library staff accounts can't use the app yet. Please use the library website."

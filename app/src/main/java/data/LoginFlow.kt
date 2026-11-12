@@ -2,6 +2,8 @@ package com.example.stismartlib.data
 
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.LoginData
+import com.example.stismartlib.network.dto.LoginRequest
+import com.example.stismartlib.ui.auth.normalizeSchoolId
 
 /** Emailed-code challenge returned by `/auth/login` for Student and Faculty accounts. */
 data class LoginChallenge(
@@ -82,3 +84,9 @@ fun activationAvailability(enabled: Boolean?, open: Boolean?): ActivationAvailab
     open == true -> ActivationAvailability.Open
     else -> ActivationAvailability.Closed
 }
+
+private const val PORTAL_USER = "user"
+
+/** Sign-in body: the live server accepts `portal` alone (probe 2026-11-12); a `login_as` role guess can cost a sign-in attempt. */
+fun loginRequestFor(schoolId: String, password: String): LoginRequest =
+    LoginRequest(schoolId = normalizeSchoolId(schoolId), password = password, portal = PORTAL_USER)
