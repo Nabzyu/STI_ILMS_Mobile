@@ -37,7 +37,7 @@ created: "2026-11-12"
 | T-01-07 | Denial of Service | `login` body attempt budget | medium | mitigate | `loginRequestFor` (`LoginFlow.kt:91`) sends one fixed body, no `login_as`; `LoginRequestBodyTest` | closed |
 | T-01-08 | Information Disclosure | Docs and summaries | medium | mitigate | Only synthetic IDs (`00000000000`, the pre-existing `02000123456` example) found; no tokens or emails | closed |
 | T-01-09 | Information Disclosure | Authorization header on sign-in | medium | mitigate | `authInterceptor` strips it on handshake paths; wire test asserts null header with an old token stored | closed |
-| T-01-10 | Information Disclosure | `loadAttendancePass` assignment after PNG call | medium | mitigate | `if (!session.isAuthenticated) return@withContext` before assignment (`LibraryRepository.kt:1061`) | closed |
+| T-01-10 | Information Disclosure | `loadAttendancePass` assignment after PNG call | medium | mitigate | `if (!session.isStillSignedInAs(accountId)) return@withContext` before assignment (also blocks a different account signed in since; fixed WR-01 in fb8dbfa, `LateReplyAccountGuardTest`) | closed |
 | T-01-SC | Tampering | Dependency installs | low | accept | No dependency added: `gradle/libs.versions.toml` and `app/build.gradle.kts` unchanged since `488a242` | closed |
 
 *Status: open · closed · open — below high threshold (non-blocking)*

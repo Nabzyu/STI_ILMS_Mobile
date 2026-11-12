@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Attendance-pass write-back guard checks \"signed in\", not \"same account\""
   - id: WR-02
     severity: warning
@@ -31,7 +31,7 @@ findings:
     severity: info
     disposition: open
     title: "Test hygiene — global `ApiClient` state leaks between tests, and the state guard overclaims"
-open: 7
+open: 6
 total: 7
 recorded: 2026-11-12T14:10:36.174Z
 ---
@@ -40,7 +40,7 @@ recorded: 2026-11-12T14:10:36.174Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
+| WR-01 | warning | fixed | fb8dbfa: LibrarySession.isStillSignedInAs guards the pass write-back; LateReplyAccountGuardTest |
 | WR-02 | warning | open | - |
 | WR-03 | warning | open | - |
 | IN-01 | info | open | - |
