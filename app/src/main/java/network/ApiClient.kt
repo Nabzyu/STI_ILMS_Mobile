@@ -78,21 +78,45 @@ object ApiClient {
         }
         val errorEnvelope = parseError(response)
         val rawMessage = errorEnvelope?.message ?: body?.message
+        val isAuthHandshake = isAuthHandshakePath(response.raw().request.url.encodedPath)
         val message = sanitizeUserMessage(rawMessage)
             ?: when (response.code()) {
-                401 -> "Invalid student ID or password."
+                401 ->
+                    if (isAuthHandshake) "Invalid student ID or password."
+                    else "Your session has ended. Please sign in again."
                 403 -> "Your account is currently deactivated. Please coordinate with the campus librarian."
                 429 -> "Too many login attempts. Please wait 15 minutes and try again."
                 else -> "The request could not be completed."
             }
-        val isAuthHandshake = isAuthHandshakePath(response.raw().request.url.encodedPath)
-        val code = resolveErrorCode(errorEnvelope?.code ?: body?.code, response.code(), isAuthHandshake)
         val fieldErrors = errorEnvelope?.details?.errors ?: body?.details?.errors ?: emptyMap()
-        if (endsSession(code, isAuthHandshake)) {
-            if (::sessionStore.isInitialized) sessionStore.clear()
-            onSessionEnded?.invoke(code)
-        }
+        // Pass the parsed code: parseError consumes the error body.
+        val code = endSessionIfNeeded(response, errorEnvelope?.code ?: body?.code)
         throw ApiException(message, code, fieldErrors, response.code())
+    }
+
+    /**
+     * Resolves the error code for a failed [response] and, when it ends the session, clears the
+     * stored token and fires [onSessionEnded]. Returns the code the caller should report; a
+     * session-ending code is returned only after the session actually ended.
+     * Throws ApiException(REQUEST_FAILED) when the reply carried an older token.
+     */
+    fun endSessionIfNeeded(response: Response<*>, serverCode: String? = parseError(response)?.code): String {
+        val isAuthHandshake = isAuthHandshakePath(response.raw().request.url.encodedPath)
+        val code = resolveErrorCode(serverCode, response.code(), isAuthHandshake)
+        if (!endsSession(code, isAuthHandshake)) return code
+        if (!requestCarriesCurrentToken(response)) {
+            throw ApiException("The request could not be completed.", httpStatus = response.code())
+        }
+        if (::sessionStore.isInitialized) sessionStore.clear()
+        onSessionEnded?.invoke(code)
+        return code
+    }
+
+    // A late reply for an older token must not sign out, or show sign-in copy to, the account signed in now.
+    private fun requestCarriesCurrentToken(response: Response<*>): Boolean {
+        val sent = response.raw().request.header("Authorization")?.removePrefix("Bearer ")
+        val current = if (::sessionStore.isInitialized) sessionStore.getToken() else null
+        return sent == current
     }
 
     /** Like [unwrap], and also returns `meta.pagination` (catalog and research lists). */

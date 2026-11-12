@@ -1047,12 +1047,21 @@ class LibraryRepository(
     suspend fun loadAttendancePass() = withContext(Dispatchers.IO) {
         val pass = ApiClient.unwrap(ApiClient.api.attendancePass())
         val png = try {
-            ApiClient.api.attendancePassPng().body()?.bytes()?.let { bytes ->
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val pngResponse = ApiClient.api.attendancePassPng()
+            if (pngResponse.isSuccessful) {
+                pngResponse.body()?.bytes()?.let { bytes ->
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                }
+            } else {
+                ApiClient.endSessionIfNeeded(pngResponse)
+                null
             }
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
             null
         }
+        // The PNG reply, or a parallel one, may have ended the session; do not write the pass back.
+        if (!session.isAuthenticated) return@withContext
         attendancePass = AttendancePass(
             schoolId = pass.profile?.schoolId ?: session.schoolId,
             fullName = pass.profile?.name ?: session.userName,
@@ -1353,6 +1362,7 @@ class LibraryRepository(
     private suspend fun downloadPdf(call: suspend () -> Response<ResponseBody>): ByteArray {
         val response = call()
         if (!response.isSuccessful) {
+            val code = ApiClient.endSessionIfNeeded(response)
             throw ApiException(
                 message = when (response.code()) {
                     404 -> "This feature is not available right now."
@@ -1360,6 +1370,7 @@ class LibraryRepository(
                     403 -> "You do not have access to this action."
                     else -> "Unable to download the receipt."
                 },
+                code = code,
                 httpStatus = response.code(),
             )
         }
