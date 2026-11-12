@@ -400,17 +400,23 @@ fun loginRequestFor(schoolId: String, password: String): LoginRequest =
 | A6 | The tiny repopulation window between `clearLocalData()` and nav-driven cancellation is not reachable in practice | (a) | Late data could appear for the next student; a generation counter would be needed |
 | A7 | `restoreSession` does not catch `IOException`, so a cold start with no network may crash (out of scope for this phase) | Open Questions | Observed from code only (`catch (error: ApiException)` at LibraryRepository.kt:493); not run |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+Resolved during planning on 2026-11-12. Each item records how plans 01-01 to 01-03 settle it.
 
 1. **Does the session end promptly when the callback fires off the main thread?**
    - What we know: the code path is sound and Compose normally observes global writes from any thread.
    - What's unclear: not exercised on a device.
    - Recommendation: emulator check in the verification step; add a main-thread hop only if a delay is observed.
+   - **RESOLVED (deferred to the end-of-phase emulator check):** no code change up front. Plan 01-02 Task 2 carries the `<human-check>` that watches the redirect timing. If the redirect is visibly delayed, it is recorded as a gap and the main-thread hop is added then (assumption A4). This does not block planning, because the routing decision itself is unit-tested (`shouldReturnToSignIn`, `SessionRoutingTest`).
 2. **Should the stale-token guard also cover `restoreSession`?**
    - What we know: at launch there is one account and no concurrency.
    - Recommendation: no; keep the guard in `unwrap` only.
+   - **RESOLVED: no separate guard.** Plan 01-01 puts the guard in `ApiClient.endSessionIfNeeded`, which `unwrap` and the raw download paths call. `restoreSession` gets no guard of its own. Its `/auth/me` call goes through `unwrap`, and at launch the request always carries the stored token, so the guard matches.
 3. **Out of scope but found:** `restoreSession` catches only `ApiException` (line 493), so an `IOException` on cold start (offline) would escape into `lifecycleScope.launch` in `MainActivity` (line 46). Flag to Ethan for Phase 2 or a quick fix; not part of REL-03 to REL-05.
+   - **RESOLVED (out of scope, recorded):** no Phase 1 code change. Plan 01-03 Task 2 adds the open entry "Offline cold start can escape restoreSession" to `.planning/codebase/CONCERNS.md` as a Phase 2 candidate.
 4. **Emulator sign-in needs a real student account and inbox access for the emailed code.** The planner should schedule it as an end-of-phase human check (`human_verify_mode` is `end-of-phase`).
+   - **RESOLVED (scheduled):** plan 01-03 Task 1 carries the end-of-phase `<human-check>` for the real sign-in and one wrong-password attempt. Plan 01-02 Task 2 carries the session-end and second-account check. Both record pass or fail only.
 
 ## Environment Availability
 
