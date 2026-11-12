@@ -1,0 +1,77 @@
+package com.example.stismartlib.support
+
+import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.network.LibraryApi
+import com.example.stismartlib.session.SessionStorage
+import com.example.stismartlib.session.StoredSession
+import com.example.stismartlib.ui.auth.UserType
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+
+/** In-memory [SessionStorage] with the same rules as the encrypted store. */
+class FakeSessionStore(private var stored: StoredSession? = null) : SessionStorage {
+    override fun getToken(): String? = stored?.token
+
+    override fun getSession(): StoredSession? = stored
+
+    override fun save(token: String, accountId: Int, schoolId: String, fullName: String?, role: String) {
+        stored = StoredSession(token, accountId, schoolId, fullName?.takeIf { it.isNotBlank() } ?: schoolId, role)
+    }
+
+    override fun updateToken(token: String) {
+        stored = stored?.copy(token = token)
+    }
+
+    override fun clear() {
+        stored = null
+    }
+
+    override fun userType(): UserType = UserType.fromServerRole(stored?.role)
+}
+
+/** Synthetic identity only; never a real student's data. */
+fun signedInSession(token: String = "token-a"): StoredSession =
+    StoredSession(token, accountId = 1, schoolId = "TEST0001", fullName = "Test Student", role = "Student")
+
+/**
+ * A [LibraryApi] whose server is a canned reply. The real auth interceptor runs first, so the
+ * Authorization header is exactly what production would send; [requestToken] then overrides it to
+ * simulate a request sent earlier with an older token. No network is touched.
+ */
+fun stubLibraryApi(
+    httpCode: Int,
+    body: String,
+    requestToken: String? = null,
+    onRequest: (Request) -> Unit = {},
+): LibraryApi {
+    val responder = Interceptor { chain ->
+        val request = requestToken
+            ?.let { chain.request().newBuilder().header("Authorization", "Bearer $it").build() }
+            ?: chain.request()
+        onRequest(request)
+        Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(httpCode)
+            .message("stub")
+            .body(body.toResponseBody("application/json".toMediaType()))
+            .build()
+    }
+    val client = OkHttpClient.Builder()
+        .addInterceptor(ApiClient.authInterceptor)
+        .addInterceptor(responder)
+        .build()
+    return Retrofit.Builder()
+        .baseUrl("https://example.test/")
+        .client(client)
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+        .create(LibraryApi::class.java)
+}

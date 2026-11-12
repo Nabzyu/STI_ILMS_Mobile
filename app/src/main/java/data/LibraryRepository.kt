@@ -62,7 +62,7 @@ import com.example.stismartlib.network.dto.RosterBeginRequest
 import com.example.stismartlib.network.dto.RosterCompleteRequest
 import com.example.stismartlib.network.dto.RosterVerifyRequest
 import com.example.stismartlib.session.SessionActivityTracker
-import com.example.stismartlib.session.SessionStore
+import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.ui.auth.UserType
 import com.example.stismartlib.ui.auth.normalizeSchoolId
 import com.example.stismartlib.ui.feedback.userFacingMessage
@@ -84,7 +84,7 @@ import okhttp3.ResponseBody
 import retrofit2.Response
 
 class LibraryRepository(
-    private val sessionStore: SessionStore,
+    private val sessionStore: SessionStorage,
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
     var session by mutableStateOf(LibrarySession())

@@ -2,7 +2,7 @@ package com.example.stismartlib.network
 
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.PaginationDto
-import com.example.stismartlib.session.SessionStore
+import com.example.stismartlib.session.SessionStorage
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import com.google.gson.reflect.TypeToken
@@ -15,7 +15,7 @@ import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 
 object ApiClient {
-    private lateinit var sessionStore: SessionStore
+    private lateinit var sessionStore: SessionStorage
     private val gson = Gson()
 
     val api: LibraryApi by lazy { retrofit.create(LibraryApi::class.java) }
@@ -27,11 +27,11 @@ object ApiClient {
      */
     var onSessionEnded: ((code: String) -> Unit)? = null
 
-    fun initialize(store: SessionStore) {
+    fun initialize(store: SessionStorage) {
         sessionStore = store
     }
 
-    private val authInterceptor = Interceptor { chain ->
+    internal val authInterceptor = Interceptor { chain ->
         val original = chain.request()
         val path = original.url.encodedPath
         val isAuthHandshake = isAuthHandshakePath(path)

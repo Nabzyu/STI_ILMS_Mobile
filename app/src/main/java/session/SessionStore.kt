@@ -15,13 +15,23 @@ data class StoredSession(
     val role: String,
 )
 
-class SessionStore(context: Context) {
+/** What the network and repository layers need from the stored session; lets JVM tests swap in a fake. */
+interface SessionStorage {
+    fun getToken(): String?
+    fun getSession(): StoredSession?
+    fun save(token: String, accountId: Int, schoolId: String, fullName: String?, role: String)
+    fun updateToken(token: String)
+    fun clear()
+    fun userType(): UserType
+}
+
+class SessionStore(context: Context) : SessionStorage {
     private val appContext = context.applicationContext
     private val prefs: SharedPreferences = createPrefs(appContext)
 
-    fun getToken(): String? = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() }
+    override fun getToken(): String? = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() }
 
-    fun getSession(): StoredSession? {
+    override fun getSession(): StoredSession? {
         val token = getToken() ?: return null
         val accountId = prefs.getInt(KEY_ACCOUNT_ID, -1)
         val schoolId = prefs.getString(KEY_SCHOOL_ID, null).orEmpty()
@@ -31,7 +41,7 @@ class SessionStore(context: Context) {
         return StoredSession(token, accountId, schoolId, fullName.ifBlank { schoolId }, role)
     }
 
-    fun save(
+    override fun save(
         token: String,
         accountId: Int,
         schoolId: String,
@@ -49,16 +59,16 @@ class SessionStore(context: Context) {
     }
 
     /** Replaces only the token (renewed by `/auth/activity`); no-op when signed out. */
-    fun updateToken(token: String) {
+    override fun updateToken(token: String) {
         if (getToken() == null) return
         prefs.edit().putString(KEY_TOKEN, token).commit()
     }
 
-    fun clear() {
+    override fun clear() {
         prefs.edit().clear().commit()
     }
 
-    fun userType(): UserType = UserType.fromServerRole(getSession()?.role)
+    override fun userType(): UserType = UserType.fromServerRole(getSession()?.role)
 
     private companion object {
         const val TAG = "SessionStore"
