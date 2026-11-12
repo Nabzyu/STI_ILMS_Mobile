@@ -57,18 +57,27 @@ last_mapped_at: 2026-11-12
 - Files: `app/src/main/java/network/ApiClient.kt`, `app/src/main/java/data/LibraryRepository.kt` (`onServerSessionEnded`), `app/src/main/java/navigation/`
 - Trigger: A server-side session end (`JWT_INVALID`, `ACCOUNT_DEACTIVATED`) while a screen is open.
 - Workaround: Next touch or restart. The idle tracker signs out on the next interaction.
+- Resolved 2026-11-12 (Phase 1): `AppNavGraph` returns to sign-in through `shouldReturnToSignIn` when `session.isAuthenticated` turns false, and every session end clears all account state (`LogoutClearsStateTest`).
 
 **401 without a code maps to invalid credentials:**
 - Symptoms: A bare 401 from any endpoint is mapped to `INVALID_CREDENTIALS` ("Invalid student ID or password.") and does not clear the session.
 - Files: `app/src/main/java/network/SessionErrors.kt`, `app/src/main/java/network/ApiClient.kt`
 - Trigger: A server response without an error `code` on a protected route. Correct behaviour depends on the server always sending `JWT_INVALID` or `JWT_REQUIRED`.
 - Workaround: None in the app. Confirm the server contract.
+- Resolved 2026-11-12 (Phase 1): a bare 401 on a protected route maps to `SESSION_EXPIRED` with route-aware message and ends the session; on sign-in paths it stays invalid credentials (`SessionEndMappingTest`).
 
 **Sign-in request format is inconsistent with its bug report:**
 - Symptoms: `docs/bugs/2026-10-12-sign-in-login-as.md` is marked "Fixed in app (sends `login_as`...)". The code in `app/src/main/java/data/LibraryRepository.kt` (around line 252) sends `portal = "user"`, and `LoginRequest` in `app/src/main/java/network/dto/AuthDtos.kt` has an unused `loginAs` field that is always null. `docs/wiki/authentication-and-session.md` documents `portal: "user"`.
 - Files: `app/src/main/java/network/dto/AuthDtos.kt`, `app/src/main/java/data/LibraryRepository.kt`, `docs/bugs/2026-10-12-sign-in-login-as.md`
 - Trigger: Any sign-in attempt. If the live API still requires `login_as`, every sign-in fails validation before credentials are checked.
 - Workaround: Verify with a live probe. Either send `login_as` alongside `portal` or correct the bug report and wiki.
+- Resolved 2026-11-12 (Phase 1): live probe showed `portal: "user"` alone is accepted; bug report and wiki corrected, and `LoginRequestBodyTest` pins the body.
+
+**Offline cold start can escape restoreSession:**
+- Symptoms: `restoreSession` catches only `ApiException`, so an `IOException` on a cold start with no network may escape into `MainActivity`'s `lifecycleScope`.
+- Files: `app/src/main/java/data/LibraryRepository.kt` (`restoreSession`, around line 493), `app/src/main/java/com/example/stismartlib/MainActivity.kt`
+- Trigger: Launch the app with a stored session and no network.
+- Workaround: None yet. Found in Phase 1 research; not fixed (candidate for Phase 2).
 
 **Profile and fines routes depend on backend deploy:**
 - Symptoms: My Profile (`GET/PATCH /api/v1/profile/me`, avatar routes) returns "Route not found" on production `main`. `GET /api/v1/fines/policy` is also missing, so the Fines screen shows an info banner.
