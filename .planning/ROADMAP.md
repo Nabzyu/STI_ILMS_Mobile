@@ -31,7 +31,12 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. A 401 without an error code on a protected route signs the student out instead of showing "Invalid student ID or password". A wrong password on the sign-in screen still shows that message
   4. After logout or a server session end, the next account to sign in sees none of the previous account's lists, cart or viewer data. A unit test fails if any list is left uncleared
   5. Unit tests pin the sign-in request body and the `ApiClient` mapping of a coded 401, a bare 401, deactivation and revoke. They pass with the existing 104 tests
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 01-01-PLAN.md — Tracer plus ApiClient session-end mapping: SessionStorage seam, endSessionIfNeeded with stale-token guard, raw download paths, SessionEndMappingTest (REL-03, REL-04, TEST-03)
+- [ ] 01-02-PLAN.md — Nothing left behind: reflection guard LogoutClearsStateTest, the missing resets, shouldReturnToSignIn (TEST-01, REL-03)
+- [ ] 01-03-PLAN.md — Sign-in body pinned by loginRequestFor and LoginRequestBodyTest; bug report, wiki and CONCERNS.md corrected (REL-05, TEST-04)
 
 ### Phase 2: Resilient Dashboard Refresh
 **Goal**: After sign-in, every list that can load does load, and quickly, even when one endpoint fails
@@ -96,7 +101,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Sign-in Contract and Session End | 0/TBD | Not started | - |
+| 1. Sign-in Contract and Session End | 0/3 | Planned | - |
 | 2. Resilient Dashboard Refresh | 0/TBD | Not started | - |
 | 3. Security Hardening | 0/TBD | Not started | - |
 | 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |

@@ -38,16 +38,19 @@ created: "2026-11-12"
 
 ## Per-Task Verification Map
 
-Filled in by the planner once task IDs exist. Requirement → test mapping from research:
+Filled in by the planner (2026-11-12). Task IDs are `{plan}-T{n}`.
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| TBD | TBD | TBD | TEST-03 / REL-03 | — | Coded session-end 401s (`JWT_INVALID`, `JWT_REQUIRED`, `ACCOUNT_DEACTIVATED`, `ACCOUNT_ACCESS_REVOKED`) clear the store and fire `onSessionEnded` once | unit (stub client) | `./gradlew :app:testDebugUnitTest --tests "*SessionEndMappingTest"` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | TEST-03 / REL-04 | — | Bare 401 on protected route → `SESSION_EXPIRED` and sign-out; bare 401 on `/auth/login` → `INVALID_CREDENTIALS`, no sign-out | unit (stub client) | same class | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | TEST-03 | — | Stale-token reply cannot clear a newer account's token | unit (stub client) | same class | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | TEST-03 | — | Raw `Response<ResponseBody>` 401 (PDF/PNG) ends the session | unit | same class | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | TEST-04 / REL-05 | — | Sign-in body is `school_id`, `password`, `portal:"user"`, no `login_as` | unit | `./gradlew :app:testDebugUnitTest --tests "*LoginRequestBodyTest"` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | TEST-01 / REL-05 | — | After `logout()` and `onServerSessionEnded`, every repository list and state field is reset, pending secrets null | unit (reflection) | `./gradlew :app:testDebugUnitTest --tests "*LogoutClearsStateTest"` | ❌ W0 | ⬜ pending |
+| 01-01-T1 | 01-01 | 1 | TEST-03 / REL-03 | T-01-02 | Tracer: coded `JWT_INVALID` through `ApiClient.unwrap` clears the store, fires `onSessionEnded` once and signs `LibraryRepository` out | unit (stub client) | `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.SessionEndMappingTest"` | ❌ W0 (created by this task) | ⬜ pending |
+| 01-01-T2 | 01-01 | 1 | TEST-03 / REL-03 | T-01-02 | `JWT_REQUIRED`, `ACCOUNT_DEACTIVATED`, `ACCOUNT_ACCESS_REVOKED` end the session; `JWT_ROLE_FORBIDDEN` does not | unit (stub client) | same class | ✅ after T1 | ⬜ pending |
+| 01-01-T2 | 01-01 | 1 | TEST-03 / REL-04 | T-01-03 | Bare 401 on protected route → `SESSION_EXPIRED`, sign-out, session wording; bare 401 on `/auth/login` → `INVALID_CREDENTIALS`, no sign-out | unit (stub client) | same class | ✅ after T1 | ⬜ pending |
+| 01-01-T2 | 01-01 | 1 | TEST-03 | T-01-02 | Stale-token reply cannot clear a newer account's token | unit (stub client) | same class | ✅ after T1 | ⬜ pending |
+| 01-01-T2 | 01-01 | 1 | TEST-03 | T-01-01 | Raw `Response<ResponseBody>` 401/403 (PDF/PNG) ends the session via `endSessionIfNeeded` | unit | same class | ✅ after T1 | ⬜ pending |
+| 01-02-T1 | 01-02 | 2 | TEST-01 | T-01-04, T-01-05 | After `logout()` and `onServerSessionEnded`, every repository list and state field is reset, pending secrets null; guard is non-vacuous | unit (reflection) | `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.LogoutClearsStateTest"` | ❌ W0 (created by this task) | ⬜ pending |
+| 01-02-T2 | 01-02 | 2 | REL-03 | T-01-06 | `shouldReturnToSignIn` true only when signed out off login/activate/forgot | unit | `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.SessionRoutingTest"` | ❌ W0 (created by this task) | ⬜ pending |
+| 01-03-T1 | 01-03 | 3 | TEST-04 / REL-05 | T-01-07, T-01-09 | Sign-in body is `school_id`, `password`, `portal:"user"`, no `login_as`; POST `/api/v1/auth/login`; no stale bearer | unit (Gson + wire) | `./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.LoginRequestBodyTest"` | ❌ W0 (created by this task) | ⬜ pending |
+| 01-03-T2 | 01-03 | 3 | REL-05 | T-01-08 | Bug report, wiki and CONCERNS.md match the probe and the code | doc grep | grep gates in 01-03-PLAN.md Task 2 | ✅ | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -58,8 +61,8 @@ Filled in by the planner once task IDs exist. Requirement → test mapping from 
 - [ ] `app/src/test/java/com/example/stismartlib/SessionEndMappingTest.kt` — TEST-03
 - [ ] `app/src/test/java/com/example/stismartlib/LoginRequestBodyTest.kt` — TEST-04
 - [ ] `app/src/test/java/com/example/stismartlib/LogoutClearsStateTest.kt` — TEST-01
-- [ ] `app/src/test/java/com/example/stismartlib/support/FakeSessionStore.kt` and a stub-interceptor `LibraryApi` helper
-- [ ] Production seam: `session/SessionStorage.kt` interface; `ApiClient.initialize(SessionStorage)`; `LibraryRepository(SessionStorage, ...)`
+- [ ] `app/src/test/java/com/example/stismartlib/support/TestDoubles.kt` (`FakeSessionStore`, `signedInSession`, `stubLibraryApi`), created by 01-01-T1
+- [ ] Production seam: `interface SessionStorage` in `session/SessionStore.kt`; `ApiClient.initialize(SessionStorage)`; `LibraryRepository(SessionStorage, ...)`, created by 01-01-T1
 - [ ] Framework install: none
 
 ---
@@ -70,7 +73,7 @@ Filled in by the planner once task IDs exist. Requirement → test mapping from 
 |----------|-------------|------------|-------------------|
 | Real student sign-in with the shipped body | REL-05 | Needs a real account and emailed code | Install debug build, sign in with password + code, dashboard loads |
 | Open screen returns to sign-in without a tap | REL-03 | Navigation timing on device | While signed in on the app, sign in to the same account on the website, pull to refresh in the app; expect sign-in screen with the revoke banner |
-| Next account sees no previous data | REL-05 | End-to-end on device | Sign in as a second account; Books, History, Fines, Notifications, cart empty until refresh completes |
+| Next account sees no previous data | TEST-01 / REL-03 | End-to-end on device | Sign in as a second account; Books, History, Fines, Notifications, cart empty until refresh completes |
 | Wrong password message unchanged | REL-04 | Live server | Wrong password on sign-in shows "Invalid Student ID / Employee ID or password." |
 
 ---
