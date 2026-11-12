@@ -1,0 +1,104 @@
+# Roadmap: STI ILMS Mobile
+
+## Overview
+
+Feature parity with the web portal is done. This milestone turns the app into a signed, minified release APK on a codebase that is safe to keep building on. It starts with the core value: sign-in matches the live server, and a session that the server ends signs the student out with no data left behind. Unit tests pin that behaviour. Next, startup refresh stops failing as a whole when one endpoint fails, and the session token is hardened. With that safety net green, dead camera and staff code goes and `LibraryRepository` is split behind its facade. The theme and top bar fixes come next, with instrumented UI tests over the final screens. R8 and the production smoke test come last, because R8 must run over the final code.
+
+## Phases
+
+**Phase Numbering:**
+- Integer phases (1, 2, 3): Planned milestone work
+- Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
+
+Decimal phases appear between their surrounding integers in numeric order.
+
+- [ ] **Phase 1: Sign-in Contract and Session End** - Sign-in matches the live server, and a server-ended session returns the student to sign-in with all data cleared
+- [ ] **Phase 2: Resilient Dashboard Refresh** - Every list that can load does load, in parallel, when one endpoint fails
+- [ ] **Phase 3: Security Hardening** - The token is never stored in plain text and never backed up, and release builds log no traffic and allow no cleartext
+- [ ] **Phase 4: Dead Code Removal and Repository Split** - Camera and staff code removed, and `LibraryRepository` split by feature behind its facade with no visible change
+- [ ] **Phase 5: Theme, Top Bar and UI Tests** - The theme choice persists, the duplicate top-bar icon is gone, and Compose tests guard sign-in and session-end routing
+- [ ] **Phase 6: Signed Release APK** - A minified, signed release APK builds from documented steps and passes a production smoke test
+
+## Phase Details
+
+### Phase 1: Sign-in Contract and Session End
+**Goal**: A student's sign-in request is accepted by the live server. When the server ends a session, the app returns to sign-in at once, and no account data is left in memory for the next student
+**Depends on**: Nothing (first phase)
+**Requirements**: REL-03, REL-04, REL-05, TEST-01, TEST-03, TEST-04
+**Success Criteria** (what must be TRUE):
+  1. A live probe against production settles whether sign-in needs `portal`, `login_as` or both. A student signs in on the emulator with that body, and `docs/bugs/2026-10-12-sign-in-login-as.md` and `docs/wiki/authentication-and-session.md` describe the body the code sends
+  2. When the server answers `JWT_INVALID`, `JWT_REQUIRED`, `ACCOUNT_DEACTIVATED` or `ACCOUNT_ACCESS_REVOKED` while a screen is open, the student lands on the sign-in screen without another tap
+  3. A 401 without an error code on a protected route signs the student out instead of showing "Invalid student ID or password". A wrong password on the sign-in screen still shows that message
+  4. After logout or a server session end, the next account to sign in sees none of the previous account's lists, cart or viewer data. A unit test fails if any list is left uncleared
+  5. Unit tests pin the sign-in request body and the `ApiClient` mapping of a coded 401, a bare 401, deactivation and revoke. They pass with the existing 104 tests
+**Plans**: TBD
+
+### Phase 2: Resilient Dashboard Refresh
+**Goal**: After sign-in, every list that can load does load, and quickly, even when one endpoint fails
+**Depends on**: Phase 1 (reuses its fake-API test seam for repository tests)
+**Requirements**: REL-01, REL-02, TEST-02
+**Success Criteria** (what must be TRUE):
+  1. When one endpoint fails during the startup refresh (for example a route not yet deployed), the student still sees books, history, reservations, fines, notifications, print history and the pass. Only the failed list shows its own error
+  2. Independent startup loads run in parallel, and the dashboard fills faster on the emulator than with the sequential refresh (timed before and after)
+  3. Unit tests with a fake API prove two cases: a partial failure keeps every other list loaded, and a clean refresh loads every list
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 3: Security Hardening
+**Goal**: The session token is protected at rest and never leaves the device in a backup. Release builds expose no HTTP logs and no cleartext path, and debug builds can target another API without touching release
+**Depends on**: Nothing (independent of Phases 1-2; ordered here so the Phase 4 split moves already-hardened code)
+**Requirements**: SEC-01, SEC-02, SEC-03, SEC-04, SEC-05, SEC-06
+**Success Criteria** (what must be TRUE):
+  1. If encrypted storage cannot be created, the student is asked to sign in again instead of the token being saved in plain preferences. An old `smartlib_session_fallback` file is deleted
+  2. Session and login-hint preferences are excluded from cloud backup and device-to-device transfer, or backup is off. The merged manifest and the backup rules show this
+  3. A release build makes API calls with no OkHttp lines in logcat and rejects cleartext to `localhost` or `10.0.2.2`. A debug build still allows local cleartext
+  4. `androidx.security:security-crypto` is on a stable release, and a saved session restores after an app restart on an API 26 emulator and on a current-API emulator
+  5. A base URL set in `local.properties` points a debug build at that server. A release build ignores it and always uses production
+**Plans**: TBD
+
+### Phase 4: Dead Code Removal and Repository Split
+**Goal**: The codebase is smaller and split by feature, so a change to one feature touches only that feature's repository. Students see no change in behaviour
+**Depends on**: Phases 1-3 (the Phase 1-2 safety-net tests must be green before the split)
+**Requirements**: CLN-01, CLN-02, CLN-03, CLN-04
+**Success Criteria** (what must be TRUE):
+  1. The app installs and runs on an emulator with no camera. The merged manifest declares no `CAMERA` permission and no required camera, and CameraX, ML Kit and `QrLoginScreen` are gone
+  2. A staff account still gets the "use the website" message at sign-in, and no staff home or staff-only code path remains
+  3. `LibraryRepository` is a facade over feature repositories (auth/session, catalog, dashboard lists, printing, profile). Screens compile against it unchanged, and every unit test passes, including the Phase 1-2 safety net
+  4. On the emulator a student can sign in, browse the catalog, use the cart, view history, request a print and sign out, exactly as before the split
+  5. No empty package directories remain, and each layer has one model home
+**Plans**: TBD
+
+### Phase 5: Theme, Top Bar and UI Tests
+**Goal**: The theme and top bar behave the way students expect, and automated UI tests guard sign-in and session-end routing on the final screens
+**Depends on**: Phase 4
+**Requirements**: CLN-05, CLN-06, TEST-05
+**Success Criteria** (what must be TRUE):
+  1. A student who picks light or dark theme sees the same theme after closing and reopening the app
+  2. The top bar no longer shows Messages and Notifications as two icons that open the same screen with the same count
+  3. Instrumented Compose tests run on the emulator against a fake API. They sign in and reach the dashboard, route a server session end back to sign-in, and pass
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 6: Signed Release APK
+**Goal**: A minified, signed release APK, built from documented steps, works against production
+**Depends on**: Phase 5 (R8 must run over the final code)
+**Requirements**: REL-06, REL-07
+**Success Criteria** (what must be TRUE):
+  1. Following the documented steps produces a minified (R8) signed release APK. No keystore, password or signing secret appears in git status or git history
+  2. The release APK, installed on the emulator with R8 on, lets a student sign in, browse the catalog, add to the cart, view history, submit a print request and sign out against production
+  3. A fresh clone plus a local signing setup rebuilds the same working APK, because every keep rule the release needs is committed
+**Plans**: TBD
+
+## Progress
+
+**Execution Order:**
+Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
+
+| Phase | Plans Complete | Status | Completed |
+|-------|----------------|--------|-----------|
+| 1. Sign-in Contract and Session End | 0/TBD | Not started | - |
+| 2. Resilient Dashboard Refresh | 0/TBD | Not started | - |
+| 3. Security Hardening | 0/TBD | Not started | - |
+| 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |
+| 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
+| 6. Signed Release APK | 0/TBD | Not started | - |
