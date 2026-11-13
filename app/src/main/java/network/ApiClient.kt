@@ -105,6 +105,7 @@ object ApiClient {
      * stored token and fires [onSessionEnded]. Returns the code the caller should report; a
      * session-ending code is returned only after the session actually ended.
      * Throws ApiException(REQUEST_FAILED) when the reply carried an older token.
+     * A request sent with no token never matches, so its reply never ends a session.
      */
     fun endSessionIfNeeded(response: Response<*>, serverCode: String? = parseError(response)?.code): String {
         val isAuthHandshake = isAuthHandshakePath(response.raw().request.url.encodedPath)
@@ -118,11 +119,11 @@ object ApiClient {
         return code
     }
 
-    // A late reply for an older token must not sign out, or show sign-in copy to, the account signed in now.
+    // A reply belongs to the current session only if its request carried the stored token, so neither a late reply for an older token nor a request sent with no token (after sign-out or a session end) can end, or show sign-in copy to, the session in force now.
     private fun requestCarriesCurrentToken(response: Response<*>): Boolean {
         val sent = response.raw().request.header("Authorization")?.removePrefix("Bearer ")
         val current = if (::sessionStore.isInitialized) sessionStore.getToken() else null
-        return sent == current
+        return sent != null && sent == current
     }
 
     /** Like [unwrap], and also returns `meta.pagination` (catalog and research lists). */

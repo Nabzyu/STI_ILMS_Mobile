@@ -359,9 +359,11 @@ class LibraryRepository(
 
     /** Called by [ApiClient] after a session-ending error code (stored token already cleared). */
     fun onServerSessionEnded(code: String) {
-        if (!session.isAuthenticated) return
-        endLocalSession()
-        sessionEndReason = code
+        synchronized(sessionWriteLock) {
+            if (!session.isAuthenticated) return
+            endLocalSession()
+            sessionEndReason = code
+        }
     }
 
     /** Hands the reason the last session ended to the login screen, once. */
@@ -506,8 +508,10 @@ class LibraryRepository(
     }
 
     fun logout() {
-        endLocalSession()
-        sessionEndReason = null
+        synchronized(sessionWriteLock) {
+            endLocalSession()
+            sessionEndReason = null
+        }
     }
 
     /** Loads every startup list in parallel; a failing list records its own error and never stops the others. */
@@ -563,12 +567,18 @@ class LibraryRepository(
     }
 
     suspend fun loadBooks(query: String? = null, categoryId: Int? = null) = withContext(Dispatchers.IO) {
-        val response = ApiClient.api.books(query = query, categoryId = categoryId)
-        val (items, pagination) = ApiClient.unwrapPage(response)
-        books.clear()
-        books.addAll(items.map { it.toBook() })
-        booksCursor = PageCursor(1, pagination?.totalPages ?: 1, query, categoryId)
-        response.body()?.meta?.viewer?.let { catalogViewer = it.toCatalogViewer() }
+        tracked(
+            fetch = {
+                val response = ApiClient.api.books(query = query, categoryId = categoryId)
+                val (items, pagination) = ApiClient.unwrapPage(response)
+                Triple(items.map { it.toBook() }, pagination?.totalPages ?: 1, response.body()?.meta?.viewer)
+            },
+        ) { (rows, totalPages, viewer) ->
+            books.clear()
+            books.addAll(rows)
+            booksCursor = PageCursor(1, totalPages, query, categoryId)
+            viewer?.let { catalogViewer = it.toCatalogViewer() }
+        }
     }
 
     /** Appends the next catalog page of the current search; no-op on the last page. */
@@ -649,10 +659,16 @@ class LibraryRepository(
     )
 
     suspend fun loadResearch(query: String? = null) = withContext(Dispatchers.IO) {
-        val (items, pagination) = ApiClient.unwrapPage(ApiClient.api.research(query = query))
-        research.clear()
-        research.addAll(items.map { it.toResearch() })
-        researchCursor = PageCursor(1, pagination?.totalPages ?: 1, query)
+        tracked(
+            fetch = {
+                val (items, pagination) = ApiClient.unwrapPage(ApiClient.api.research(query = query))
+                items.map { it.toResearch() } to (pagination?.totalPages ?: 1)
+            },
+        ) { (rows, totalPages) ->
+            research.clear()
+            research.addAll(rows)
+            researchCursor = PageCursor(1, totalPages, query)
+        }
     }
 
     /** Appends the next research page of the current search; no-op on the last page. */
@@ -677,13 +693,18 @@ class LibraryRepository(
 
     /** Loads borrowing history pages 1..[pages], so a refresh after an action keeps the user's place. */
     suspend fun loadBorrowingHistory(pages: Int = 1) = withContext(Dispatchers.IO) {
-        val (rows, cursor) = fetchPages(upTo = pages, key = { record: BorrowingRecord -> record.id }) { page ->
-            val data = ApiClient.unwrap(ApiClient.api.borrowingHistory(page = page))
-            (data.items ?: emptyList()).map { it.toBorrowingRecord() } to (data.pagination?.totalPages ?: 1)
+        tracked(
+            fetch = {
+                fetchPages(upTo = pages, key = { record: BorrowingRecord -> record.id }) { page ->
+                    val data = ApiClient.unwrap(ApiClient.api.borrowingHistory(page = page))
+                    (data.items ?: emptyList()).map { it.toBorrowingRecord() } to (data.pagination?.totalPages ?: 1)
+                }
+            },
+        ) { (rows, cursor) ->
+            borrowingHistory.clear()
+            borrowingHistory.addAll(rows)
+            historyCursor = cursor
         }
-        borrowingHistory.clear()
-        borrowingHistory.addAll(rows)
-        historyCursor = cursor
     }
 
     /** Appends the next borrowing-history page; no-op on the last page. */
@@ -788,36 +809,41 @@ class LibraryRepository(
     }
 
     suspend fun loadFines() = withContext(Dispatchers.IO) {
-        val data = ApiClient.unwrap(ApiClient.api.fines())
-        fines.clear()
-        fines.addAll((data.items ?: emptyList()).map { item ->
-            val unpaid = (item.balance ?: 0.0) > 0.0 ||
-                item.status?.contains("unpaid", ignoreCase = true) == true ||
-                item.status?.equals("Open", ignoreCase = true) == true
-            FineRecord(
-                id = item.id ?: (item.fineId ?: 0).toString(),
-                bookTitle = item.title.orEmpty().ifBlank { item.type.orEmpty() },
-                amount = item.balance ?: item.assessed ?: 0.0,
-                reason = item.reason.orEmpty(),
-                dateIssued = formatDate(item.occurredAt) ?: "—",
-                paymentStatus = if (unpaid) FineStatus.UNPAID else FineStatus.PAID,
-                paymentDate = null,
-            )
-        })
+        tracked(
+            fetch = {
+                (ApiClient.unwrap(ApiClient.api.fines()).items ?: emptyList()).map { item ->
+                    val unpaid = (item.balance ?: 0.0) > 0.0 ||
+                        item.status?.contains("unpaid", ignoreCase = true) == true ||
+                        item.status?.equals("Open", ignoreCase = true) == true
+                    FineRecord(
+                        id = item.id ?: (item.fineId ?: 0).toString(),
+                        bookTitle = item.title.orEmpty().ifBlank { item.type.orEmpty() },
+                        amount = item.balance ?: item.assessed ?: 0.0,
+                        reason = item.reason.orEmpty(),
+                        dateIssued = formatDate(item.occurredAt) ?: "—",
+                        paymentStatus = if (unpaid) FineStatus.UNPAID else FineStatus.PAID,
+                        paymentDate = null,
+                    )
+                }
+            },
+        ) { rows ->
+            fines.clear()
+            fines.addAll(rows)
+        }
         loadFineReceipts()
     }
 
     /** Receipts are secondary to the fine list, so a failure here is shown in their own section. */
     private suspend fun loadFineReceipts() {
-        try {
-            val rows = ApiClient.unwrap(ApiClient.api.fineReceipts())
-            fineReceipts.clear()
-            fineReceipts.addAll(rows.mapNotNull { it.toFineReceipt() })
-            fineReceiptsError = null
-        } catch (error: ApiException) {
-            fineReceiptsError = userFacingMessage(error, "Receipts could not be loaded.")
-        } catch (error: java.io.IOException) {
-            fineReceiptsError = userFacingMessage(error, "Receipts could not be loaded.")
+        orNullOnFailure {
+            tracked(
+                fetch = { ApiClient.unwrap(ApiClient.api.fineReceipts()).mapNotNull { it.toFineReceipt() } },
+                setError = { fineReceiptsError = it },
+                fallback = "Receipts could not be loaded.",
+            ) { rows ->
+                fineReceipts.clear()
+                fineReceipts.addAll(rows)
+            }
         }
     }
 
@@ -828,34 +854,39 @@ class LibraryRepository(
     }
 
     suspend fun loadNotifications() = withContext(Dispatchers.IO) {
-        val data = ApiClient.unwrap(ApiClient.api.notifications())
-        notifications.clear()
-        notifications.addAll((data.items ?: emptyList()).map { item ->
-            val category = when {
-                item.type?.contains("print", ignoreCase = true) == true -> NotificationCategory.PRINTING
-                item.type?.contains("book", ignoreCase = true) == true -> NotificationCategory.BOOKS
-                item.type?.contains("remind", ignoreCase = true) == true -> NotificationCategory.REMINDERS
-                else -> NotificationCategory.GENERAL
-            }
-            NotificationItem(
-                id = (item.notificationId ?: 0).toString(),
-                title = item.title.orEmpty(),
-                message = item.body.orEmpty(),
-                time = formatDate(item.createdAt) ?: "—",
-                category = category,
-                isRead = item.isRead == true,
-            )
-        })
+        tracked(
+            fetch = {
+                (ApiClient.unwrap(ApiClient.api.notifications()).items ?: emptyList()).map { item ->
+                    val category = when {
+                        item.type?.contains("print", ignoreCase = true) == true -> NotificationCategory.PRINTING
+                        item.type?.contains("book", ignoreCase = true) == true -> NotificationCategory.BOOKS
+                        item.type?.contains("remind", ignoreCase = true) == true -> NotificationCategory.REMINDERS
+                        else -> NotificationCategory.GENERAL
+                    }
+                    NotificationItem(
+                        id = (item.notificationId ?: 0).toString(),
+                        title = item.title.orEmpty(),
+                        message = item.body.orEmpty(),
+                        time = formatDate(item.createdAt) ?: "—",
+                        category = category,
+                        isRead = item.isRead == true,
+                    )
+                }
+            },
+        ) { rows ->
+            notifications.clear()
+            notifications.addAll(rows)
+        }
     }
 
     /** Occupancy and the current announcement; the dashboard hides them while this is null. */
     suspend fun loadDashboardSummary() = withContext(Dispatchers.IO) {
-        dashboardSummary = ApiClient.unwrap(ApiClient.api.userDashboard()).toSummary()
+        tracked(fetch = { ApiClient.unwrap(ApiClient.api.userDashboard()).toSummary() }) { dashboardSummary = it }
     }
 
     /** Opening hours and closures; screens hide the schedule while this is null. */
     suspend fun loadLibrarySchedule() = withContext(Dispatchers.IO) {
-        librarySchedule = ApiClient.unwrap(ApiClient.api.librarySchedule()).toSchedule()
+        tracked(fetch = { ApiClient.unwrap(ApiClient.api.librarySchedule()).toSchedule() }) { librarySchedule = it }
     }
 
     suspend fun markNotificationRead(notificationId: String) = withContext(Dispatchers.IO) {
@@ -948,15 +979,17 @@ class LibraryRepository(
     }
 
     suspend fun loadPrintHistory() = withContext(Dispatchers.IO) {
-        val items = ApiClient.unwrap(ApiClient.api.printRequests())
-        printHistory.clear()
-        printHistory.addAll(items.map { it.toPrintRequest() })
+        tracked(fetch = { ApiClient.unwrap(ApiClient.api.printRequests()).map { it.toPrintRequest() } }) { rows ->
+            printHistory.clear()
+            printHistory.addAll(rows)
+        }
     }
 
     suspend fun loadPrintReceipts() = withContext(Dispatchers.IO) {
-        val items = ApiClient.unwrap(ApiClient.api.printReceipts())
-        printReceipts.clear()
-        printReceipts.addAll(items.map { it.toPrintReceipt() })
+        tracked(fetch = { ApiClient.unwrap(ApiClient.api.printReceipts()).map { it.toPrintReceipt() } }) { rows ->
+            printReceipts.clear()
+            printReceipts.addAll(rows)
+        }
     }
 
     suspend fun loadPrintReceiptPdf(receiptId: String): ByteArray = withContext(Dispatchers.IO) {
@@ -1087,34 +1120,37 @@ class LibraryRepository(
     }
 
     suspend fun loadAttendancePass() = withContext(Dispatchers.IO) {
-        val accountId = session.accountId
-        val pass =ApiClient.unwrap(ApiClient.api.attendancePass())
-        val png = try {
-            val pngResponse = ApiClient.api.attendancePassPng()
-            if (pngResponse.isSuccessful) {
-                pngResponse.body()?.bytes()?.let { bytes ->
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        tracked(
+            fetch = {
+                val pass = ApiClient.unwrap(ApiClient.api.attendancePass())
+                // The PNG reply may end the session; tracked then skips the write.
+                val png = try {
+                    val pngResponse = ApiClient.api.attendancePassPng()
+                    if (pngResponse.isSuccessful) {
+                        pngResponse.body()?.bytes()?.let { bytes ->
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                        }
+                    } else {
+                        ApiClient.endSessionIfNeeded(pngResponse)
+                        null
+                    }
+                } catch (error: Exception) {
+                    if (error is kotlinx.coroutines.CancellationException) throw error
+                    null
                 }
-            } else {
-                ApiClient.endSessionIfNeeded(pngResponse)
-                null
-            }
-        } catch (error: Exception) {
-            if (error is kotlinx.coroutines.CancellationException) throw error
-            null
+                pass to png
+            },
+        ) { (pass, png) ->
+            attendancePass = AttendancePass(
+                schoolId = pass.profile?.schoolId ?: session.schoolId,
+                fullName = pass.profile?.name ?: session.userName,
+                role = pass.profile?.role ?: session.userType.displayName,
+                visitsThisMonth = pass.summary?.visitsThisMonth ?: 0,
+                todayCheckIn = pass.summary?.todayCheckIn,
+                commonPurpose = pass.summary?.commonPurpose,
+                qrBitmap = png,
+            )
         }
-        // The PNG reply, or a parallel one, may have ended the session, and another account may have
-        // signed in since; write the pass only for the account that asked for it.
-        if (!session.isStillSignedInAs(accountId)) return@withContext
-        attendancePass = AttendancePass(
-            schoolId = pass.profile?.schoolId ?: session.schoolId,
-            fullName = pass.profile?.name ?: session.userName,
-            role = pass.profile?.role ?: session.userType.displayName,
-            visitsThisMonth = pass.summary?.visitsThisMonth ?: 0,
-            todayCheckIn = pass.summary?.todayCheckIn,
-            commonPurpose = pass.summary?.commonPurpose,
-            qrBitmap = png,
-        )
     }
 
     suspend fun submitBorrowCart(): String = withContext(Dispatchers.IO) {

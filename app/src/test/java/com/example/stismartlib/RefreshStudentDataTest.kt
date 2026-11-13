@@ -1,20 +1,27 @@
 package com.example.stismartlib
 
 import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.PageCursor
+import com.example.stismartlib.data.orNullOnFailure
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /** TEST-02: the startup refresh against a per-path stub server (partial failure, parallel loads). */
@@ -77,6 +84,7 @@ class RefreshStudentDataTest {
 
     private fun listErrors(): Map<String, String?> = mapOf(
         "reservations" to repository.reservationsError,
+        "fineReceipts" to repository.fineReceiptsError,
     )
 
     @Test
@@ -118,5 +126,108 @@ class RefreshStudentDataTest {
         runBlocking { repository.refreshStudentData() }
 
         assertTrue("loads ran one at a time (max in flight ${maxInFlight.get()})", maxInFlight.get() >= 3)
+    }
+
+    private fun assertNothingLeftBehind() {
+        assertTrue(repository.books.isEmpty())
+        assertTrue(repository.research.isEmpty())
+        assertTrue(repository.borrowingHistory.isEmpty())
+        assertTrue(repository.reservations.isEmpty())
+        assertTrue(repository.fines.isEmpty())
+        assertTrue(repository.fineReceipts.isEmpty())
+        assertTrue(repository.notifications.isEmpty())
+        assertTrue(repository.printHistory.isEmpty())
+        assertTrue(repository.printReceipts.isEmpty())
+        assertEquals(PageCursor(), repository.booksCursor)
+        assertEquals(PageCursor(), repository.researchCursor)
+        assertEquals(PageCursor(), repository.historyCursor)
+        assertNull(repository.catalogViewer)
+        assertNull(repository.attendancePass)
+        assertNull(repository.librarySchedule)
+        assertNull(repository.dashboardSummary)
+        assertTrue(listErrors().values.all { it == null })
+        assertFalse(repository.session.isAuthenticated)
+    }
+
+    /** Starts a refresh on another thread, runs [duringRefresh] once [started] is reached, then releases [gate]. */
+    private fun refreshWhile(started: CountDownLatch, gate: CountDownLatch, duringRefresh: () -> Unit) {
+        runBlocking {
+            val job = launch(Dispatchers.Default) { orNullOnFailure { repository.refreshStudentData() } }
+            try {
+                assertTrue("held replies never started", started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+                duringRefresh()
+            } finally {
+                gate.countDown()
+            }
+            job.join()
+        }
+    }
+
+    @Test
+    fun lateRepliesAfterLogoutWriteNothing() {
+        val started = CountDownLatch(2)
+        val gate = CountDownLatch(1)
+        val healthy = routes(failing = setOf("/api/v1/reservations"))
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            if (request.url.encodedPath in setOf("/api/v1/catalog/books", "/api/v1/reservations")) {
+                started.countDown()
+                gate.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            }
+            healthy(request)
+        }
+
+        refreshWhile(started, gate) { repository.logout() }
+
+        assertNothingLeftBehind()
+    }
+
+    @Test
+    fun sessionEndingReplyMidRefreshLeavesNothingBehind() {
+        val healthy = routes()
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            when {
+                request.header("Authorization") == null -> healthy(request)
+                request.url.encodedPath == "/api/v1/fines/me" ->
+                    401 to """{"success":false,"code":"JWT_INVALID","message":"The access token is invalid or expired."}"""
+                else -> {
+                    Thread.sleep(300)
+                    healthy(request)
+                }
+            }
+        }
+
+        runBlocking { repository.refreshStudentData() }
+
+        assertEquals("JWT_INVALID", repository.sessionEndReason)
+        assertEquals(listOf("JWT_INVALID"), ended)
+        assertNothingLeftBehind()
+    }
+
+    @Test
+    fun logoutMidRefreshIsNeverReportedAsASessionEnd() {
+        val started = CountDownLatch(5)
+        val gate = CountDownLatch(1)
+        val tokenLess = AtomicInteger()
+        val healthy = routes()
+        ApiClient.apiOverride = routedLibraryApi(
+            onRequest = { if (it.header("Authorization") == null) tokenLess.incrementAndGet() },
+        ) { request ->
+            if (request.header("Authorization") != null) {
+                started.countDown()
+                gate.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            }
+            healthy(request)
+        }
+
+        refreshWhile(started, gate) { repository.logout() }
+
+        assertTrue(ended.isEmpty())
+        assertNull(repository.sessionEndReason)
+        assertTrue("queued loads should have gone out without a token", tokenLess.get() >= 1)
+        assertNothingLeftBehind()
+    }
+
+    private companion object {
+        const val WAIT_SECONDS = 5L
     }
 }

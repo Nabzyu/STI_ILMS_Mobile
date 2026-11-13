@@ -65,13 +65,26 @@ class SessionEndMappingTest {
     }
 
     @Test
-    fun jwtRequiredWithNoTokenEndsTheSession() {
+    fun jwtRequiredForARequestWithNoTokenNeverEndsTheSession() {
         store.clear()
 
         val error = meError(401, coded("JWT_REQUIRED"))
 
+        assertEquals("REQUEST_FAILED", error.code)
+        assertEquals("The request could not be completed.", error.message)
+        assertTrue(ended.isEmpty())
+        assertTrue(repository.session.isAuthenticated)
+    }
+
+    @Test
+    fun jwtRequiredForTheStoredTokenEndsTheSession() {
+        val error = meError(401, coded("JWT_REQUIRED"))
+
         assertEquals("JWT_REQUIRED", error.code)
+        assertNull(store.getToken())
         assertEquals(listOf("JWT_REQUIRED"), ended)
+        assertFalse(repository.session.isAuthenticated)
+        assertEquals("JWT_REQUIRED", repository.sessionEndReason)
     }
 
     @Test
