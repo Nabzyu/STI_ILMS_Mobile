@@ -23,6 +23,7 @@ import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 
 /** TEST-02: the startup refresh against a per-path stub server (partial failure, parallel loads). */
 class RefreshStudentDataTest {
@@ -31,7 +32,10 @@ class RefreshStudentDataTest {
     private val ended = mutableListOf<String>()
 
     @Before
-    fun setUp() {
+    fun setUp() = signIn()
+
+    /** A freshly signed-in repository, wired like STIOrmocLibraryApp.onCreate. */
+    private fun signIn() {
         store = FakeSessionStore(signedInSession())
         ApiClient.initialize(store)
         repository = LibraryRepository(store, clock = { 0L })
@@ -85,7 +89,80 @@ class RefreshStudentDataTest {
     private fun listErrors(): Map<String, String?> = mapOf(
         "reservations" to repository.reservationsError,
         "fineReceipts" to repository.fineReceiptsError,
+        "fines" to repository.finesError,
+        "history" to repository.historyError,
     )
+
+    /** True per list once it holds rows; keys match [listErrors] where the list has an error field. */
+    private fun listsLoaded(): Map<String, Boolean> = mapOf(
+        "books" to repository.books.isNotEmpty(),
+        "research" to repository.research.isNotEmpty(),
+        "history" to repository.borrowingHistory.isNotEmpty(),
+        "reservations" to repository.reservations.isNotEmpty(),
+        "fines" to repository.fines.isNotEmpty(),
+        "notifications" to repository.notifications.isNotEmpty(),
+        "printHistory" to repository.printHistory.isNotEmpty(),
+    )
+
+    /** Failing [path] -> the key it owns in both [listErrors] and [listsLoaded]. */
+    private val ownerOfPath = mapOf(
+        "/api/v1/reservations" to "reservations",
+        "/api/v1/fines/me" to "fines",
+        "/api/v1/borrowing/history" to "history",
+    )
+
+    @Test
+    fun eachFailingListShowsOnlyItsOwnError() {
+        for ((path, owner) in ownerOfPath) {
+            signIn()
+            ApiClient.apiOverride = routedLibraryApi(reply = routes(failing = setOf(path)))
+
+            runBlocking { repository.refreshStudentData() }
+
+            assertFalse("$path should leave $owner empty", listsLoaded().getValue(owner))
+            assertEquals("$path errors", listOf(owner), listErrors().filterValues { it != null }.keys.toList())
+            assertTrue("$path should leave the other lists loaded", listsLoaded().filterKeys { it != owner }.values.all { it })
+        }
+    }
+
+    @Test
+    fun twoFailuresEachKeepTheirOwnError() {
+        ApiClient.apiOverride = routedLibraryApi(
+            reply = routes(failing = setOf("/api/v1/reservations", "/api/v1/fines/me")),
+        )
+
+        runBlocking { repository.refreshStudentData() }
+
+        assertEquals(setOf("reservations", "fines"), listErrors().filterValues { it != null }.keys)
+        assertTrue(listsLoaded().filterKeys { it != "reservations" && it != "fines" }.values.all { it })
+    }
+
+    @Test
+    fun emptyFinesListIsNotAnError() {
+        val healthy = routes()
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            if (request.url.encodedPath == "/api/v1/fines/me") ok("""{"items":[]}""") else healthy(request)
+        }
+
+        runBlocking { repository.refreshStudentData() }
+
+        assertTrue(repository.fines.isEmpty())
+        assertNull(repository.finesError)
+    }
+
+    @Test
+    fun finesErrorClearsWhenALaterLoadSucceeds() {
+        val failing = AtomicReference(setOf("/api/v1/fines/me"))
+        ApiClient.apiOverride = routedLibraryApi { request -> routes(failing.get())(request) }
+        runBlocking { repository.refreshStudentData() }
+        assertNotNull(repository.finesError)
+
+        failing.set(emptySet())
+        runBlocking { repository.loadFines() }
+
+        assertNull(repository.finesError)
+        assertTrue(repository.fines.isNotEmpty())
+    }
 
     @Test
     fun oneFailingEndpointLeavesEveryOtherListLoaded() {

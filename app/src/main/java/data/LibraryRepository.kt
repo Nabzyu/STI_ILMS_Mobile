@@ -114,7 +114,11 @@ class LibraryRepository(
     val books = mutableStateListOf<Book>()
     val research = mutableStateListOf<Research>()
     val borrowingHistory = mutableStateListOf<BorrowingRecord>()
+    var historyError by mutableStateOf<String?>(null)
+        private set
     val fines = mutableStateListOf<FineRecord>()
+    var finesError by mutableStateOf<String?>(null)
+        private set
     val fineReceipts = mutableStateListOf<FineReceipt>()
     val myBooks = mutableStateListOf<MyBook>()
     var myBooksError by mutableStateOf<String?>(null)
@@ -700,6 +704,8 @@ class LibraryRepository(
                     (data.items ?: emptyList()).map { it.toBorrowingRecord() } to (data.pagination?.totalPages ?: 1)
                 }
             },
+            setError = { historyError = it },
+            fallback = "Your borrowing history could not be loaded.",
         ) { (rows, cursor) ->
             borrowingHistory.clear()
             borrowingHistory.addAll(rows)
@@ -826,6 +832,8 @@ class LibraryRepository(
                     )
                 }
             },
+            setError = { finesError = it },
+            fallback = "Your fines could not be loaded.",
         ) { rows ->
             fines.clear()
             fines.addAll(rows)
@@ -1311,7 +1319,9 @@ class LibraryRepository(
         books.clear()
         research.clear()
         borrowingHistory.clear()
+        historyError = null
         fines.clear()
+        finesError = null
         fineReceipts.clear()
         fineReceiptsError = null
         librarySchedule = null

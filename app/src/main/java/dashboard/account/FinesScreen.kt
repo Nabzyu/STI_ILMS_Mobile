@@ -49,8 +49,8 @@ fun FinesScreen() {
     val repository = rememberLibraryRepository()
     val fines = repository.fines
     val loading = repository.isLoading && fines.isEmpty()
-    val loadError = repository.lastError.takeIf { fines.isEmpty() }
     var refreshError by remember { mutableStateOf<String?>(null) }
+    val loadError = repository.finesError.takeIf { fines.isEmpty() && refreshError == null }
     var downloadingId by remember { mutableStateOf<String?>(null) }
     var receiptError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current

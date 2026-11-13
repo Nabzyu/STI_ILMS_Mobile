@@ -62,9 +62,9 @@ fun BorrowingHistoryScreen() {
     val records = repository.borrowingHistory
     val scope = rememberCoroutineScope()
     val loading = repository.isLoading && records.isEmpty()
-    val loadError = repository.lastError.takeIf { records.isEmpty() }
     var filter by remember { mutableStateOf("All") }
     var refreshError by remember { mutableStateOf<String?>(null) }
+    val loadError = repository.historyError.takeIf { records.isEmpty() && refreshError == null }
     var actionError by remember { mutableStateOf<String?>(null) }
     var actionMessage by remember { mutableStateOf<String?>(null) }
     var busyId by remember { mutableStateOf<String?>(null) }
