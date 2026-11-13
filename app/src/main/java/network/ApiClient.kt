@@ -18,7 +18,13 @@ object ApiClient {
     private lateinit var sessionStore: SessionStorage
     private val gson = Gson()
 
-    val api: LibraryApi by lazy { retrofit.create(LibraryApi::class.java) }
+    private val defaultApi: LibraryApi by lazy { retrofit.create(LibraryApi::class.java) }
+
+    /** Test seam: unit tests point every repository call at a stub; production code never sets it. */
+    @Volatile
+    internal var apiOverride: LibraryApi? = null
+
+    val api: LibraryApi get() = apiOverride ?: defaultApi
     val floorPlanApi: FloorPlanApi by lazy { retrofit.create(FloorPlanApi::class.java) }
 
     /**

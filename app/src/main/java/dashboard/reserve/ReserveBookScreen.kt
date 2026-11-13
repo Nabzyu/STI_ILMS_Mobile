@@ -58,8 +58,8 @@ fun ReserveBookScreen(
     val scope = rememberCoroutineScope()
     val reservations = repository.reservations
     val loading = repository.isLoading && reservations.isEmpty()
-    val loadError = repository.lastError.takeIf { reservations.isEmpty() }
     var refreshError by remember { mutableStateOf<String?>(null) }
+    val loadError = repository.reservationsError.takeIf { reservations.isEmpty() && refreshError == null }
     var pendingCancel by remember { mutableStateOf<Reservation?>(null) }
 
     if (pendingCancel != null) {

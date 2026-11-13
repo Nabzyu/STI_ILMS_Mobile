@@ -70,6 +70,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -95,6 +98,9 @@ class LibraryRepository(
     private val activityTracker = SessionActivityTracker()
     private val backgroundScope =
         CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
+
+    /** Held while a load writes its result and while a session ends, so a reply cannot land between the account check and its write. */
+    private val sessionWriteLock = Any()
     private var activityJob: Job? = null
         private set
 
@@ -136,6 +142,8 @@ class LibraryRepository(
     val printHistory = mutableStateListOf<PrintRequest>()
     val printReceipts = mutableStateListOf<PrintReceipt>()
     val reservations = mutableStateListOf<Reservation>()
+    var reservationsError by mutableStateOf<String?>(null)
+        private set
 
     var attendancePass by mutableStateOf<AttendancePass?>(null)
         private set
@@ -406,13 +414,15 @@ class LibraryRepository(
     }
 
     private fun endLocalSession() {
-        activityJob?.cancel()
-        activityJob = null
-        activityTracker.stop()
-        sessionStore.clear()
-        clearLocalData()
-        clearPendingRecovery()
-        session = LibrarySession()
+        synchronized(sessionWriteLock) {
+            activityJob?.cancel()
+            activityJob = null
+            activityTracker.stop()
+            sessionStore.clear()
+            clearLocalData()
+            clearPendingRecovery()
+            session = LibrarySession()
+        }
     }
 
     private companion object {
@@ -500,27 +510,55 @@ class LibraryRepository(
         sessionEndReason = null
     }
 
+    /** Loads every startup list in parallel; a failing list records its own error and never stops the others. */
     suspend fun refreshStudentData() = withContext(Dispatchers.IO) {
         if (!session.isAuthenticated) return@withContext
         isLoading = true
-        lastError = null
         try {
-            loadBooks()
-            loadResearch()
-            loadBorrowingHistory()
-            loadReservations()
-            loadFines()
-            loadNotifications()
-            loadPrintHistory()
-            runCatching { loadPrintReceipts() }
-            runCatching { loadLibrarySchedule() }
-            runCatching { loadDashboardSummary() }
-            loadAttendancePass()
-        } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to refresh your library data.")
-            throw error
+            coroutineScope {
+                listOf<suspend () -> Unit>(
+                    { loadBooks() },
+                    { loadResearch() },
+                    { loadBorrowingHistory() },
+                    { loadReservations() },
+                    { loadFines() },
+                    { loadNotifications() },
+                    { loadPrintHistory() },
+                    { loadPrintReceipts() },
+                    { loadLibrarySchedule() },
+                    { loadDashboardSummary() },
+                    { loadAttendancePass() },
+                ).map { load -> async { orNullOnFailure { load() } } }.awaitAll()
+            }
         } finally {
             isLoading = false
+        }
+    }
+
+    /**
+     * Fetches, then writes the result (or the list's error) only if the account that asked is still
+     * signed in. A failure is rethrown for the caller; [apply] and [setError] only assign state.
+     */
+    private suspend fun <T> tracked(
+        fetch: suspend () -> T,
+        setError: (String?) -> Unit = {},
+        fallback: String = "",
+        apply: (T) -> Unit,
+    ) {
+        val accountId = session.accountId
+        val value = try {
+            fetch()
+        } catch (error: Exception) {
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            synchronized(sessionWriteLock) {
+                if (session.isStillSignedInAs(accountId)) setError(userFacingMessage(error, fallback))
+            }
+            throw error
+        }
+        synchronized(sessionWriteLock) {
+            if (!session.isStillSignedInAs(accountId)) return
+            apply(value)
+            setError(null)
         }
     }
 
@@ -716,30 +754,37 @@ class LibraryRepository(
     }
 
     suspend fun loadReservations() = withContext(Dispatchers.IO) {
-        val items = ApiClient.unwrap(ApiClient.api.reservations())
-        reservations.clear()
-        reservations.addAll(items.map { item ->
-            Reservation(
-                id = (item.reservationId ?: 0).toString(),
-                book = Book(
-                    id = (item.titleId ?: 0).toString(),
-                    title = item.title.orEmpty(),
-                    author = item.author.orEmpty(),
-                    isbn = "",
-                    category = "",
-                    yearPublished = 0,
-                    publisher = "",
-                    shelfLocation = "",
-                    availableCopies = 0,
-                    totalCopies = 0,
-                    description = item.status.orEmpty(),
-                ),
-                queuePosition = item.queuePosition ?: 0,
-                dateReserved = formatDate(item.reservedAt) ?: "—",
-                status = item.status.orEmpty(),
-                pickupDeadline = formatDate(item.pickupDeadline),
-            )
-        })
+        tracked(
+            fetch = {
+                ApiClient.unwrap(ApiClient.api.reservations()).map { item ->
+                    Reservation(
+                        id = (item.reservationId ?: 0).toString(),
+                        book = Book(
+                            id = (item.titleId ?: 0).toString(),
+                            title = item.title.orEmpty(),
+                            author = item.author.orEmpty(),
+                            isbn = "",
+                            category = "",
+                            yearPublished = 0,
+                            publisher = "",
+                            shelfLocation = "",
+                            availableCopies = 0,
+                            totalCopies = 0,
+                            description = item.status.orEmpty(),
+                        ),
+                        queuePosition = item.queuePosition ?: 0,
+                        dateReserved = formatDate(item.reservedAt) ?: "—",
+                        status = item.status.orEmpty(),
+                        pickupDeadline = formatDate(item.pickupDeadline),
+                    )
+                }
+            },
+            setError = { reservationsError = it },
+            fallback = "Your reservations could not be loaded.",
+        ) { rows ->
+            reservations.clear()
+            reservations.addAll(rows)
+        }
     }
 
     suspend fun loadFines() = withContext(Dispatchers.IO) {
@@ -1248,6 +1293,7 @@ class LibraryRepository(
         printHistory.clear()
         printReceipts.clear()
         reservations.clear()
+        reservationsError = null
         attendancePass = null
         profile = null
         profileAvatar = null

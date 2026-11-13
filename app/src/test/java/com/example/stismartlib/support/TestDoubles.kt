@@ -40,22 +40,34 @@ class FakeSessionStore(private var stored: StoredSession? = null) : SessionStora
 fun signedInSession(token: String = "token-a"): StoredSession =
     StoredSession(token, accountId = 1, schoolId = "TEST0001", fullName = "Test Student", role = "Student")
 
-/**
- * A [LibraryApi] whose server is a canned reply. The real auth interceptor runs first, so the
- * Authorization header is exactly what production would send; [requestToken] then overrides it to
- * simulate a request sent earlier with an older token. No network is touched.
- */
+/** A [LibraryApi] whose server answers every request with the same canned reply. See [routedLibraryApi]. */
 fun stubLibraryApi(
     httpCode: Int,
     body: String,
     requestToken: String? = null,
     onRequest: (Request) -> Unit = {},
+): LibraryApi = routedLibraryApi(requestToken, onRequest) { _ -> httpCode to body }
+
+/**
+ * A [LibraryApi] whose server is a per-request canned reply. The real auth interceptor runs first, so
+ * the Authorization header is exactly what production would send; [requestToken] then overrides it to
+ * simulate a request sent earlier with an older token. No network is touched.
+ *
+ * Callers pick replies by the exact request.url.encodedPath (for example "/api/v1/fines/me"). The
+ * request carries the real Authorization header, so a test can answer a token-less call as production
+ * does. [onRequest] and [reply] run on OkHttp threads at the same time, so test lambdas must be thread-safe.
+ */
+fun routedLibraryApi(
+    requestToken: String? = null,
+    onRequest: (Request) -> Unit = {},
+    reply: (request: Request) -> Pair<Int, String>,
 ): LibraryApi {
     val responder = Interceptor { chain ->
         val request = requestToken
             ?.let { chain.request().newBuilder().header("Authorization", "Bearer $it").build() }
             ?: chain.request()
         onRequest(request)
+        val (httpCode, body) = reply(request)
         Response.Builder()
             .request(request)
             .protocol(Protocol.HTTP_1_1)
