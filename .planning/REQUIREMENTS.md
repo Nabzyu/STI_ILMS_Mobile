@@ -9,8 +9,8 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 
 ### Reliability
 
-- [ ] **REL-01**: After sign-in, a student still sees every other list (books, history, reservations, fines, notifications, print history, pass) when one endpoint fails, and the failed list shows its own error
-- [ ] **REL-02**: Independent startup loads run in parallel, so the dashboard fills faster than the current sequential refresh
+- [x] **REL-01**: After sign-in, a student still sees every other list (books, history, reservations, fines, notifications, print history, pass) when one endpoint fails, and the failed list shows its own error
+- [x] **REL-02**: Independent startup loads run in parallel, so the dashboard fills faster than the current sequential refresh
 - [ ] **REL-03**: When the server ends the session (`JWT_INVALID`, `JWT_REQUIRED`, `ACCOUNT_DEACTIVATED`, `ACCOUNT_ACCESS_REVOKED`), the student is returned to the sign-in screen at once, without needing another tap
 - [ ] **REL-04**: A 401 without an error code on a protected route ends the session instead of showing "Invalid student ID or password"
 - [ ] **REL-05**: The sign-in request body matches the live server contract (`portal` vs `login_as` settled by a live probe), and the bug report and wiki say the same thing
@@ -27,7 +27,7 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 ### Testing
 
 - [ ] **TEST-01**: A unit test proves logout and server session end clear every in-memory list, the cart and the cached viewer data
-- [ ] **TEST-02**: Unit tests cover the repository refresh behaviour (partial failure, all lists loaded) using a fake API
+- [x] **TEST-02**: Unit tests cover the repository refresh behaviour (partial failure, all lists loaded) using a fake API
 - [ ] **TEST-03**: Unit tests cover the network error and session mapping in `ApiClient` (coded and bare 401, deactivation, revoke)
 - [ ] **TEST-04**: A unit test pins the sign-in request body to the agreed server contract
 - [ ] **TEST-05**: Instrumented Compose tests cover sign-in to the dashboard, and session end routing back to sign-in, against a fake API
@@ -80,8 +80,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| REL-01 | Phase 2 | Pending |
-| REL-02 | Phase 2 | Pending |
+| REL-01 | Phase 2 | Complete |
+| REL-02 | Phase 2 | Complete |
 | REL-03 | Phase 1 | Pending |
 | REL-04 | Phase 1 | Pending |
 | REL-05 | Phase 1 | Pending |
@@ -92,7 +92,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SEC-05 | Phase 3 | Pending |
 | SEC-06 | Phase 3 | Pending |
 | TEST-01 | Phase 1 | Pending |
-| TEST-02 | Phase 2 | Pending |
+| TEST-02 | Phase 2 | Complete |
 | TEST-03 | Phase 1 | Pending |
 | TEST-04 | Phase 1 | Pending |
 | TEST-05 | Phase 5 | Pending |

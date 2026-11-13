@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Resilient Dashboard Refresh
 status: executing
-stopped_at: Roadmap and state initialized; awaiting approval
-last_updated: "2026-11-13T06:53:01.366Z"
+stopped_at: Completed 02-01-PLAN.md
+last_updated: "2026-11-13T07:02:25.617Z"
 last_activity: 2026-11-13
 last_activity_desc: Phase 02 execution started
-state_head: 375bc9993007222b9a39d7f30ff7d904360b46d2
+state_head: 52dd3e7998b55e316d81dbe5b4bc0b512a8485c7
 progress:
   total_phases: 6
   completed_phases: 0
   total_plans: 6
-  completed_plans: 3
+  completed_plans: 4
   percent: 0
 ---
 
@@ -28,8 +28,8 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 02 (Resilient Dashboard Refresh) — EXECUTING
-Plan: 1 of 3
-Status: Executing Phase 02
+Plan: 2 of 3
+Status: Ready to execute
 Last activity: 2026-11-13 — Phase 02 execution started
 
 Progress: [░░░░░░░░░░] 0%
@@ -52,6 +52,11 @@ Progress: [░░░░░░░░░░] 0%
 - Trend: -
 
 *Updated after each plan completion*
+**Per-Plan Metrics:**
+
+| Plan | Duration | Tasks | Files |
+|------|----------|-------|-------|
+| Phase 02 P01 | 20min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -64,6 +69,8 @@ Recent decisions affecting current work:
 - [Roadmap]: Camera and staff code is removed before the split (Phase 4), so less code moves
 - [Roadmap]: Instrumented UI tests (TEST-05) come after the split and the top-bar change, so they are written once against the final screens
 - [Roadmap]: R8 and the production smoke test are last (Phase 6), because R8 must run over the final code
+- [Phase 02]: A reply to a request sent with no token never ends a session; sign-out and server session end run under one lock (approved 2026-11-13)
+- [Phase 02]: Per-list errors are separate String? fields; no booksError or researchError because no screen reads them
 
 ### Pending Todos
 
@@ -92,6 +99,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-12
-Stopped at: Roadmap and state initialized; awaiting approval
+Last session: 2026-11-13T07:02:25.244Z
+Stopped at: Completed 02-01-PLAN.md
 Resume file: None
