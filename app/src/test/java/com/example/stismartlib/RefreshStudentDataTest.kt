@@ -20,6 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -91,6 +92,8 @@ class RefreshStudentDataTest {
         "fineReceipts" to repository.fineReceiptsError,
         "fines" to repository.finesError,
         "history" to repository.historyError,
+        "notifications" to repository.notificationsError,
+        "printHistory" to repository.printHistoryError,
     )
 
     /** True per list once it holds rows; keys match [listErrors] where the list has an error field. */
@@ -109,6 +112,8 @@ class RefreshStudentDataTest {
         "/api/v1/reservations" to "reservations",
         "/api/v1/fines/me" to "fines",
         "/api/v1/borrowing/history" to "history",
+        "/api/v1/notifications" to "notifications",
+        "/api/v1/printing/requests" to "printHistory",
     )
 
     @Test
@@ -123,6 +128,25 @@ class RefreshStudentDataTest {
             assertEquals("$path errors", listOf(owner), listErrors().filterValues { it != null }.keys.toList())
             assertTrue("$path should leave the other lists loaded", listsLoaded().filterKeys { it != owner }.values.all { it })
         }
+    }
+
+    @Test
+    fun cleanRefreshLoadsEveryList() {
+        val paths = ConcurrentLinkedQueue<String>()
+        ApiClient.apiOverride = routedLibraryApi(onRequest = { paths.add(it.url.encodedPath) }, reply = routes())
+
+        runBlocking { repository.refreshStudentData() }
+
+        assertTrue(listsLoaded().values.all { it })
+        assertNotNull(repository.attendancePass)
+        assertTrue(listErrors().values.all { it == null })
+        assertEquals(listOf("1", "2"), repository.books.map { it.id })
+        val startupPaths = listOf(
+            "catalog/books", "catalog/research", "borrowing/history", "reservations", "fines/me",
+            "fines/receipts", "notifications", "notifications/schedule", "printing/requests",
+            "printing/receipts", "dashboard", "attendance/pass", "attendance/pass.png",
+        ).map { "/api/v1/$it" }
+        for (path in startupPaths) assertEquals("$path requested", 1, paths.count { it == path })
     }
 
     @Test

@@ -52,7 +52,7 @@ fun PrintingHistoryScreen(onBack: () -> Unit) {
     var selectedReceipt by remember { mutableStateOf<PrintReceipt?>(null) }
     var refreshError by remember { mutableStateOf<String?>(null) }
     val loading = repository.isLoading && history.isEmpty() && receipts.isEmpty()
-    val loadError = repository.lastError.takeIf { history.isEmpty() && receipts.isEmpty() }
+    val loadError = repository.printHistoryError.takeIf { history.isEmpty() && receipts.isEmpty() && refreshError == null }
 
     LaunchedEffect(Unit) {
         runCatching { repository.loadPrintHistory() }

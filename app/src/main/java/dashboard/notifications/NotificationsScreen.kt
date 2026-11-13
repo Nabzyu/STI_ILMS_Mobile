@@ -58,9 +58,9 @@ fun NotificationsScreen(onBack: () -> Unit) {
     val notifications = repository.notifications
     val scope = rememberCoroutineScope()
     val loading = repository.isLoading && notifications.isEmpty()
-    val loadError = repository.lastError.takeIf { notifications.isEmpty() }
     val unread = notifications.count { !it.isRead }
     var refreshError by remember { mutableStateOf<String?>(null) }
+    val loadError = repository.notificationsError.takeIf { notifications.isEmpty() && refreshError == null }
     var actionError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<NotificationItem?>(null) }

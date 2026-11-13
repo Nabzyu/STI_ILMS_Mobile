@@ -143,7 +143,11 @@ class LibraryRepository(
     var dashboardSummary by mutableStateOf<DashboardSummary?>(null)
         private set
     val notifications = mutableStateListOf<NotificationItem>()
+    var notificationsError by mutableStateOf<String?>(null)
+        private set
     val printHistory = mutableStateListOf<PrintRequest>()
+    var printHistoryError by mutableStateOf<String?>(null)
+        private set
     val printReceipts = mutableStateListOf<PrintReceipt>()
     val reservations = mutableStateListOf<Reservation>()
     var reservationsError by mutableStateOf<String?>(null)
@@ -881,6 +885,8 @@ class LibraryRepository(
                     )
                 }
             },
+            setError = { notificationsError = it },
+            fallback = "Notifications could not be loaded.",
         ) { rows ->
             notifications.clear()
             notifications.addAll(rows)
@@ -987,7 +993,11 @@ class LibraryRepository(
     }
 
     suspend fun loadPrintHistory() = withContext(Dispatchers.IO) {
-        tracked(fetch = { ApiClient.unwrap(ApiClient.api.printRequests()).map { it.toPrintRequest() } }) { rows ->
+        tracked(
+            fetch = { ApiClient.unwrap(ApiClient.api.printRequests()).map { it.toPrintRequest() } },
+            setError = { printHistoryError = it },
+            fallback = "Your print requests could not be loaded.",
+        ) { rows ->
             printHistory.clear()
             printHistory.addAll(rows)
         }
@@ -1336,7 +1346,9 @@ class LibraryRepository(
         researchCursor = PageCursor()
         historyCursor = PageCursor()
         notifications.clear()
+        notificationsError = null
         printHistory.clear()
+        printHistoryError = null
         printReceipts.clear()
         reservations.clear()
         reservationsError = null
