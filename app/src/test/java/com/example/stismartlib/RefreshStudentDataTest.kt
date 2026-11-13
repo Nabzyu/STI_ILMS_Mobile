@@ -5,10 +5,12 @@ import com.example.stismartlib.data.PageCursor
 import com.example.stismartlib.data.orNullOnFailure
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
@@ -17,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -147,6 +150,52 @@ class RefreshStudentDataTest {
             "printing/receipts", "dashboard", "attendance/pass", "attendance/pass.png",
         ).map { "/api/v1/$it" }
         for (path in startupPaths) assertEquals("$path requested", 1, paths.count { it == path })
+    }
+
+    @Test
+    fun everyLoadFailingThrowsAfterAllFinish() {
+        val paths = ConcurrentLinkedQueue<String>()
+        ApiClient.apiOverride = routedLibraryApi(onRequest = { paths.add(it.url.encodedPath) }) { notDeployed }
+
+        assertThrows(ApiException::class.java) { runBlocking { repository.refreshStudentData() } }
+
+        // fineReceipts is excluded: its load only starts after the fines load succeeds.
+        assertTrue(listErrors().filterKeys { it != "fineReceipts" }.values.all { it != null })
+        assertTrue(repository.session.isAuthenticated)
+        assertFalse(repository.isLoading)
+        val primary = listOf(
+            "catalog/books", "catalog/research", "borrowing/history", "reservations", "fines/me",
+            "notifications", "notifications/schedule", "printing/requests", "printing/receipts",
+            "dashboard", "attendance/pass",
+        ).map { "/api/v1/$it" }
+        assertTrue("every load should be attempted, saw ${paths.toSet()}", paths.containsAll(primary))
+    }
+
+    @Test
+    fun cancellingTheRefreshWritesNoError() {
+        val started = CountDownLatch(1)
+        val gate = CountDownLatch(1)
+        val healthy = routes()
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            if (request.url.encodedPath == "/api/v1/reservations") {
+                started.countDown()
+                gate.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            }
+            healthy(request)
+        }
+
+        runBlocking {
+            val job = launch(Dispatchers.Default) { repository.refreshStudentData() }
+            try {
+                assertTrue("held reply never started", started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+                job.cancelAndJoin()
+            } finally {
+                gate.countDown()
+            }
+        }
+
+        assertTrue(listErrors().values.all { it == null })
+        assertFalse(repository.isLoading)
     }
 
     @Test

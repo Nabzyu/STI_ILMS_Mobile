@@ -522,29 +522,41 @@ class LibraryRepository(
         }
     }
 
-    /** Loads every startup list in parallel; a failing list records its own error and never stops the others. */
+    /**
+     * Loads every startup list in parallel; a failing list records its own error and never stops the others.
+     * Throws the first failure only when every load failed (for example offline), so a pull-to-refresh can still say so.
+     */
     suspend fun refreshStudentData() = withContext(Dispatchers.IO) {
         if (!session.isAuthenticated) return@withContext
         isLoading = true
         try {
-            coroutineScope {
-                listOf<suspend () -> Unit>(
-                    { loadBooks() },
-                    { loadResearch() },
-                    { loadBorrowingHistory() },
-                    { loadReservations() },
-                    { loadFines() },
-                    { loadNotifications() },
-                    { loadPrintHistory() },
-                    { loadPrintReceipts() },
-                    { loadLibrarySchedule() },
-                    { loadDashboardSummary() },
-                    { loadAttendancePass() },
-                ).map { load -> async { orNullOnFailure { load() } } }.awaitAll()
-            }
+            val loads = listOf<suspend () -> Unit>(
+                { loadBooks() },
+                { loadResearch() },
+                { loadBorrowingHistory() },
+                { loadReservations() },
+                { loadFines() },
+                { loadNotifications() },
+                { loadPrintHistory() },
+                { loadPrintReceipts() },
+                { loadLibrarySchedule() },
+                { loadDashboardSummary() },
+                { loadAttendancePass() },
+            )
+            val failures = coroutineScope { loads.map { load -> async { failureOf(load) } }.awaitAll() }.filterNotNull()
+            if (failures.size == loads.size) throw failures.first()
         } finally {
             isLoading = false
         }
+    }
+
+    private suspend fun failureOf(load: suspend () -> Unit): Exception? = try {
+        load()
+        null
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        error
     }
 
     /**

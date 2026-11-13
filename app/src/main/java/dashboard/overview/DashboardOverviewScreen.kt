@@ -104,16 +104,7 @@ fun DashboardOverviewScreen(
     var refreshError by remember { mutableStateOf<String?>(null) }
 
     ElmsPullRefresh(
-        onRefresh = {
-            repository.loadBorrowingHistory()
-            repository.loadNotifications()
-            repository.loadFines()
-            repository.loadReservations()
-            repository.loadPrintHistory()
-            repository.loadBooks()
-            runCatching { repository.loadLibrarySchedule() }
-            runCatching { repository.loadDashboardSummary() }
-        },
+        onRefresh = { repository.refreshStudentData() },
         onRefreshError = { refreshError = it },
     ) {
     LazyColumn(
