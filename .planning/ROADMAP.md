@@ -51,14 +51,14 @@ Plans:
   1. When one endpoint fails during the startup refresh (for example a route not yet deployed), the student still sees books, history, reservations, fines, notifications, print history and the pass. Only the failed list shows its own error
   2. Independent startup loads run in parallel, and the dashboard fills faster on the emulator than with the sequential refresh (timed before and after)
   3. Unit tests with a fake API prove two cases: a partial failure keeps every other list loaded, and a clean refresh loads every list
-**Plans**: 1/3 plans executed
+**Plans**: 2/3 plans executed
 
 Plans:
 **Wave 1**
 - [x] 02-01-PLAN.md — Tracer plus guarded parallel refresh: ApiClient.apiOverride seam, routedLibraryApi, coroutineScope fan-out, tracked() account guard under sessionWriteLock, reservationsError on the Reserve screen, token-less replies never end a session, late-reply, session-end and logout-mid-refresh tests (REL-01, REL-02, TEST-02)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 02-02-PLAN.md — Own error per list: fines, history, notifications and print history fields and screens, clean-refresh test, all-failed throw, Overview pull through refreshStudentData, cancellation test (REL-01, REL-02, TEST-02)
+- [x] 02-02-PLAN.md — Own error per list: fines, history, notifications and print history fields and screens, clean-refresh test, all-failed throw, Overview pull through refreshStudentData, cancellation test (REL-01, REL-02, TEST-02)
 
 **Wave 3** *(blocked on Wave 2 completion; needs a human to sign in)*
 - [ ] 02-03-PLAN.md — Emulator timing against a cbd643a baseline, measured maxRequestsPerHost rule, on-device failure drill (REL-02, REL-01)
@@ -117,7 +117,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Sign-in Contract and Session End | 3/3 | In Progress | - |
-| 2. Resilient Dashboard Refresh | 1/3 | In Progress | - |
+| 2. Resilient Dashboard Refresh | 2/3 | In Progress | - |
 | 3. Security Hardening | 0/TBD | Not started | - |
 | 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
