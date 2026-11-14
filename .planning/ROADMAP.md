@@ -43,6 +43,9 @@ Plans:
 **Wave 3** *(blocked on Wave 2 completion)*
 - [x] 01-03-PLAN.md — Sign-in body pinned by loginRequestFor and LoginRequestBodyTest; bug report, wiki and CONCERNS.md corrected (REL-05, TEST-04)
 
+**Wave 4** *(gap closure G-01-1; blocked on Wave 3)*
+- [ ] 01-04-PLAN.md — Sign-out revokes its own server session (best-effort POST /auth/device/logout with the signed-out token) so re-sign-in on the same phone is not refused as "another device"; SignOutRevokeTest, wiki corrected (REL-05, TEST-01)
+
 ### Phase 2: Resilient Dashboard Refresh
 **Goal**: After sign-in, every list that can load does load, and quickly, even when one endpoint fails
 **Depends on**: Phase 1 (reuses its fake-API test seam for repository tests)
