@@ -52,7 +52,10 @@ fun PrintingHistoryScreen(onBack: () -> Unit) {
     var selectedReceipt by remember { mutableStateOf<PrintReceipt?>(null) }
     var refreshError by remember { mutableStateOf<String?>(null) }
     val loading = repository.isLoading && history.isEmpty() && receipts.isEmpty()
-    val loadError = repository.printHistoryError.takeIf { history.isEmpty() && receipts.isEmpty() && refreshError == null }
+    // printHistoryError is written only by loadPrintHistory, and receipts imply requests, so empty history is what a failed load looks like.
+    val loadError = repository.printHistoryError.takeIf { history.isEmpty() && refreshError == null }
+    // A failed load says nothing about the list, so the empty state stays hidden while a banner explains the failure.
+    val loadFailed = history.isEmpty() && (loadError != null || refreshError != null)
 
     LaunchedEffect(Unit) {
         runCatching { repository.loadPrintHistory() }
@@ -147,6 +150,7 @@ fun PrintingHistoryScreen(onBack: () -> Unit) {
         }
         when {
             loading -> item { ElmsLoadingBlock() }
+            loadFailed -> Unit
             history.isEmpty() -> item {
                 ElmsEmptyState(
                     title = "No print requests",
@@ -220,6 +224,7 @@ fun PrintingHistoryScreen(onBack: () -> Unit) {
             )
         }
         when {
+            loadFailed && receipts.isEmpty() -> Unit
             receipts.isEmpty() -> item {
                 ElmsEmptyState(
                     title = "No receipts yet",
