@@ -12,7 +12,7 @@ Feature parity with the web portal is done. This milestone turns the app into a 
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Sign-in Contract and Session End** - Sign-in matches the live server, and a server-ended session returns the student to sign-in with all data cleared
+- [x] **Phase 1: Sign-in Contract and Session End** - Sign-in matches the live server, and a server-ended session returns the student to sign-in with all data cleared (completed 2026-11-14)
 - [x] **Phase 2: Resilient Dashboard Refresh** - Every list that can load does load, in parallel, when one endpoint fails (completed 2026-11-14)
 - [ ] **Phase 3: Security Hardening** - The token is never stored in plain text and never backed up, and release builds log no traffic and allow no cleartext
 - [ ] **Phase 4: Dead Code Removal and Repository Split** - Camera and staff code removed, and `LibraryRepository` split by feature behind its facade with no visible change
@@ -31,7 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. A 401 without an error code on a protected route signs the student out instead of showing "Invalid student ID or password". A wrong password on the sign-in screen still shows that message
   4. After logout or a server session end, the next account to sign in sees none of the previous account's lists, cart or viewer data. A unit test fails if any list is left uncleared
   5. Unit tests pin the sign-in request body and the `ApiClient` mapping of a coded 401, a bare 401, deactivation and revoke. They pass with the existing 104 tests
-**Plans**: 4/4 plans executed
+**Plans**: 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -122,7 +122,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Sign-in Contract and Session End | 4/4 | In Progress | - |
+| 1. Sign-in Contract and Session End | 4/4 | Complete    | 2026-11-14 |
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
 | 3. Security Hardening | 0/TBD | Not started | - |
 | 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |
