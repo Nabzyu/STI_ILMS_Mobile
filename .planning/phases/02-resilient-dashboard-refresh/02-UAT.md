@@ -1,5 +1,5 @@
 ---
-status: complete
+status: diagnosed
 phase: 02-resilient-dashboard-refresh
 source: [02-VERIFICATION.md]
 started: 2026-11-14T00:00:00Z
@@ -39,5 +39,18 @@ blocked: 0
   reason: "User reported: under the error banner the Reserve screen still says \"No reservations\"; a failed load is shown as an empty list"
   severity: minor
   test: 2
-  artifacts: []
-  missing: []
+  root_cause: "Each per-list screen shows ElmsBanner when loadError != null, then its content `when` still reaches the `list.isEmpty() -> ElmsEmptyState(...)` branch, so the empty-state copy renders under the error. Same pattern on all five screens. The Fines receipts section already does it right: `loadError != null && receipts.isEmpty() -> ElmsBanner` is a branch BEFORE `receipts.isEmpty()`."
+  artifacts:
+    - path: "app/src/main/java/dashboard/reserve/ReserveBookScreen.kt"
+      issue: "L111 banner + L123 `reservations.isEmpty() -> ElmsEmptyState` both render on failure"
+    - path: "app/src/main/java/dashboard/account/FinesScreen.kt"
+      issue: "L92 banner + L99 `fines.isEmpty() -> ElmsEmptyState` both render on failure"
+    - path: "app/src/main/java/dashboard/history/BorrowingHistoryScreen.kt"
+      issue: "L256 banner + L274-276 `records.isEmpty()` empty state both render on failure"
+    - path: "app/src/main/java/dashboard/notifications/NotificationsScreen.kt"
+      issue: "L154 banner + L215 `notifications.isEmpty() -> ElmsEmptyState` both render on failure"
+    - path: "app/src/main/java/dashboard/printing/PrintingHistoryScreen.kt"
+      issue: "L132 banner + L150 `history.isEmpty()` and L223 `receipts.isEmpty()` empty states render on failure"
+  missing:
+    - "Suppress the empty state while that list's loadError is shown (e.g. a `loadError != null` branch ahead of `isEmpty()`, matching FinesScreen's receipts section)"
+  debug_session: "inline diagnosis by orchestrator, 2026-11-14"
