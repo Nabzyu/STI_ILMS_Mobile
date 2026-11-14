@@ -1,9 +1,9 @@
 ---
-status: complete
+status: diagnosed
 phase: 01-sign-in-contract-and-session-end
 source: [01-VERIFICATION.md]
 started: 2026-11-12T14:12:59Z
-updated: 2026-11-14T11:46:10.516Z
+updated: 2026-11-14T11:52:57Z
 ---
 
 ## Current Test
@@ -43,5 +43,17 @@ blocked: 0
   reason: "User reported: i signed in and signed out and then on the entry code page it said the account is signed in on another device. sign out there, or switch  devices from the library website i am not signed in to any other devices right now"
   severity: major
   test: 1
-  artifacts: []
-  missing: []
+  root_cause: "Production has LOGIN_DEVICES_ENABLED on. App sign-out is local only (LibraryRepository.logout -> endLocalSession), so the app's own server session stays un-revoked and active for up to 10 minutes; the app keeps no device cookie and sends no device_session_id, so /auth/login/verify sees it as another device and returns deviceSwitchRequired, which LoginFlow maps to the 'signed in on another device' copy."
+  artifacts:
+    - path: "app/src/main/java/data/LibraryRepository.kt"
+      issue: "logout()/endLocalSession() never revoke the server session"
+    - path: "app/src/main/java/network/LibraryApi.kt"
+      issue: "no POST api/v1/auth/device/logout route"
+    - path: "app/src/main/java/data/LoginFlow.kt"
+      issue: "deviceSwitchRequired copy is a dead end when the 'other device' is this phone"
+    - path: "app/src/main/java/network/dto/AuthDtos.kt"
+      issue: "LoginData drops the server's switchToken"
+  missing:
+    - "Best-effort POST api/v1/auth/device/logout (Bearer token, header x-library-device: 1) in logout() before clearing the local session; ignore 404 DEVICE_DISABLED and network errors; must not trigger onSessionEnded"
+    - "Unit test that logout calls the revoke route and still clears local data when it fails"
+  debug_session: ".planning/debug/resign-in-after-signout-another-device.md
