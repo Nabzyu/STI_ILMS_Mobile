@@ -31,7 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. A 401 without an error code on a protected route signs the student out instead of showing "Invalid student ID or password". A wrong password on the sign-in screen still shows that message
   4. After logout or a server session end, the next account to sign in sees none of the previous account's lists, cart or viewer data. A unit test fails if any list is left uncleared
   5. Unit tests pin the sign-in request body and the `ApiClient` mapping of a coded 401, a bare 401, deactivation and revoke. They pass with the existing 104 tests
-**Plans**: 3/4 plans executed
+**Plans**: 4/4 plans executed
 
 Plans:
 **Wave 1**
@@ -44,7 +44,7 @@ Plans:
 - [x] 01-03-PLAN.md — Sign-in body pinned by loginRequestFor and LoginRequestBodyTest; bug report, wiki and CONCERNS.md corrected (REL-05, TEST-04)
 
 **Wave 4** *(gap closure G-01-1; blocked on Wave 3)*
-- [ ] 01-04-PLAN.md — Sign-out revokes its own server session (best-effort POST /auth/device/logout with the signed-out token) so re-sign-in on the same phone is not refused as "another device"; SignOutRevokeTest, wiki corrected (REL-05, TEST-01)
+- [x] 01-04-PLAN.md — Sign-out revokes its own server session (best-effort POST /auth/device/logout with the signed-out token) so re-sign-in on the same phone is not refused as "another device"; SignOutRevokeTest, wiki corrected (REL-05, TEST-01)
 
 ### Phase 2: Resilient Dashboard Refresh
 **Goal**: After sign-in, every list that can load does load, and quickly, even when one endpoint fails
@@ -122,7 +122,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Sign-in Contract and Session End | 3/3 | In Progress | - |
+| 1. Sign-in Contract and Session End | 4/4 | In Progress | - |
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
 | 3. Security Hardening | 0/TBD | Not started | - |
 | 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |
