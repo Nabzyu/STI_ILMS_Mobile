@@ -8,18 +8,18 @@ updated: 2026-11-15T00:00:00Z
 
 ## Current Test
 
-number: 1
-name: InMemorySessionStorage parallel read/write (backstop, 03-01)
+number: 2
+name: API 37+ localhost cleartext in release (backstop, 03-03)
 expected: |
-  A reader on an OkHttp thread sees either the old or the new session, never fields mixed from two sign-ins.
-  Accept the single @Volatile immutable snapshot design, or add a concurrent save/read test.
+  Cleartext to localhost and 127.0.0.1 is refused in release.
+  Run the release build on an API 37 device, or accept research assumption A6 in writing.
 awaiting: user response
 
 ## Tests
 
 ### 1. InMemorySessionStorage parallel read/write (backstop, 03-01)
 expected: A reader on an OkHttp thread sees either the old or the new session, never fields mixed from two sign-ins. Accept the @Volatile single-snapshot design or add a concurrency test. (Related: code review WR-01, updateToken racing clear().)
-result: [pending]
+result: pass (resolved by verifier: WR-01 fix 94cde25 adds @Synchronized writes and race test updateTokenRacingClearNeverRevivesTheSession; mutation check confirmed the test detects the defect)
 
 ### 2. API 37+ localhost cleartext in release (backstop, 03-03)
 expected: Cleartext to localhost and 127.0.0.1 is refused in release. Run the release build on an API 37 device, or accept research assumption A6 in writing (no API 37 image exists).
@@ -32,9 +32,9 @@ result: [pending]
 ## Summary
 
 total: 3
-passed: 0
+passed: 1
 issues: 0
-pending: 3
+pending: 2
 skipped: 0
 blocked: 0
 
