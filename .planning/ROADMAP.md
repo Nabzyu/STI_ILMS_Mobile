@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Sign-in Contract and Session End** - Sign-in matches the live server, and a server-ended session returns the student to sign-in with all data cleared (completed 2026-11-14)
 - [x] **Phase 2: Resilient Dashboard Refresh** - Every list that can load does load, in parallel, when one endpoint fails (completed 2026-11-14)
-- [ ] **Phase 3: Security Hardening** - The token is never stored in plain text and never backed up, and release builds log no traffic and allow no cleartext
+- [x] **Phase 3: Security Hardening** - The token is never stored in plain text and never backed up, and release builds log no traffic and allow no cleartext (completed 2026-11-15)
 - [ ] **Phase 4: Dead Code Removal and Repository Split** - Camera and staff code removed, and `LibraryRepository` split by feature behind its facade with no visible change
 - [ ] **Phase 5: Theme, Top Bar and UI Tests** - The theme choice persists, the duplicate top-bar icon is gone, and Compose tests guard sign-in and session-end routing
 - [ ] **Phase 6: Signed Release APK** - A minified, signed release APK builds from documented steps and passes a production smoke test
@@ -80,7 +80,7 @@ Plans:
   3. A release build makes API calls with no OkHttp lines in logcat and rejects cleartext to `localhost` or `10.0.2.2`. A debug build still allows local cleartext
   4. `androidx.security:security-crypto` is on a stable release, and a saved session restores after an app restart on an API 26 emulator and on a current-API emulator
   5. A base URL set in `local.properties` points a debug build at that server. A release build ignores it and always uses production
-**Plans**: 6/6 plans executed
+**Plans**: 7/7 plans complete
 
 Plans:
 **Wave 1**
@@ -143,7 +143,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 |-------|----------------|--------|-----------|
 | 1. Sign-in Contract and Session End | 4/4 | Complete    | 2026-11-14 |
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
-| 3. Security Hardening | 6/6 | In Progress | - |
+| 3. Security Hardening | 7/7 | Complete    | 2026-11-15 |
 | 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
 | 6. Signed Release APK | 0/TBD | Not started | - |
