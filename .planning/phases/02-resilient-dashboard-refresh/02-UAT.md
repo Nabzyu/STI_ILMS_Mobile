@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: complete
 phase: 02-resilient-dashboard-refresh
 source: [02-VERIFICATION.md]
 started: 2026-11-14T00:00:00Z
-updated: 2026-11-14T08:46:54.019Z
+updated: 2026-11-14T09:02:26.654Z
 ---
 
 ## Current Test
@@ -35,7 +35,7 @@ blocked: 0
 
 - gap_id: G-02-2
   truth: "When a list fails to load, its screen shows only the error banner, never the empty-state copy that claims the list is empty"
-  status: failed
+  status: resolved
   reason: "User reported: under the error banner the Reserve screen still says \"No reservations\"; a failed load is shown as an empty list"
   severity: minor
   test: 2
@@ -54,3 +54,5 @@ blocked: 0
   missing:
     - "Suppress the empty state while that list's loadError is shown (e.g. a `loadError != null` branch ahead of `isEmpty()`, matching FinesScreen's receipts section)"
   debug_session: "inline diagnosis by orchestrator, 2026-11-14"
+  resolved_by: 02-04-PLAN.md
+  resolved_at: 2026-11-14
