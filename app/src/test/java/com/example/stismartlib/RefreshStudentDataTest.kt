@@ -332,6 +332,30 @@ class RefreshStudentDataTest {
     }
 
     @Test
+    fun lateRepliesAfterAccountSwitchWriteNothing() {
+        val started = CountDownLatch(2)
+        val gate = CountDownLatch(1)
+        val healthy = routes(failing = setOf("/api/v1/reservations"))
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            if (request.url.encodedPath in setOf("/api/v1/catalog/books", "/api/v1/reservations")) {
+                started.countDown()
+                gate.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            }
+            healthy(request)
+        }
+
+        // Still authenticated, but as a different account: only the accountId check can stop the write.
+        refreshWhile(started, gate) {
+            repository.session = LibrarySession(isAuthenticated = true, accountId = 2, schoolId = "TEST0002")
+        }
+
+        assertTrue("account 1's books leaked into account 2", repository.books.isEmpty())
+        assertEquals(PageCursor(), repository.booksCursor)
+        assertNull("account 1's error leaked into account 2", repository.reservationsError)
+        assertEquals(2, repository.session.accountId)
+    }
+
+    @Test
     fun sessionEndingReplyMidRefreshLeavesNothingBehind() {
         val healthy = routes()
         ApiClient.apiOverride = routedLibraryApi { request ->
