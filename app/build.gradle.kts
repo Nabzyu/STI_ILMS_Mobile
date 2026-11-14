@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 plugins {
@@ -8,18 +9,26 @@ plugins {
 val prodApiBaseUrl = "https://sti-ormoc-smart-library.vercel.app/"
 
 // local.properties is git-ignored; its optional api.baseUrl feeds debug builds only (D-08, D-09).
-val localProps = Properties().apply {
-    providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
-        .asText.orNull?.let { load(it.reader()) }
-}
-val debugApiBaseUrl: String = (localProps.getProperty("api.baseUrl") ?: "").trim()
-    .ifEmpty { prodApiBaseUrl }
-require(debugApiBaseUrl.startsWith("http://") || debugApiBaseUrl.startsWith("https://")) {
-    "api.baseUrl must start with http:// or https://"
-}
-// The value is pasted into generated Java, so a quote or backslash would break or inject code.
-require('"' !in debugApiBaseUrl && '\\' !in debugApiBaseUrl) {
-    "api.baseUrl must not contain quotes or backslashes"
+// Read and validated lazily, when the debug BuildConfig is generated, so a bad value never breaks release.
+val debugCleartextHosts = setOf("10.0.2.2", "localhost", "127.0.0.1") // keep in step with src/debug network_security_config.xml
+
+fun debugApiBaseUrl(): String {
+    val localProps = Properties().apply {
+        providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+            .asText.orNull?.let { load(it.reader()) }
+    }
+    val url = (localProps.getProperty("api.baseUrl") ?: "").trim().ifEmpty { prodApiBaseUrl }
+    // The value is pasted into generated Java: a quote, backslash or newline would break or inject code.
+    require(url.none { it.isISOControl() || it == '"' || it == '\\' }) {
+        "api.baseUrl must not contain quotes, backslashes or control characters"
+    }
+    val uri = runCatching { URI(url) }.getOrNull()
+    val scheme = uri?.scheme
+    val host = uri?.host
+    require(host != null && (scheme == "https" || (scheme == "http" && host in debugCleartextHosts))) {
+        "api.baseUrl must be https://..., or http:// for ${debugCleartextHosts.joinToString()} only (the debug network config blocks other cleartext hosts)"
+    }
+    return url
 }
 
 android {
@@ -37,9 +46,6 @@ android {
     }
 
     buildTypes {
-        debug {
-            buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrl\"")
-        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -59,8 +65,14 @@ android {
     }
 }
 
-// Release unit tests are off by default in AGP 9; ApiConfigTest must prove release is production (D-09).
 androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.buildConfigFields?.put(
+            "API_BASE_URL",
+            providers.provider { com.android.build.api.variant.BuildConfigField("String", "\"${debugApiBaseUrl()}\"", null) },
+        )
+    }
+    // Release unit tests are off by default in AGP 9; ApiConfigTest must prove release is production (D-09).
     beforeVariants(selector().withBuildType("release")) { variant ->
         variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
     }
