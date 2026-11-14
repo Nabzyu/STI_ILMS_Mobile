@@ -291,16 +291,19 @@ class RefreshStudentDataTest {
 
     @Test
     fun refreshCountsFailedLoadsSoThePartialFailureIsVisible() {
-        ApiClient.apiOverride = routedLibraryApi(reply = routes())
+        // /dashboard and /notifications/schedule answer 404 here, like a route the server does not mount.
+        ApiClient.apiOverride = routedLibraryApi(reply = routes(failing = setOf("/api/v1/fines/me")))
         runBlocking { repository.refreshStudentData() }
-        // The stub leaves /dashboard and /notifications/schedule unrouted, so two loads fail even when healthy.
-        val baseline = repository.lastRefreshFailures
-        assertEquals(2, baseline)
+        assertEquals("404s are deploy gaps, not refresh failures", 0, repository.lastRefreshFailures)
 
-        ApiClient.apiOverride = routedLibraryApi(reply = routes(failing = setOf("/api/v1/reservations", "/api/v1/fines/me")))
+        val broken = setOf("/api/v1/reservations", "/api/v1/fines/me")
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            if (request.url.encodedPath in broken) 500 to """{"success":false,"message":"Server error"}"""
+            else routes()(request)
+        }
         runBlocking { repository.refreshStudentData() }
 
-        assertEquals(baseline + 2, repository.lastRefreshFailures)
+        assertEquals(2, repository.lastRefreshFailures)
         repository.logout()
         assertEquals(0, repository.lastRefreshFailures)
     }

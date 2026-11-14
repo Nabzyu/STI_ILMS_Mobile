@@ -114,11 +114,15 @@ class LibraryRepository(
     var lastError by mutableStateOf<String?>(null)
         private set
 
-    /** How many of the startup loads failed in the last [refreshStudentData]; the overview warns when above zero. */
+    /**
+     * How many startup loads failed in the last [refreshStudentData], not counting 404s; the overview
+     * warns when above zero. A 404 is a route the hosted API does not mount, which a retry cannot fix,
+     * so counting it would show the banner on every launch. List screens still show their own errors.
+     */
     var lastRefreshFailures by mutableStateOf(0)
         private set
 
-    val cart =mutableStateListOf<CartItem>()
+    val cart = mutableStateListOf<CartItem>()
     val books = mutableStateListOf<Book>()
     val research = mutableStateListOf<Research>()
     val borrowingHistory = mutableStateListOf<BorrowingRecord>()
@@ -553,7 +557,7 @@ class LibraryRepository(
                 { loadAttendancePass() },
             )
             val failures = coroutineScope { loads.map { load -> async { failureOf(load) } }.awaitAll() }.filterNotNull()
-            synchronized(sessionWriteLock) { if (session.isStillSignedInAs(accountId)) lastRefreshFailures = failures.size }
+            synchronized(sessionWriteLock) { if (session.isStillSignedInAs(accountId)) lastRefreshFailures = failures.count { (it as? ApiException)?.httpStatus != 404 } }
             if (failures.size == loads.size) throw failures.first()
         } finally {
             endLoad(epoch)
