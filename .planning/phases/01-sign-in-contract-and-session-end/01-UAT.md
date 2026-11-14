@@ -56,4 +56,4 @@ blocked: 0
   missing:
     - "Best-effort POST api/v1/auth/device/logout (Bearer token, header x-library-device: 1) in logout() before clearing the local session; ignore 404 DEVICE_DISABLED and network errors; must not trigger onSessionEnded"
     - "Unit test that logout calls the revoke route and still clears local data when it fails"
-  debug_session: ".planning/debug/resign-in-after-signout-another-device.md
+  debug_session: ".planning/debug/resign-in-after-signout-another-device.md"
