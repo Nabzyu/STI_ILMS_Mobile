@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.example.stismartlib.ui.auth.UserType
+import java.security.KeyStore
 
 data class StoredSession(
     val token: String,
@@ -25,21 +26,67 @@ interface SessionStorage {
     fun userType(): UserType
 }
 
-class SessionStore(context: Context) : SessionStorage {
-    private val appContext = context.applicationContext
-    private val prefs: SharedPreferences = createPrefs(appContext)
+private const val TAG = "SessionStore"
+private const val KEY_TOKEN = "token"
+private const val KEY_ACCOUNT_ID = "account_id"
+private const val KEY_SCHOOL_ID = "school_id"
+private const val KEY_FULL_NAME = "full_name"
+private const val KEY_ROLE = "role"
+private const val PREFS_ENCRYPTED = "smartlib_session"
+private const val PREFS_FALLBACK = "smartlib_session_fallback"
 
+/** Session persisted in EncryptedSharedPreferences, or kept in memory when that store cannot be opened. */
+class SessionStore(context: Context) : SessionStorage by openSessionStorage(context.applicationContext)
+
+/** The one read rule for a stored session; shared so the encrypted and in-memory stores cannot drift. */
+internal fun storedSessionOrNull(
+    token: String?,
+    accountId: Int,
+    schoolId: String,
+    fullName: String,
+    role: String,
+): StoredSession? {
+    if (token.isNullOrBlank() || accountId < 0 || schoolId.isBlank() || role.isBlank()) return null
+    return StoredSession(token, accountId, schoolId, fullName.ifBlank { schoolId }, role)
+}
+
+/**
+ * Opens the encrypted store. Deletes the legacy plain file first (never read), and on a failed open
+ * wipes the store and its master key and retries once. Returns null when both opens fail.
+ * Warnings carry only the exception class name so no token or message reaches logcat.
+ */
+internal fun <T : Any> openWithRetry(
+    create: () -> T,
+    deletePrefsFile: (String) -> Unit,
+    deleteMasterKey: () -> Unit,
+    warn: (String) -> Unit,
+): T? {
+    deletePrefsFile(PREFS_FALLBACK)
+    try {
+        return create()
+    } catch (error: Exception) {
+        warn(error.javaClass.simpleName)
+    }
+    deletePrefsFile(PREFS_ENCRYPTED)
+    deleteMasterKey()
+    return try {
+        create()
+    } catch (error: Exception) {
+        warn(error.javaClass.simpleName)
+        null
+    }
+}
+
+private class PrefsSessionStorage(private val prefs: SharedPreferences) : SessionStorage {
     override fun getToken(): String? = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() }
 
-    override fun getSession(): StoredSession? {
-        val token = getToken() ?: return null
-        val accountId = prefs.getInt(KEY_ACCOUNT_ID, -1)
-        val schoolId = prefs.getString(KEY_SCHOOL_ID, null).orEmpty()
-        val fullName = prefs.getString(KEY_FULL_NAME, null).orEmpty()
-        val role = prefs.getString(KEY_ROLE, null).orEmpty()
-        if (accountId < 0 || schoolId.isBlank() || role.isBlank()) return null
-        return StoredSession(token, accountId, schoolId, fullName.ifBlank { schoolId }, role)
-    }
+    override fun getSession(): StoredSession? = storedSessionOrNull(
+        token = getToken(),
+        accountId = prefs.getInt(KEY_ACCOUNT_ID, -1),
+        schoolId = prefs.getString(KEY_SCHOOL_ID, null).orEmpty(),
+        fullName = prefs.getString(KEY_FULL_NAME, null).orEmpty(),
+        role = prefs.getString(KEY_ROLE, null).orEmpty(),
+    )
 
     override fun save(
         token: String,
@@ -69,34 +116,32 @@ class SessionStore(context: Context) : SessionStorage {
     }
 
     override fun userType(): UserType = UserType.fromServerRole(getSession()?.role)
+}
 
-    private companion object {
-        const val TAG = "SessionStore"
-        const val KEY_TOKEN = "token"
-        const val KEY_ACCOUNT_ID = "account_id"
-        const val KEY_SCHOOL_ID = "school_id"
-        const val KEY_FULL_NAME = "full_name"
-        const val KEY_ROLE = "role"
-        const val PREFS_ENCRYPTED = "smartlib_session"
-        const val PREFS_FALLBACK = "smartlib_session_fallback"
-
-
-        fun createPrefs(context: Context): SharedPreferences {
-            return try {
-                val masterKey = MasterKey.Builder(context)
-                    .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                    .build()
-                EncryptedSharedPreferences.create(
-                    context,
-                    PREFS_ENCRYPTED,
-                    masterKey,
-                    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
-                )
-            } catch (error: Exception) {
-                Log.w(TAG, "Encrypted session storage unavailable; using fallback prefs.", error)
-                context.getSharedPreferences(PREFS_FALLBACK, Context.MODE_PRIVATE)
-            }
-        }
-    }
+@Suppress("DEPRECATION")
+private fun openSessionStorage(context: Context): SessionStorage {
+    val prefs = openWithRetry(
+        create = {
+            val masterKey = MasterKey.Builder(context)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build()
+            EncryptedSharedPreferences.create(
+                context,
+                PREFS_ENCRYPTED,
+                masterKey,
+                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+            )
+        },
+        deletePrefsFile = { context.deleteSharedPreferences(it) },
+        deleteMasterKey = {
+            val keyStore = KeyStore.getInstance("AndroidKeyStore")
+            keyStore.load(null)
+            keyStore.deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+        },
+        warn = { Log.w(TAG, "Encrypted session storage unavailable: $it") },
+    )
+    val storage = prefs?.let { PrefsSessionStorage(it) } ?: InMemorySessionStorage()
+    if (storage is InMemorySessionStorage) Log.w(TAG, "Session kept in memory for this run")
+    return storage
 }
