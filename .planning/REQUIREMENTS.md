@@ -17,10 +17,10 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 
 ### Security
 
-- [ ] **SEC-01**: The session token is never written to unencrypted storage; if encrypted storage is unavailable the student must sign in again, and any old plain fallback file is deleted
+- [x] **SEC-01**: The session token is never written to unencrypted storage; if encrypted storage is unavailable the student must sign in again, and any old plain fallback file is deleted
 - [ ] **SEC-02**: Session and login-hint preferences are excluded from cloud backup and device-to-device transfer (or backup is disabled)
 - [ ] **SEC-03**: Release builds write no HTTP logging to logcat
-- [ ] **SEC-04**: `androidx.security:security-crypto` is on a stable release, and session restore still works on API 26+
+- [x] **SEC-04**: `androidx.security:security-crypto` is on a stable release, and session restore still works on API 26+
 - [ ] **SEC-05**: Release builds reject all cleartext traffic; the localhost cleartext rules exist only in debug builds
 - [ ] **SEC-06**: A developer can point a debug build at another API base URL through `local.properties`; release builds always use production
 
@@ -85,10 +85,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | REL-03 | Phase 1 | Complete |
 | REL-04 | Phase 1 | Complete |
 | REL-05 | Phase 1 | Complete |
-| SEC-01 | Phase 3 | Pending |
+| SEC-01 | Phase 3 | Complete |
 | SEC-02 | Phase 3 | Pending |
 | SEC-03 | Phase 3 | Pending |
-| SEC-04 | Phase 3 | Pending |
+| SEC-04 | Phase 3 | Complete |
 | SEC-05 | Phase 3 | Pending |
 | SEC-06 | Phase 3 | Pending |
 | TEST-01 | Phase 1 | Complete |
