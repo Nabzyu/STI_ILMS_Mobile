@@ -60,6 +60,8 @@ fun ReserveBookScreen(
     val loading = repository.isLoading && reservations.isEmpty()
     var refreshError by remember { mutableStateOf<String?>(null) }
     val loadError = repository.reservationsError.takeIf { reservations.isEmpty() && refreshError == null }
+    // A failed load says nothing about the list, so the empty state stays hidden while a banner explains the failure.
+    val loadFailed = reservations.isEmpty() && (loadError != null || refreshError != null)
     var pendingCancel by remember { mutableStateOf<Reservation?>(null) }
 
     if (pendingCancel != null) {
@@ -120,6 +122,7 @@ fun ReserveBookScreen(
             }
             when {
                 loading -> item { ElmsLoadingBlock() }
+                loadFailed -> Unit
                 reservations.isEmpty() -> item {
                     ElmsEmptyState(
                         title = "No reservations",
