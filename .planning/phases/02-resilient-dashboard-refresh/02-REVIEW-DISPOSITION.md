@@ -5,15 +5,15 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Overview pull-to-refresh reports success when most loads fail"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`isLoading` is a shared flag with unsynchronised writers"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Per-list errors are not reset when a retry starts"
   - id: WR-04
     severity: warning
@@ -39,7 +39,7 @@ findings:
     severity: info
     disposition: open
     title: "Pull on the Overview now also resets the research catalog, and `loadFines` continues after a dropped write"
-open: 8
+open: 5
 total: 9
 recorded: 2026-11-14T00:00:00.000Z
 ---
@@ -48,9 +48,9 @@ recorded: 2026-11-14T00:00:00.000Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
+| WR-01 | warning | fixed | 00ec00b: lastRefreshFailures + overview banner (see 02-REVIEW-FIX.md) |
+| WR-02 | warning | fixed | 0efb4ec: load counter + sign-out epoch; needs human verification (concurrency) |
+| WR-03 | warning | fixed | 8e3d6a5: tracked() clears list error on retry start |
 | WR-04 | warning | fixed | de80f69: lateRepliesAfterAccountSwitchWriteNothing in RefreshStudentDataTest (red-checked against isStillSignedInAs ignoring accountId) |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
