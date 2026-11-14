@@ -24,7 +24,7 @@ Updated 2026-11-12 for branch `feat/october-features`: print submit, mark-as-rea
 
 ## Security notes
 
-- `android:allowBackup="true"` and `res/xml/backup_rules.xml` / `data_extraction_rules.xml` are still the Android Studio templates, so shared preferences (session files and login hints) are eligible for backup. The encrypted file is useless without the device's Keystore key, but the login-hint file would restore as-is.
+- Backup is off (`android:allowBackup="false"`), and `res/xml/data_extraction_rules.xml` and `backup_rules.xml` exclude every domain for cloud backup and device transfer. The session never leaves the device; the catalog grid/list choice is therefore not restored on a new device (accepted).
 - `security-crypto` 1.1.0 is stable but deprecated upstream; replacing it with direct Keystore use is deferred.
 
 ## Build / dependency notes
