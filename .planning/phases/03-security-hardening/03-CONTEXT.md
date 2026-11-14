@@ -38,6 +38,12 @@ Ethan asked for recommendations and locked all of them in one step (2026-11-14).
 ### Cleartext (SEC-05)
 - **D-11:** The main `network_security_config.xml` keeps only `<base-config cleartextTrafficPermitted="false" />`. The `10.0.2.2` / `localhost` / `127.0.0.1` cleartext rules move to `app/src/debug/res/xml/network_security_config.xml`, which overrides it in debug builds only.
 
+### Added after research (Ethan, 2026-11-14)
+- **D-12:** Extends D-11. Android 17 (API 37) implicitly allows localhost cleartext when the app sets no rule, so the main `network_security_config.xml` also gets a `<domain-config cleartextTrafficPermitted="false">` for `localhost` and `127.0.0.1`. The debug override still allows them.
+- **D-13:** Extends D-04. The wipe before the single retry deletes the encrypted prefs file and the Keystore alias `_androidx_security_master_key_`. Nothing else in the app uses that key.
+- **D-14:** The SEC-04 restore check runs on an API 26 emulator. During execution, ask Ethan before running `sdkmanager` to download `system-images;android-26;google_apis;x86_64` (about 1 GB), then test restore on API 26 and on API 36.
+- **D-07 resolved:** `securityCrypto = "1.1.0"` (stable, 2025-07-30). All of its APIs are deprecated, so add `@Suppress("DEPRECATION")` at the use sites. Replacing the library stays deferred.
+
 ### Claude's Discretion
 - How memory-only fallback is shaped in code (for example an in-memory `SessionStorage` or a flag inside `SessionStore`), as long as the `SessionStorage` interface and its callers stay unchanged.
 - How to test this: JVM tests for pure logic (URL normalisation, the fallback decision), plus checking the merged manifest and resources of the release build.
