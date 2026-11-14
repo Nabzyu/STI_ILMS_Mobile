@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Security Hardening
 status: executing
-stopped_at: Completed 03-01-PLAN.md
-last_updated: "2026-11-14T15:44:39.204Z"
+stopped_at: Completed 03-02-PLAN.md
+last_updated: "2026-11-14T15:48:39.684Z"
 last_activity: 2026-11-14
 last_activity_desc: Phase 03 execution started
-state_head: 29c06dbfc2859b083487c2ceef3c7b2418f843b5
+state_head: 4041ae41e8413c92d5b4793f0e0e259fcc864152
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 14
-  completed_plans: 9
+  completed_plans: 10
   percent: 33
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 03 (Security Hardening) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
 Last activity: 2026-11-14 — Phase 03 execution started
 
@@ -62,6 +62,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 02 P03 | 90min | 3 tasks | 0 files |
 | Phase 02 P04 | 10min | 3 tasks | 5 files |
 | Phase 03 P01 | 35min | 2 tasks | 9 files |
+| Phase 03 P02 | 25min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -80,6 +81,7 @@ Recent decisions affecting current work:
 - [Phase 02]: Dispatcher left at default 5 per host: phase median 707 ms vs baseline 2505 ms, under half, so no change
 - [Phase 02]: 02-04: loadFailed (list empty and loadError or refreshError) hides empty states on a failed load; history declares it from records so filtered-empty is unchanged
 - [Phase 03]: 03-01: failed encrypted session open falls back to memory-only storage, never plain prefs; legacy fallback file deleted every launch; security-crypto 1.1.0
+- [Phase 03]: 03-02: debug API_BASE_URL from optional local.properties api.baseUrl, release hardcoded production; HTTP logger debug-only at BASIC; release host unit tests enabled via androidComponents hostTests (AGP 9)
 
 ### Pending Todos
 
@@ -108,6 +110,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-14T15:44:38.824Z
-Stopped at: Completed 03-01-PLAN.md
+Last session: 2026-11-14T15:48:39.327Z
+Stopped at: Completed 03-02-PLAN.md
 Resume file: None

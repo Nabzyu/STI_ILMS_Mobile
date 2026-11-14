@@ -22,7 +22,7 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 - [ ] **SEC-03**: Release builds write no HTTP logging to logcat
 - [x] **SEC-04**: `androidx.security:security-crypto` is on a stable release, and session restore still works on API 26+
 - [ ] **SEC-05**: Release builds reject all cleartext traffic; the localhost cleartext rules exist only in debug builds
-- [ ] **SEC-06**: A developer can point a debug build at another API base URL through `local.properties`; release builds always use production
+- [x] **SEC-06**: A developer can point a debug build at another API base URL through `local.properties`; release builds always use production
 
 ### Testing
 
@@ -90,7 +90,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SEC-03 | Phase 3 | Pending |
 | SEC-04 | Phase 3 | Complete |
 | SEC-05 | Phase 3 | Pending |
-| SEC-06 | Phase 3 | Pending |
+| SEC-06 | Phase 3 | Complete |
 | TEST-01 | Phase 1 | Complete |
 | TEST-02 | Phase 2 | Complete |
 | TEST-03 | Phase 1 | Complete |
