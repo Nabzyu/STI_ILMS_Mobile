@@ -180,6 +180,20 @@ class SessionStoreFallbackTest {
     }
 
     @Test
+    fun updateTokenRacingClearNeverRevivesTheSession() {
+        repeat(2000) {
+            val storage = saved()
+            val updater = Thread { storage.updateToken("token-b") }
+
+            updater.start()
+            storage.clear()
+            updater.join()
+
+            assertNull(storage.getToken())
+        }
+    }
+
+    @Test
     fun clearSignsOut() {
         val storage = saved()
 
