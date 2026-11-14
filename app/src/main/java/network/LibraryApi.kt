@@ -56,6 +56,8 @@ import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Header
+import retrofit2.http.Headers
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.Part
@@ -77,6 +79,14 @@ interface LibraryApi {
     /** Keeps the server session alive (10-minute idle limit) and returns a renewed token. */
     @POST("api/v1/auth/activity")
     suspend fun sessionActivity(@Body body: Map<String, String> = emptyMap()): Response<ApiEnvelope<SessionActivityData>>
+
+    /** Ends this session on the server when device sign-in is on; the server answers 404 DEVICE_DISABLED when it is off. */
+    @Headers("x-library-device: 1")
+    @POST("api/v1/auth/device/logout")
+    suspend fun deviceLogout(
+        @Header("Authorization") bearer: String,
+        @Body body: Map<String, String> = emptyMap(),
+    ): Response<Unit>
 
     @POST("api/v1/auth/password-recovery/request")
     suspend fun passwordRecoveryRequest(@Body body: PasswordRecoveryRequest): Response<ApiEnvelope<PasswordRecoveryChallengeData>>

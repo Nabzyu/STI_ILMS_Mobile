@@ -41,7 +41,14 @@ object ApiClient {
         val original = chain.request()
         val path = original.url.encodedPath
         val isAuthHandshake = isAuthHandshakePath(path)
-        val token = if (!isAuthHandshake && ::sessionStore.isInitialized) sessionStore.getToken() else null
+        // Only the sign-out revoke sets the header itself; it must reach the server after the store is
+        // cleared or holds a newer sign-in's token.
+        val token = when {
+            isAuthHandshake -> null
+            original.header("Authorization") != null -> original.header("Authorization")?.removePrefix("Bearer ")
+            ::sessionStore.isInitialized -> sessionStore.getToken()
+            else -> null
+        }
         val request = if (!token.isNullOrBlank()) {
             original.newBuilder()
                 .header("Authorization", "Bearer $token")

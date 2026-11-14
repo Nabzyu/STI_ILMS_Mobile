@@ -527,10 +527,28 @@ class LibraryRepository(
         }
     }
 
-    fun logout() {
-        synchronized(sessionWriteLock) {
-            endLocalSession()
-            sessionEndReason = null
+    /**
+     * Clears everything locally first, then asks the server to end the signed-out session. Without that,
+     * the server's device sign-in gate refuses the next sign-in for up to 10 minutes. The returned Job is
+     * that background request, which tests join; it is null when there was no token to revoke.
+     */
+    fun logout(): Job? = synchronized(sessionWriteLock) {
+        val token = sessionStore.getToken()?.takeIf { it.isNotBlank() }
+        endLocalSession()
+        sessionEndReason = null
+        token?.let(::revokeServerSession)
+    }
+
+    private fun revokeServerSession(token: String): Job {
+        val api = ApiClient.api
+        return backgroundScope.launch {
+            // shortcut: best effort; if the request never lands (offline, app killed) the server keeps the session live up to 10 minutes and a re-sign-in in that window still shows the other-device message; upgrade to the /auth/device/switch flow if that is reported
+            try {
+                // The reply is never unwrapped, so it cannot end a session or reach onSessionEnded.
+                api.deviceLogout("Bearer $token")
+            } catch (_: IOException) {
+                // Offline: nothing to retry; local state is already cleared.
+            }
         }
     }
 
