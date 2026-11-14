@@ -9,7 +9,7 @@ findings:
     title: "InMemorySessionStorage.updateToken can resurrect a session cleared concurrently"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Reads and writes on the encrypted store are unguarded; only `create` has the recovery path"
   - id: WR-03
     severity: warning
@@ -35,9 +35,9 @@ findings:
     severity: info
     disposition: open
     title: "`SessionStore(context)` in `PreviewApp` runs the wipe-and-retry path"
-open: 5
+open: 4
 total: 8
-recorded: 2026-11-14T16:33:53.835Z
+recorded: 2026-11-14T16:45:38.697Z
 ---
 
 # Phase 03: Code Review Disposition
@@ -45,7 +45,7 @@ recorded: 2026-11-14T16:33:53.835Z
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
 | WR-01 | warning | fixed | 03-REVIEW-FIX.md |
-| WR-02 | warning | open | - |
+| WR-02 | warning | fixed | 03-REVIEW-FIX.md |
 | WR-03 | warning | fixed | 03-REVIEW-FIX.md |
 | WR-04 | warning | fixed | 03-REVIEW-FIX.md |
 | IN-01 | info | open | - |
