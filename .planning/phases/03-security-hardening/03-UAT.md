@@ -3,7 +3,7 @@ status: complete
 phase: 03-security-hardening
 source: [03-VERIFICATION.md]
 started: 2026-11-15T00:00:00Z
-updated: 2026-11-14T16:53:19.147Z
+updated: 2026-11-14T17:39:32.619Z
 ---
 
 ## Current Test
@@ -39,7 +39,9 @@ blocked: 0
 
 - truth: "Device sign-ins in 03-04 and 03-06 used only a test account (no real student or staff account on an emulator)"
   gap_id: G-03-3
-  status: failed
+  status: resolved
+  resolved_by: 03-07-PLAN.md
+  resolved_at: 2026-11-15
   reason: "User reported: A real account was used"
   severity: major
   test: 3
