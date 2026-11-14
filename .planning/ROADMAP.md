@@ -13,7 +13,7 @@ Feature parity with the web portal is done. This milestone turns the app into a 
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [ ] **Phase 1: Sign-in Contract and Session End** - Sign-in matches the live server, and a server-ended session returns the student to sign-in with all data cleared
-- [ ] **Phase 2: Resilient Dashboard Refresh** - Every list that can load does load, in parallel, when one endpoint fails
+- [x] **Phase 2: Resilient Dashboard Refresh** - Every list that can load does load, in parallel, when one endpoint fails (completed 2026-11-14)
 - [ ] **Phase 3: Security Hardening** - The token is never stored in plain text and never backed up, and release builds log no traffic and allow no cleartext
 - [ ] **Phase 4: Dead Code Removal and Repository Split** - Camera and staff code removed, and `LibraryRepository` split by feature behind its facade with no visible change
 - [ ] **Phase 5: Theme, Top Bar and UI Tests** - The theme choice persists, the duplicate top-bar icon is gone, and Compose tests guard sign-in and session-end routing
@@ -51,7 +51,7 @@ Plans:
   1. When one endpoint fails during the startup refresh (for example a route not yet deployed), the student still sees books, history, reservations, fines, notifications, print history and the pass. Only the failed list shows its own error
   2. Independent startup loads run in parallel, and the dashboard fills faster on the emulator than with the sequential refresh (timed before and after)
   3. Unit tests with a fake API prove two cases: a partial failure keeps every other list loaded, and a clean refresh loads every list
-**Plans**: 4/4 plans executed
+**Plans**: 4/4 plans complete
 
 Plans:
 **Wave 1**
@@ -120,7 +120,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Sign-in Contract and Session End | 3/3 | In Progress | - |
-| 2. Resilient Dashboard Refresh | 4/4 | In Progress | - |
+| 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
 | 3. Security Hardening | 0/TBD | Not started | - |
 | 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
