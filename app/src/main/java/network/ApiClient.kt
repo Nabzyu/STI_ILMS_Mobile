@@ -1,5 +1,6 @@
 package com.example.stismartlib.network
 
+import com.example.stismartlib.BuildConfig
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.PaginationDto
 import com.example.stismartlib.session.SessionStorage
@@ -63,16 +64,23 @@ object ApiClient {
         chain.proceed(request)
     }
 
-    private val okHttp: OkHttpClient by lazy {
-        val logging = HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BASIC
+    // Only debug logs, and at BASIC: any higher level would print the Authorization header (D-10).
+    internal fun networkInterceptors(debug: Boolean): List<Interceptor> =
+        if (debug) {
+            listOf(
+                authInterceptor,
+                HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC },
+            )
+        } else {
+            listOf(authInterceptor)
         }
+
+    private val okHttp: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
-            .addInterceptor(authInterceptor)
-            .addInterceptor(logging)
+            .apply { networkInterceptors(BuildConfig.DEBUG).forEach { addInterceptor(it) } }
             .build()
     }
 

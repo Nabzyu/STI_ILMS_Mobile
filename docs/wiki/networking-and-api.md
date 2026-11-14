@@ -9,16 +9,16 @@ Back to [index](README.md). Related: [Data layer](data-layer.md), [Error handlin
 
 ## Base URL
 
-`BuildConfig.API_BASE_URL`, set in `app/build.gradle.kts` for `defaultConfig`, `debug` and `release` — all three are currently `https://sti-ormoc-smart-library.vercel.app/` (the hosted web app). `network/ApiConfig.kt` just exposes it; `ApiConfigTest` asserts the value and the trailing slash.
+`BuildConfig.API_BASE_URL`, set in `app/build.gradle.kts`. Release always uses the hardcoded production URL `https://sti-ormoc-smart-library.vercel.app/` (the hosted web app); nothing in `local.properties` can change it. Debug reads an optional `api.baseUrl` from the git-ignored `local.properties`; absent or blank means production. A value that does not start with `http://` or `https://`, or contains a quote or backslash, fails the Gradle configuration with a message naming `api.baseUrl`. `network/ApiConfig.kt` exposes the value through `normalizeBaseUrl`, which trims it and adds the trailing slash Retrofit needs. `ApiConfigTest` asserts the normalisation and, in release and in a debug build without an override, the production value.
 
-To point at a local server, change the `buildConfigField` for `debug`. `res/xml/network_security_config.xml` already allows cleartext HTTP to `10.0.2.2` (emulator host), `localhost` and `127.0.0.1`; everything else must be HTTPS.
+To point a debug build at another server, add `api.baseUrl=http://10.0.2.2:3000` to `local.properties` and sync Gradle; remove the line to return to production. A debug override must be `https://` or one of the emulator/loopback hosts below, and a real student account must never be used against a non-production server. `res/xml/network_security_config.xml` already allows cleartext HTTP to `10.0.2.2` (emulator host), `localhost` and `127.0.0.1`; everything else must be HTTPS.
 
 ## Client — `network/ApiClient.kt`
 
 Singleton `object`, built lazily:
 - **OkHttp** with 30 s connect/read/write timeouts.
 - **Auth interceptor:** adds `Accept: application/json` to every request and `Authorization: Bearer <token>` when a token exists — except for sign-in paths (`isAuthHandshakePath`: login, code verify/resend, password recovery, roster registration), where any `Authorization` header is removed.
-- **Logging interceptor** at `BASIC` (method, URL, status, timing — no bodies or headers). It is active in release builds too.
+- **Logging interceptor** at `BASIC` in debug builds only (method, URL, status, timing — no bodies or headers). Debug builds only; release registers no logging interceptor (`ApiClient.networkInterceptors`).
 - **Retrofit** with the Gson converter. Gson uses default field naming, so response DTOs expect **camelCase** keys unless a field has `@SerializedName`; request bodies use explicit `snake_case` names.
 
 ## Response envelope

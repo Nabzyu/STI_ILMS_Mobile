@@ -12,7 +12,8 @@ Back to [index](README.md).
 - Gradle Kotlin DSL with a version catalog (`gradle/libs.versions.toml`). Single module `:app`.
 - AGP 9.0.1, Kotlin 2.0.21 with the Compose compiler plugin, Compose BOM 2024.09.00.
 - `compileSdk`/`targetSdk` 36, `minSdk` 26, Java 11.
-- `buildConfig = true` for `API_BASE_URL` (see [Networking and API](networking-and-api.md#base-url)).
+- `buildConfig = true` for `API_BASE_URL` (see [Networking and API](networking-and-api.md#base-url)). Debug builds can read an optional `api.baseUrl` from the git-ignored `local.properties`; release is always production.
+- Release host unit tests are enabled in `app/build.gradle.kts`; run `./gradlew :app:testReleaseUnitTest --tests "com.example.stismartlib.ApiConfigTest"` to check that release targets production.
 - Release: `isMinifyEnabled = false`; no signing config in the repo.
 
 ```bash
