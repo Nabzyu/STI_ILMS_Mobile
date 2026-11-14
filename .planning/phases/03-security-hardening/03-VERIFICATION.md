@@ -1,9 +1,10 @@
 ---
 phase: 03-security-hardening
-verified: 2026-11-15T00:00:00Z
+verified: 2026-11-15T01:40:00Z
 status: human_needed
-score: 6/7 must-haves verified
+score: 7/7 must-haves verified
 covered_files:
+  - ".claude/skills/android-visual-verification/SKILL.md"
   - ".planning/phases/03-security-hardening/03-01-PLAN.md"
   - ".planning/phases/03-security-hardening/03-01-SUMMARY.md"
   - ".planning/phases/03-security-hardening/03-02-PLAN.md"
@@ -16,6 +17,8 @@ covered_files:
   - ".planning/phases/03-security-hardening/03-05-SUMMARY.md"
   - ".planning/phases/03-security-hardening/03-06-PLAN.md"
   - ".planning/phases/03-security-hardening/03-06-SUMMARY.md"
+  - ".planning/phases/03-security-hardening/03-07-PLAN.md"
+  - ".planning/phases/03-security-hardening/03-07-SUMMARY.md"
   - "app/build.gradle.kts"
   - "app/src/debug/res/xml/network_security_config.xml"
   - "app/src/main/AndroidManifest.xml"
@@ -30,23 +33,39 @@ covered_files:
   - "app/src/test/java/com/example/stismartlib/ApiConfigTest.kt"
   - "app/src/test/java/com/example/stismartlib/PrefsSessionStorageTest.kt"
   - "app/src/test/java/com/example/stismartlib/SessionStoreFallbackTest.kt"
+  - "docs/wiki/build-and-testing.md"
   - "gradle/libs.versions.toml"
-covered_digest: "v4:sha256:d9895f59ba5fab547f9ca243002a578a1ee5873d1ceea4b83c152ce59b18b568"
+covered_digest: "v4:sha256:fddfc221cfa139137129bd8d5703a971cd0fe083dac34e46f9b4943651e4159d"
 behavior_unverified: 0
-overrides_applied: 0
+overrides_applied: 1
+overrides:
+  - must_have: "(03-03, backstop) On API 37+ the explicit localhost cleartext-off rule suppresses the platform's implicit localhost allowance"
+    reason: "No API 37 image exists to observe it. The rule is present in the release config (static proof). The project owner accepted research assumption A6 in writing (03-UAT.md test 2)."
+    accepted_by: "project owner (03-UAT.md test 2)"
+    accepted_at: "2026-11-15T00:00:00Z"
 re_verification:
   previous_status: human_needed
-  previous_score: 5/7
-  gaps_closed: []
+  previous_score: 6/7
+  gaps_closed:
+    - "G-03-3 (03-UAT.md test 3): repo-side closure verified (03-07 safeguard docs present, privacy scan clean); emulator-state claims need human confirmation"
   gaps_remaining: []
   regressions: []
+advisory:
+  - finding: "A failed clear() signs out for this run only; the encrypted session stays on disk and is restored on the next cold start. If a second account signs in during that run, the first account's session comes back after restart."
+    category: security
+    reason: "Raised by reading the WR-02 write path. Token stays encrypted, so SEC-01 holds. Needs a persistent write failure to happen. Resolve by also trying context.deleteSharedPreferences(smartlib_session) or flagging a wipe-on-next-open when clear() falls back."
+    evidence_status: "none provided"
+  - finding: "PrefsSessionStorage.updateToken checks getToken() outside the synchronized write, so a renewal racing a successful clear() can write a token-only entry; getToken() then returns it while getSession() is null."
+    category: other
+    reason: "Pre-existing before WR-02 (the check was outside before too); WR-01 fixed the same race only for InMemorySessionStorage. Token stays encrypted. Resolve by moving the signed-out check inside write()."
+    evidence_status: "none provided"
 human_verification:
-  - test: "Backstop truth (03-03): API 37+ localhost cleartext. Run the release build on an API 37 (Android 17) device or accept the research A6 assumption in writing"
-    expected: "Cleartext to localhost and 127.0.0.1 is refused in release; the explicit cleartext-off domain-config suppresses the platform's implicit localhost allowance"
-    why_human: "Tagged verification: backstop. No API 37 image exists to run it, and 03-03 records it as unverified. The config is present in the release APK (static proof), but the platform behaviour is not observed. insufficient_spec."
-  - test: "Judgment-tier prohibitions: unverified-prohibition, human review recommended. SEC-03 (03-04 and 03-05) and SEC-06 (03-05): no logcat lines, UI dumps, URLs, school IDs, names, emails or codes copied into SUMMARY, docs, .planning or the vault. SEC-06 (03-05): no real or test student account signed in on a debug build pointed at a non-production api.baseUrl. SEC-04 (03-06): no device serial, account ID, email, name or sign-in code recorded"
-    expected: "No such data in any file the phase wrote"
-    why_human: "Judgment tier is never a silent pass. Non-authoritative LLM-judge verdict: NO VIOLATION FOUND. The six SUMMARY files and the four wiki pages record only pass/fail, counts and exception class names. The SEC-06 'synthetic account only' prohibition rests on the executor's own SUMMARY statement (synthetic TEST0001 and a made-up password), which cannot be re-observed from the repo. The review-fix report (03-REVIEW-FIX.md) adds no student data; its local.properties edits used only a placeholder LAN address and were restored byte-identically. Needs human confirmation."
+  - test: "G-03-3 closure (03-UAT.md test 3, gap closure plan 03-07): confirm that both emulators (Sti_Api26, Pixel_5) hold no app session, and decide whether the real account's server-side device session must be revoked or its password changed"
+    expected: "No shared_prefs session on either emulator; the server-side session is handled or explicitly accepted"
+    why_human: "The emulator re-check is recorded only in 03-07-SUMMARY.md and the verifier may not touch emulators. 03-07 left the server-side session untouched (T-03-24, accepted). The repo-side half is verified: the skill and wiki safeguard text is present and a privacy scan of the phase folder, docs/wiki and the skill found no tokens, emails, bearer strings or serials."
+  - test: "Judgment-tier prohibitions (unverified-prohibition, human review recommended): SEC-03, SEC-04, SEC-06 privacy rules for files the phase wrote, including 03-07 and the WR-02 test file"
+    expected: "No logcat lines, UI dumps, URLs, school IDs, names, emails, codes or device serials in any phase file"
+    why_human: "Judgment tier is never a silent pass. Non-authoritative verdict: no violation in repo files. The numeric hits in the scan are Android attribute IDs, a git hash, a Maven timestamp and pre-existing format examples. PrefsSessionStorageTest uses only the synthetic TEST0001 and 'Test Student'. The operational rule (test account only) was broken earlier, which is G-03-3 above."
 ---
 
 # Phase 3: Security Hardening Verification Report
@@ -54,9 +73,9 @@ human_verification:
 **Phase Goal:** The session token is protected at rest and never leaves the device in a backup. Release builds expose no HTTP logs and no cleartext path, and debug builds can target another API without touching release.
 **Verified:** 2026-11-15
 **Status:** human_needed
-**Re-verification:** Yes. The prior report was stale after three code-review fix commits (94cde25 WR-01, 24bee5f WR-02, f582952 WR-03/WR-04). No prior gaps existed; this run regression-checks every success criterion and locked decision against the changed source, and re-assesses the WR-01 backstop item.
+**Re-verification:** Yes. The prior report went stale when c031727 (WR-02 writes) changed `SessionStore.kt` and `PrefsSessionStorageTest.kt`. Plan 03-07 (gap G-03-3) also landed since then; it changed docs and process only (`git status` on `app` and `gradle` is clean, and 03-07 touched no source).
 
-All five ROADMAP success criteria still hold after the fixes, no locked decision (D-01 to D-14) is regressed, and the WR-01 backstop truth (B1) is now behaviorally verified, so it leaves the human list. Status stays `human_needed` for two reasons only: backstop B2 (API 37 platform behaviour, not observable here) and the judgment-tier prohibitions. There are no gaps and no blockers.
+All five ROADMAP success criteria hold. The WR-02 write fallback keeps the fail-closed rule: the only `SharedPreferences` that `PrefsSessionStorage` ever gets is the `EncryptedSharedPreferences` from `openWithRetry`, the fallback is `InMemorySessionStorage` (no persistence), and once a write fails every later read and write goes to memory. Backstop B2 now passes by override (A6 accepted in writing). Status is `human_needed` only for the G-03-3 emulator and server-session confirmation and the judgment-tier privacy prohibitions. No gaps and no blockers.
 
 ## Goal Achievement
 
@@ -64,80 +83,87 @@ All five ROADMAP success criteria still hold after the fixes, no locked decision
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| SC1 | If encrypted storage cannot be created, the student signs in again instead of the token going to plain prefs; an old `smartlib_session_fallback` is deleted (SEC-01) | VERIFIED | Unchanged by WR-02 in the create/retry path. `SessionStore.kt`: no plain-prefs branch; `openWithRetry` deletes `smartlib_session_fallback` first, tries create, wipes `smartlib_session` and `MasterKey.DEFAULT_MASTER_KEY_ALIAS` on failure, retries once, returns null; `openSessionStorage` then uses `InMemorySessionStorage()`. WR-02 strengthens the sign-in-again behaviour: `PrefsSessionStorage` (now `internal`) reads through `readOrNull`, so an undecryptable stored value reads as signed out instead of throwing. New `PrefsSessionStorageTest` (3 tests: signed-out reads, `updateToken` no-op, class-name-only warning) passes. `SessionStoreFallbackTest` 16 tests, 0 failures (re-run by me with `--rerun-tasks`). Device (03-04, API 36, real Keystore): planted legacy file gone after cold start; corrupt keyset gave no crash, 1 conforming warning, 0 fallback files, sign-in screen. Device evidence stands as recorded; D-04, D-05, D-06 intact (warning carries the exception class name only, now through one shared `warnStorageUnavailable`). |
-| SC2 | Session and login-hint prefs are excluded from cloud backup and device transfer, or backup is off; merged manifest and rules show it (SEC-02) | VERIFIED | Files unchanged since the prior report: manifest `allowBackup="false"`, `data_extraction_rules.xml` excludes all domains in `<cloud-backup>` and `<device-transfer>`, `backup_rules.xml` excludes the same. Static proof (03-03) stands. |
-| SC3 | Release makes API calls with no OkHttp lines in logcat and rejects cleartext to localhost / 10.0.2.2; debug still allows local cleartext (SEC-03, SEC-05) | VERIFIED | `ApiClient.kt` and both network-security-config files are unchanged. I re-ran `:app:testReleaseUnitTest --tests *ApiConfigTest --tests *ApiClientInterceptorsTest` after the fixes: exit 0. Device release logcat (03-05, 0 okhttp lines, with a 03-04 debug positive control) stands as recorded. The new debug URL rule uses the same three hosts as `app/src/debug/res/xml/network_security_config.xml` (10.0.2.2, localhost, 127.0.0.1), so debug-allowed cleartext and the override validator agree. |
-| SC4 | security-crypto is stable, and a saved session restores after restart on API 26 and on a current API (SEC-04) | VERIFIED | `libs.versions.toml` unchanged (`securityCrypto = "1.1.0"`). `PrefsSessionStorage` change only wraps reads in try/catch; a decryptable session reads exactly as before (same keys, same `storedSessionOrNull`). Device restores (03-04 API 36 debug, 03-05 API 36 release, 03-06 API 26) were run on the pre-fix code; the fix changes no successful-read path, so I judge the evidence still applicable, and did not re-run devices as instructed. |
-| SC5 | A base URL in `local.properties` points a debug build at that server; release ignores it and uses production (SEC-06) | VERIFIED | `app/build.gradle.kts` changed (WR-03/WR-04). It now reads and validates `api.baseUrl` lazily inside `debugApiBaseUrl()`, wired only through `androidComponents.onVariants(selector().withBuildType("debug"))`; release is still the literal `prodApiBaseUrl` through `buildTypes.release`. I exercised it with temporary `local.properties` edits (md5 before equal to after; 0 `api.baseUrl` lines now): `http://10.0.2.2:3000` produced debug `API_BASE_URL = "http://10.0.2.2:3000"` (D-08, `ApiConfig` adds the slash); `http://192.168.1.20:3000` made `generateDebugBuildConfig` fail with the allowed-hosts message; the same bad value left `generateReleaseBuildConfig` succeeding (D-09, and the WR-03 fix). With no key set, debug and release BuildConfig both hold the production URL; release `DEBUG = false`. |
-| B1 | (03-01, backstop) `InMemorySessionStorage` is safe under parallel read and write | VERIFIED | Previously abstained (no concurrency test). Now: `save`, `updateToken` and `clear` are `@Synchronized`; reads stay lock-free on one `@Volatile` reference to an immutable `StoredSession` data class (all `val`), and `getToken`/`getSession` read it once into a local, so a reader sees one sign-in or the other, never a mix. New `updateTokenRacingClearNeverRevivesTheSession` races `updateToken` against `clear` 2000 times and asserts the session stays cleared; it passes with the fix. Mutation check by me: removing the `@Synchronized` annotations, the test failed in 1 of 3 runs, so it is sensitive to the defect it guards (then restored; `git diff` on the file is empty). This meets the backstop bar of a passing wired concurrency test plus observed failing behaviour without the fix; presence alone was not accepted. Caveat, not a gap: the race window is narrow, so the test detects removal of the fix only some of the time (about 1 in 3 runs here); it can never fail with the fix in place. The reader-snapshot half is structural (single immutable volatile read) rather than separately stress-tested; I judge that sufficient. |
-| B2 | (03-03, backstop) On API 37+ the explicit localhost cleartext-off rule suppresses the platform's implicit localhost allowance | UNCERTAIN (insufficient_spec) | Rule is in the release config (file unchanged); no API 37 image to observe it, and 03-03 says so. Routed to human verification. |
+| SC1 | If encrypted storage cannot be created, the student signs in again instead of the token going to plain prefs; an old `smartlib_session_fallback` is deleted (SEC-01) | VERIFIED | The create, retry and wipe path in `openWithRetry` is unchanged. WR-02 write path (`SessionStore.kt` L101-L116): `write()` runs the edit on the encrypted `prefs`; on a throw or `commit()==false` it warns with the class name only, seeds a new `InMemorySessionStorage` from the readable session, sets `@Volatile memory`, and applies the write there. `getToken`/`getSession` check `memory` first (L129, L134), so reads defer to the fallback after a failed write. There is no plain `getSharedPreferences` in `session/`, and no other `SessionStorage` implementation exists (`InMemorySessionStorage`, `PrefsSessionStorage`, delegate `SessionStore`). `onceInMemoryLaterWritesStayInMemory` asserts one warning after save, updateToken and clear, which proves the encrypted store is not written again once in memory. `PrefsSessionStorageTest` 8 tests, `SessionStoreFallbackTest` 16 tests, 0 failures (fresh run, `--rerun-tasks`). Logged text: `Encrypted session storage unavailable: <class>` and `Session kept in memory for this run`, with no secret (tests assert `secret-abc` absent). Device evidence from 03-04 stands; WR-02 changes only failure paths. |
+| SC2 | Session and login-hint prefs are excluded from cloud backup and device transfer, or backup is off (SEC-02) | VERIFIED | Manifest, `data_extraction_rules.xml` and `backup_rules.xml` unchanged since the prior report: `allowBackup="false"`, all domains excluded for cloud backup and device transfer. Static proof (03-03, aapt2 merged manifest) stands. |
+| SC3 | Release makes API calls with no OkHttp lines and rejects cleartext to localhost / 10.0.2.2; debug still allows local cleartext (SEC-03, SEC-05) | VERIFIED | `ApiClient.kt` (`networkInterceptors(BuildConfig.DEBUG)`) and both network-security-config files unchanged. `ApiClientInterceptorsTest` in the green debug suite. 03-05 release logcat (0 okhttp lines) with the 03-04 debug positive control stands. |
+| SC4 | security-crypto is stable, and a saved session restores after restart on API 26 and a current API (SEC-04) | VERIFIED | `libs.versions.toml` holds `securityCrypto = "1.1.0"`. WR-02 leaves the successful write and read paths as before (same keys, `commit()`, `storedSessionOrNull`); only a failed commit changes behaviour. Device restores (03-04, 03-05 API 36; 03-06 API 26) remain applicable. Not re-run on devices, as instructed. |
+| SC5 | A base URL in `local.properties` points a debug build at that server; release ignores it (SEC-06) | VERIFIED | `app/build.gradle.kts` unchanged since the prior report, which exercised accept, reject and release-unaffected cases with restored `local.properties`. `ApiConfigTest` green. |
+| B1 | (03-01, backstop) `InMemorySessionStorage` is safe under parallel read and write | VERIFIED | File unchanged. Race test `updateTokenRacingClearNeverRevivesTheSession` passes; the prior mutation check (fails without `@Synchronized`) stands. WR-02 reuses this class as the write fallback, and `PrefsSessionStorage.write` is itself `@Synchronized`. |
+| B2 | (03-03, backstop) On API 37+ the explicit localhost cleartext-off rule suppresses the implicit localhost allowance | PASSED (override) | Override: no API 37 image; rule present in release config; A6 accepted in writing by the project owner on 2026-11-15 (03-UAT.md test 2). |
 
-**Score:** 6/7 truths verified (1 backstop truth still abstained, 0 failed, 0 behavior-unverified).
+**Score:** 7/7 truths verified (1 by override, 0 behavior-unverified, 0 failed).
 
-Plan-level must-haves hold as before: `SessionStorage`, `StoredSession` and both `SessionStore(context)` call sites unchanged (`StoredSession` signature intact, class delegation preserved); recovery still deletes only `smartlib_session`, `smartlib_session_fallback` and the master key alias (test-tier prohibition, enforced by `recoveryDeletesOnlyTheSessionFiles`); D-14 approval line unchanged in 03-04-SUMMARY.
+### Fail-closed check of the WR-02 write fallback
+
+| Question | Answer | Evidence |
+|----------|--------|----------|
+| Can a write reach a plain prefs file? | No | `PrefsSessionStorage` is built only at L208 from the `openWithRetry` result, which is `EncryptedSharedPreferences.create(...)` or null. |
+| Is the token written anywhere unencrypted? | No | The fallback `InMemorySessionStorage` holds one `@Volatile StoredSession` in memory and has no file or prefs access. |
+| Do reads defer to the fallback after a failed write? | Yes | `memory?.let { return it.getToken() }` and the same in `getSession`; `failedClearStillSignsOut` and `failedTokenRenewalKeepsTheSessionWithTheNewToken` pass. |
+| Does a failed write stop later encrypted writes? | Yes | `write()` returns early to memory when `memory` is set; `onceInMemoryLaterWritesStayInMemory` sees one warning across three writes. |
+| Does the warning leak secrets? | No | Class name only; `failedSaveKeepsTheSessionInMemoryForThisRun` asserts `["SecurityException"]` while the thrown message holds a fake token. |
+| Is the in-memory switch observable? | Yes | `keptInMemory` callback logs one fixed line; tests count it once. |
 
 ### Locked-decision regression check (03-CONTEXT.md)
 
 | Decision | Result |
 |----------|--------|
 | D-01, D-02 (backup off, all domains excluded) | Files untouched. Holds. |
-| D-03 to D-06 (no plain path, retry once then in-memory, delete legacy file, class-name-only warning) | Create/retry/wipe code untouched; WR-02 adds read guarding only. Warning path unified in `warnStorageUnavailable`, still class name only (test asserts the secret text is absent). Holds. |
+| D-03 to D-06 (no plain path, retry once then in-memory, delete legacy file, class-name-only warning) | WR-02 extends D-04 to writes: a failed write moves the run to memory, never to a plain file. Warnings class name only. Holds. |
 | D-07 (stable security-crypto, `@Suppress("DEPRECATION")`) | Catalog untouched; suppress still on `openSessionStorage`. Holds. |
-| D-08 (debug `local.properties` override, trailing slash, blank means production) | Verified above; the validator is stricter (https any host, http only to the three debug hosts, no control characters), which narrows accepted inputs but stays inside D-08, since the debug network config blocks other cleartext anyway. Holds. |
-| D-09 (release hardcoded, never reads `local.properties`) | Stronger than before: release no longer evaluates the read at all. Holds. |
-| D-10 to D-13 (debug-only BASIC logger, network config split, localhost rule, master-key wipe) | Source untouched; release tests re-run green. Holds. |
-| D-14 (API 26 check, ask before download) | Historical, unchanged. Holds. |
+| D-08, D-09 (debug override, release hardcoded) | `app/build.gradle.kts` untouched since prior report. Holds. |
+| D-10 to D-13 (debug-only logger, network config split, localhost rule, master-key wipe) | Source untouched. Holds. |
+| D-14 (API 26 check) | Unchanged; 03-07 kept Sti_Api26. Holds. |
 
 ### Deferred Items
 
-None. Replacing security-crypto (deprecated APIs) was already deferred inside CONTEXT.md and is not a gap of this phase.
+None.
+
+### Advisory (New Scope, Unevidenced)
+
+| # | Finding | Category | Why Advisory |
+|---|---------|----------|--------------|
+| 1 | A failed `clear()` signs out only for this run; the encrypted session is still on disk and comes back on the next cold start, including after another account signed in during that run | security | Token stays encrypted (SEC-01 holds); needs a persistent write failure; no test run red. Suggested fix: delete the `smartlib_session` file, or mark it for wipe on next open, when `clear()` falls back. |
+| 2 | `PrefsSessionStorage.updateToken` does its signed-out check outside `write()`, so it can race a successful `clear()` and leave a token-only entry that `getToken()` returns | other | Pre-existing (same shape before WR-02); WR-01 fixed this race only in memory. Suggested fix: move the check inside `write()`. |
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
 | `gradle/libs.versions.toml` | `securityCrypto = "1.1.0"` | VERIFIED | Unchanged |
-| `app/src/main/java/session/SessionStore.kt` | `openWithRetry`, shared read rule, encrypted-only storage, guarded reads | VERIFIED | Substantive and wired via `SessionStorage by openSessionStorage(...)`; `PrefsSessionStorage(it, ::warnStorageUnavailable)` wired |
-| `app/src/main/java/session/InMemorySessionStorage.kt` | process-only storage, synchronized writers | VERIFIED | Used by `openSessionStorage` on double failure |
-| `SessionStoreFallbackTest.kt` | recovery tests plus race test | VERIFIED | 16 tests, 0 failures |
-| `PrefsSessionStorageTest.kt` | guarded-read tests | VERIFIED | New, 3 tests, 0 failures |
-| `app/build.gradle.kts` | debug-only lazy override, release hardcoded, release host tests enabled | VERIFIED | `onVariants` debug override plus `beforeVariants` release host tests both present; `testReleaseUnitTest` runs |
-| `app/src/main/java/network/ApiConfig.kt` | `normalizeBaseUrl` | VERIFIED | Unchanged, wired to Retrofit |
-| `app/src/main/java/network/ApiClient.kt` | `networkInterceptors(debug)` | VERIFIED | Unchanged |
-| `app/src/main/res/xml/network_security_config.xml` and debug override | release policy, debug-only localhost | VERIFIED | Unchanged |
-| `AndroidManifest.xml`, `data_extraction_rules.xml`, `backup_rules.xml` | backup off and excluded | VERIFIED | Unchanged |
+| `app/src/main/java/session/SessionStore.kt` | retry open, encrypted-only storage, guarded reads, write fallback to memory | VERIFIED | Substantive; wired through `SessionStore(context) : SessionStorage by openSessionStorage(...)` |
+| `app/src/main/java/session/InMemorySessionStorage.kt` | process-only storage, synchronized writers | VERIFIED | Used on double open failure and as the WR-02 write fallback |
+| `SessionStoreFallbackTest.kt` | recovery and race tests | VERIFIED | 16 tests, 0 failures |
+| `PrefsSessionStorageTest.kt` | read-guard and write-fallback tests | VERIFIED | 8 tests (3 read, 5 write), 0 failures |
+| `app/build.gradle.kts`, `ApiConfig.kt`, `ApiClient.kt`, network configs, manifest, backup rules | as in prior report | VERIFIED | Unchanged |
+| `.claude/skills/android-visual-verification/SKILL.md`, `docs/wiki/build-and-testing.md` (03-07) | end-of-run app-data clear step, test-account-only rule | VERIFIED | Diff in 4636405 adds checklist item 6, the "Clear app data on every emulator used" step and the "Device checks against production" section; no lines removed |
 
 ### Key Link Verification
 
 | From | To | Via | Status | Details |
 |------|----|-----|--------|---------|
-| `STIOrmocLibraryApp` `SessionStore(this)` | `openSessionStorage` | class delegation | WIRED | Constructor unchanged |
-| `openSessionStorage` | `PrefsSessionStorage` / `InMemorySessionStorage` | `prefs?.let { ... } ?: InMemorySessionStorage()` | WIRED | Never to plain prefs |
-| wipe lambda | Keystore alias | `deleteEntry(DEFAULT_MASTER_KEY_ALIAS)` | WIRED | Unchanged |
-| `local.properties` | debug `API_BASE_URL` | `debugApiBaseUrl()` inside `onVariants(debug)` provider | WIRED | Observed by temporary edit; release not wired to it |
-| `ApiConfig.baseUrl` | Retrofit | `baseUrl(ApiConfig.baseUrl)` | WIRED | Unchanged |
-| `okHttp` builder | `BuildConfig.DEBUG` | `networkInterceptors(BuildConfig.DEBUG)` | WIRED | Unchanged |
-| manifest `networkSecurityConfig` | per-variant file | resource name resolution | WIRED | Unchanged |
+| `STIOrmocLibraryApp` and `PreviewScaffold` `SessionStore(...)` | `openSessionStorage` | class delegation | WIRED | Two call sites, unchanged |
+| `openSessionStorage` | `PrefsSessionStorage` / `InMemorySessionStorage` | `prefs?.let { PrefsSessionStorage(it, ::warnStorageUnavailable, keptInMemory) } ?: InMemorySessionStorage()` | WIRED | Never plain prefs |
+| `PrefsSessionStorage.save/updateToken/clear` | `InMemorySessionStorage` | `write(inMemory, edit)` on failed commit | WIRED | Tested by 5 write-failure tests |
+| `PrefsSessionStorage.getToken/getSession` | fallback memory | `memory?.let { ... }` | WIRED | Tested |
+| `ApiClient` auth interceptor | `SessionStorage.getToken()` | `ApiClient.initialize(store)` | WIRED | Unchanged |
+| `local.properties` to debug `API_BASE_URL`; `okHttp` to `BuildConfig.DEBUG`; manifest to per-variant network config | as in prior report | | WIRED | Unchanged |
 
 ### Data-Flow Trace (Level 4)
 
-Not applicable: no rendered dynamic data was added. The token flow (`save` then `getToken` via the auth interceptor) is covered by the device restore checks, and WR-02 does not change the successful-read path.
+Not applicable: no rendered dynamic data was added. Token flow is `save` then `getToken` via the auth interceptor; WR-02 keeps it on the encrypted store when commits succeed and in memory when they fail.
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Full debug unit suite | `./gradlew :app:testDebugUnitTest` (run by the orchestrator) | 180 tests, 0 failures, 0 errors | PASS |
-| WR-01 and WR-02 tests | `:app:testDebugUnitTest --tests *SessionStoreFallbackTest --tests *PrefsSessionStorageTest --rerun-tasks` | 16 + 3 tests, 0 failures, 0 errors | PASS |
-| Race test is sensitive to the fix | remove `@Synchronized` from `InMemorySessionStorage.kt`, run the race test 3 times, restore | failed in 1 of 3 runs; file restored (no git diff) | PASS (detector works, probabilistic) |
-| Release host tests | `:app:testReleaseUnitTest --tests *ApiConfigTest --tests *ApiClientInterceptorsTest` | exit 0 | PASS |
-| Release BuildConfig | `generateReleaseBuildConfig`, read `BuildConfig.java` | `DEBUG = false`, production URL | PASS |
-| Debug override accepted | temp `api.baseUrl=http://10.0.2.2:3000`, `generateDebugBuildConfig` | BuildConfig holds that value | PASS |
-| Debug override rejected | temp `api.baseUrl=http://192.168.1.20:3000`, `generateDebugBuildConfig` | fails with the allowed-hosts message | PASS |
-| Bad value does not break release | same bad value, `generateReleaseBuildConfig` | succeeds | PASS |
-| `local.properties` restored | md5 before equals after; `grep -c api.baseUrl` | identical; 0 | PASS |
+| Full debug unit suite | `./gradlew :app:testDebugUnitTest --rerun-tasks` (run by me) | BUILD SUCCESSFUL, exit 0; 185 tests, 0 failures, 0 errors, 0 skipped across 36 suites | PASS |
+| WR-02 write fallback | same run, `PrefsSessionStorageTest` | 8 tests, 0 failures | PASS |
+| Recovery and race | same run, `SessionStoreFallbackTest` | 16 tests, 0 failures | PASS |
+| No app or gradle drift from 03-07 | `git status --porcelain -- app gradle` | empty | PASS |
+| Privacy scan of phase folder, `docs/wiki`, skill | grep for JWT prefix, emails, bearer strings, emulator serials, school-ID-like numbers | 0 JWT, email, bearer, serial hits; numeric hits are Android attr IDs, a git hash, a Maven timestamp and pre-existing format examples | PASS (non-authoritative) |
 
-Device checks (API 36 and API 26 emulators, human sign-ins, release logcat, debug override) were not rerun, as instructed; the SUMMARY pass/fail counts remain the device evidence.
+Count rose from 180 to 185: c031727 added 5 write-failure tests to `PrefsSessionStorageTest`. Device checks were not run (emulators not touched, as instructed).
 
 ### Probe Execution
 
@@ -147,38 +173,34 @@ SKIPPED: the phase declares no `probe-*.sh` scripts.
 
 | Requirement | Source Plans | Description | Status | Evidence |
 |-------------|--------------|-------------|--------|----------|
-| SEC-01 | 03-01, 03-04 | Token never in unencrypted storage; re-sign-in if unavailable; old fallback deleted | SATISFIED | SC1 |
-| SEC-02 | 03-03 | Prefs excluded from backup and transfer (or backup off) | SATISFIED | SC2 |
-| SEC-03 | 03-02, 03-04, 03-05 | Release writes no HTTP logging | SATISFIED | SC3 |
-| SEC-04 | 03-01, 03-04, 03-05, 03-06 | security-crypto stable; restore works on API 26+ | SATISFIED | SC4 |
-| SEC-05 | 03-03, 03-05 | Release rejects all cleartext; localhost rules debug-only | SATISFIED (API 37 platform behaviour is backstop, see B2) | SC3 |
-| SEC-06 | 03-02, 03-05 | Debug base URL override via `local.properties`; release always production | SATISFIED | SC5 |
+| SEC-01 | 03-01, 03-04 | Token never in unencrypted storage; re-sign-in if unavailable; old fallback deleted | SATISFIED | SC1 and the fail-closed table |
+| SEC-02 | 03-03 | Prefs excluded from backup and transfer, or backup off | SATISFIED | SC2 |
+| SEC-03 | 03-02, 03-04, 03-05, 03-07 | Release writes no HTTP logging | SATISFIED | SC3 (privacy prohibition in human items) |
+| SEC-04 | 03-01, 03-04, 03-05, 03-06, 03-07 | security-crypto stable; restore works on API 26+ | SATISFIED | SC4 |
+| SEC-05 | 03-03, 03-05 | Release rejects all cleartext; localhost rules debug-only | SATISFIED | SC3, B2 by override |
+| SEC-06 | 03-02, 03-05, 03-07 | Debug base URL override via `local.properties`; release always production | SATISFIED | SC5 (privacy prohibition in human items) |
 
-All six IDs appear in at least one PLAN's `requirements:` frontmatter and in REQUIREMENTS.md. No orphaned requirements.
+No orphaned requirements.
 
 ### Anti-Patterns Found
 
-None. No TBD, FIXME, XXX, TODO or HACK, and no `!!`, in `app/src/main/java/session/*.kt`, `app/build.gradle.kts` or `PrefsSessionStorageTest.kt`. The only other `getSharedPreferences` is the unrelated `CatalogViewPrefs`, covered by the backup exclusions.
+| File | Line | Pattern | Severity | Impact |
+|------|------|---------|----------|--------|
+| `app/src/main/java/session/SessionStore.kt` | 173-175 | failed `clear()` leaves encrypted data on disk | Advisory | See Advisory 1 |
+| `app/src/main/java/session/SessionStore.kt` | 168-171 | check-then-write outside the lock | Advisory | See Advisory 2 |
+
+No TBD, FIXME, XXX, TODO, HACK or `!!` in `SessionStore.kt` or `PrefsSessionStorageTest.kt`.
 
 ### Human Verification Required
 
-1. **Backstop B2, API 37+ localhost.** Test: run the release build on an API 37 device, or record acceptance of research A6 in writing. Expected: cleartext to localhost and 127.0.0.1 refused. Why human: no API 37 image; platform behaviour not observed.
-2. **Judgment-tier prohibitions (unverified-prohibition, human review recommended).** SEC-03 privacy (03-04, 03-05), SEC-06 privacy (03-05, synthetic account only), SEC-04 privacy (03-06). My non-authoritative verdict is no violation found in the repo files. The synthetic-account and device-serial claims rely on executor statements.
+1. **G-03-3 closure.** Test: confirm both emulators hold no app session (03-07 Task 1 says `pm clear` ran and a re-check passed), and decide on the real account's server-side device session, which 03-07 did not touch. Expected: no session on either emulator; server session revoked or explicitly accepted. Why human: the verifier may not touch emulators and the evidence is a SUMMARY claim.
+2. **Judgment-tier privacy prohibitions (unverified-prohibition, human review recommended).** SEC-03, SEC-04, SEC-06 rules for phase files. Non-authoritative verdict: no violation in repo files; the earlier operational breach is item 1.
 
-Removed since the prior report: the B1 InMemorySessionStorage concurrency item, now VERIFIED. `03-UAT.md` still lists it as item 1 and should be marked resolved by the orchestrator.
+When item 1 is confirmed, the orchestrator should mark the G-03-3 gap in `03-UAT.md` as closed (it still reads `status: failed`).
 
 ### Gaps Summary
 
-No gaps and no blockers; the phase goal is achieved. Remarks, none of which change the verdict:
-
-- **B1 detector strength (advisory):** the race test only catches removal of `@Synchronized` roughly one run in three, because the race window is small. It is a valid guard but not a deterministic one; raising the iteration count or adding a start barrier would harden it. Optional.
-- **Fix-report items "requires human verification":** 03-REVIEW-FIX.md tags WR-01 to WR-04 as needing human verification. I independently exercised WR-01 (race test plus mutation), WR-02 (tests re-run) and WR-03/WR-04 (temporary `local.properties` edits, restored), so I treat them as verified. WR-03/WR-04 has no unit test, only the manual table, which I reproduced for the accept, reject and release-unaffected cases.
-- **Known item, SEC-04 marked early:** 03-01 set SEC-04 complete before any restore check ran; the later device restores satisfy it.
-- **Known item, `testReleaseUnitTest`:** the `androidComponents` hook is legitimate; AGP 9 disables release host tests by default and D-09 needs one.
-- **Known item, API 37:** carried as backstop B2.
-- **Upgrade path (warning, not a requirement miss):** a user upgrading from the alpha06 build signs in once. This matches D-04 and D-05, but no check proves alpha06 data is unreadable by design rather than by accident.
-- **Process dependence:** SC3 release cleartext rejection and SC2 transfer exclusion are static proofs (aapt2 and merged manifest), correct for config rules but not observed on a device.
-- **Device evidence predates fixes:** the on-device restore and logcat checks ran before the WR-01 to WR-04 commits. The only on-device-relevant change (WR-02) alters failure behaviour of reads, not successful reads; a one-off device restore re-run after the fixes would close this entirely if wanted. Optional.
+No gaps and no blockers. The WR-02 write fallback keeps the token on the encrypted store or in memory, never in a plain file, and the full suite passes (185/185). Two advisory items in the new write path are worth a small follow-up but do not break SEC-01, because the token stays encrypted in both cases.
 
 ---
 
