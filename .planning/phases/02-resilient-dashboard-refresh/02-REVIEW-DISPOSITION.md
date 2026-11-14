@@ -48,7 +48,7 @@ recorded: 2026-11-14T00:00:00.000Z
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | fixed | 00ec00b: lastRefreshFailures + overview banner (see 02-REVIEW-FIX.md) |
+| WR-01 | warning | fixed | 00ec00b: lastRefreshFailures + overview banner; 33717b7: 404s left out of the count (see 02-REVIEW-FIX.md) |
 | WR-02 | warning | fixed | 0efb4ec: load counter + sign-out epoch; needs human verification (concurrency) |
 | WR-03 | warning | fixed | 8e3d6a5: tracked() clears list error on retry start |
 | WR-04 | warning | fixed | de80f69: lateRepliesAfterAccountSwitchWriteNothing in RefreshStudentDataTest (red-checked against isStillSignedInAs ignoring accountId) |

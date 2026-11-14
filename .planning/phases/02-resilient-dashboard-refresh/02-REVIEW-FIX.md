@@ -31,8 +31,9 @@ the suite was not re-run in the main checkout after the fast-forward, but the tr
 ### WR-01: Overview pull-to-refresh reports success when most loads fail
 
 **Files modified:** `app/src/main/java/data/LibraryRepository.kt`, `app/src/main/java/dashboard/overview/DashboardOverviewScreen.kt`, `app/src/test/java/com/example/stismartlib/RefreshStudentDataTest.kt`
-**Commit:** 00ec00b
+**Commits:** 00ec00b, 33717b7 (follow-up)
 **Applied fix:** Added `lastRefreshFailures` (private set, reset in `clearLocalData`). `refreshStudentData` stores the failure count under `sessionWriteLock`, only if the same account is still signed in, before the existing all-failed throw. The overview shows an `ElmsBanner` ("Some of your library data could not be refreshed.") when the count is above zero and no thrown-refresh error is already showing. Test: `refreshCountsFailedLoadsSoThePartialFailureIsVisible` (count rises by 2 for two failing endpoints, resets on logout). This also covers the loads with no error field of their own (books, research, schedule, summary, receipts, attendance pass). Status: fixed (the banner wording and placement are a UI judgment, so worth a glance on a device).
+**Follow-up (33717b7):** the count now leaves out 404s (`(it as? ApiException)?.httpStatus != 404`). A 404 is a route the hosted API does not mount, which a retry cannot fix, so counting it would show the banner on every launch; list screens still show their own errors. Also restores the spacing on the `cart` declaration. The test now checks that 404-only failures count 0 and that two 500s count 2; it fails (1 of 151) when the count goes back to `failures.size`. Suite after the follow-up: 151 tests, 0 failures. Not yet checked on a device against production.
 
 ### WR-02: `isLoading` is a shared flag with unsynchronised writers
 
