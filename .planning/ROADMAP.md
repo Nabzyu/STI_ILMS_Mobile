@@ -80,7 +80,7 @@ Plans:
   3. A release build makes API calls with no OkHttp lines in logcat and rejects cleartext to `localhost` or `10.0.2.2`. A debug build still allows local cleartext
   4. `androidx.security:security-crypto` is on a stable release, and a saved session restores after an app restart on an API 26 emulator and on a current-API emulator
   5. A base URL set in `local.properties` points a debug build at that server. A release build ignores it and always uses production
-**Plans**: 2/6 plans executed
+**Plans**: 3/6 plans executed
 
 Plans:
 **Wave 1**
@@ -90,7 +90,7 @@ Plans:
 - [x] 03-02-PLAN.md — Debug-only api.baseUrl from local.properties, normalizeBaseUrl, release pinned to production, networkInterceptors gate (BASIC in debug, none in release) (SEC-03, SEC-06)
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 03-03-PLAN.md — Release cleartext off with explicit localhost rule, debug-only cleartext override, allowBackup off with exclude-all backup and device-transfer rules, aapt2 APK checks (SEC-02, SEC-05)
+- [x] 03-03-PLAN.md — Release cleartext off with explicit localhost rule, debug-only cleartext override, allowBackup off with exclude-all backup and device-transfer rules, aapt2 APK checks (SEC-02, SEC-05)
 
 **Wave 4** *(blocked on Waves 1-3; needs a human to sign in and to approve the D-14 download)*
 - [ ] 03-04-PLAN.md — API 36 device checks: legacy file deleted, corrupt store recovers, restore after restart, debug logging control, D-14 approval of the API 26 image download and its license (SEC-01, SEC-03, SEC-04)
@@ -143,7 +143,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 |-------|----------------|--------|-----------|
 | 1. Sign-in Contract and Session End | 4/4 | Complete    | 2026-11-14 |
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
-| 3. Security Hardening | 2/6 | In Progress | - |
+| 3. Security Hardening | 3/6 | In Progress | - |
 | 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
 | 6. Signed Release APK | 0/TBD | Not started | - |

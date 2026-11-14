@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 03
 current_phase_name: Security Hardening
 status: executing
-stopped_at: Completed 03-02-PLAN.md
-last_updated: "2026-11-14T15:48:39.684Z"
+stopped_at: Completed 03-03-PLAN.md
+last_updated: "2026-11-14T15:53:12.000Z"
 last_activity: 2026-11-14
 last_activity_desc: Phase 03 execution started
-state_head: 4041ae41e8413c92d5b4793f0e0e259fcc864152
+state_head: 46b8153f13d4b326e34ac6e738810d346a79fb62
 progress:
   total_phases: 6
   completed_phases: 2
   total_plans: 14
-  completed_plans: 10
+  completed_plans: 11
   percent: 33
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 03 (Security Hardening) — EXECUTING
-Plan: 3 of 6
+Plan: 4 of 6
 Status: Ready to execute
 Last activity: 2026-11-14 — Phase 03 execution started
 
@@ -63,6 +63,7 @@ Progress: [███░░░░░░░] 33%
 | Phase 02 P04 | 10min | 3 tasks | 5 files |
 | Phase 03 P01 | 35min | 2 tasks | 9 files |
 | Phase 03 P02 | 25min | 2 tasks | 8 files |
+| Phase 03 P03 | 15min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -82,6 +83,7 @@ Recent decisions affecting current work:
 - [Phase 02]: 02-04: loadFailed (list empty and loadError or refreshError) hides empty states on a failed load; history declares it from records so filtered-empty is unchanged
 - [Phase 03]: 03-01: failed encrypted session open falls back to memory-only storage, never plain prefs; legacy fallback file deleted every launch; security-crypto 1.1.0
 - [Phase 03]: 03-02: debug API_BASE_URL from optional local.properties api.baseUrl, release hardcoded production; HTTP logger debug-only at BASIC; release host unit tests enabled via androidComponents hostTests (AGP 9)
+- [Phase 03]: 03-03: release network config has no cleartext and explicit localhost/127.0.0.1 off; debug override in src/debug; allowBackup=false with exclude-all rules (D-01/D-02/D-11/D-12)
 
 ### Pending Todos
 
@@ -110,6 +112,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-14T15:48:39.327Z
-Stopped at: Completed 03-02-PLAN.md
+Last session: 2026-11-14T15:53:11.638Z
+Stopped at: Completed 03-03-PLAN.md
 Resume file: None
