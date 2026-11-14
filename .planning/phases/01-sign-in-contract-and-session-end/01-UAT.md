@@ -1,9 +1,9 @@
 ---
-status: diagnosed
+status: complete
 phase: 01-sign-in-contract-and-session-end
 source: [01-VERIFICATION.md]
 started: 2026-11-12T14:12:59Z
-updated: 2026-11-14T11:52:57Z
+updated: 2026-11-14T14:30:00Z
 ---
 
 ## Current Test
@@ -39,7 +39,9 @@ blocked: 0
 
 - gap_id: G-01-1
   truth: "After signing out in the app, signing in again (password plus emailed code) on the same device succeeds and the dashboard loads"
-  status: failed
+  status: resolved
+  resolved_by: 01-04-PLAN.md
+  resolved_at: 2026-11-14
   reason: "User reported: i signed in and signed out and then on the entry code page it said the account is signed in on another device. sign out there, or switch  devices from the library website i am not signed in to any other devices right now"
   severity: major
   test: 1
@@ -57,3 +59,7 @@ blocked: 0
     - "Best-effort POST api/v1/auth/device/logout (Bearer token, header x-library-device: 1) in logout() before clearing the local session; ignore 404 DEVICE_DISABLED and network errors; must not trigger onSessionEnded"
     - "Unit test that logout calls the revoke route and still clears local data when it fails"
   debug_session: ".planning/debug/resign-in-after-signout-another-device.md"
+
+## Re-test
+
+- 2026-11-14: Test 1 re-run on the emulator after 01-04 (sign in, sign out, sign in again on the same device). User reported: pass. G-01-1 confirmed resolved.
