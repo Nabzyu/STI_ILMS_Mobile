@@ -396,7 +396,15 @@ Cases: first `create` succeeds (wipe not called); first fails then second succee
 | A7 | Output path `app/build/outputs/apk/release/app-release-unsigned.apk` and aapt2 version folder | Code Examples | Planner adjusts path |
 | A8 | No other code in the repo adds HTTP logging | Pattern 4 | Release could still log; planner greps |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+All three were answered by Ethan on 2026-11-14 and recorded in 03-CONTEXT.md.
+
+1. RESOLVED by D-12: add the explicit localhost/127.0.0.1 cleartext=false rule to the main config.
+2. RESOLVED by D-13: the wipe also deletes the Keystore alias `_androidx_security_master_key_`.
+3. RESOLVED by D-14: install the API 26 emulator image (download only after Ethan approves at execution time).
+
+Original questions:
 
 1. **Add explicit localhost/127.0.0.1 cleartext=false to the release network config?**
    - What we know: API 37+ adds an implicit "allow cleartext to localhost" rule when none is defined; D-11 says main keeps only `base-config`.

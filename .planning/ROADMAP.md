@@ -80,7 +80,26 @@ Plans:
   3. A release build makes API calls with no OkHttp lines in logcat and rejects cleartext to `localhost` or `10.0.2.2`. A debug build still allows local cleartext
   4. `androidx.security:security-crypto` is on a stable release, and a saved session restores after an app restart on an API 26 emulator and on a current-API emulator
   5. A base URL set in `local.properties` points a debug build at that server. A release build ignores it and always uses production
-**Plans**: TBD
+**Plans**: 6 plans
+
+Plans:
+**Wave 1**
+- [ ] 03-01-PLAN.md — Fail-closed session storage: security-crypto 1.1.0, openWithRetry (legacy delete, wipe file and master key, retry once), InMemorySessionStorage fallback, SessionStore delegation, emulator cold start (SEC-01, SEC-04)
+
+**Wave 2** *(blocked on Wave 1: one Gradle module and build dir)*
+- [ ] 03-02-PLAN.md — Debug-only api.baseUrl from local.properties, normalizeBaseUrl, release pinned to production, networkInterceptors gate (BASIC in debug, none in release) (SEC-03, SEC-06)
+
+**Wave 3** *(blocked on Wave 2)*
+- [ ] 03-03-PLAN.md — Release cleartext off with explicit localhost rule, debug-only cleartext override, allowBackup off with exclude-all backup and device-transfer rules, aapt2 APK checks (SEC-02, SEC-05)
+
+**Wave 4** *(blocked on Waves 1-3; needs a human to sign in and to approve the D-14 download)*
+- [ ] 03-04-PLAN.md — API 36 device checks: legacy file deleted, corrupt store recovers, restore after restart, debug logging control, D-14 approval of the API 26 image download and its license (SEC-01, SEC-03, SEC-04)
+
+**Wave 5** *(blocked on Wave 4)*
+- [ ] 03-05-PLAN.md — Release over the signed-in session: restore, no HTTP log, override ignored; debug override reaches a local server over cleartext (SEC-03, SEC-04, SEC-05, SEC-06)
+
+**Wave 6** *(blocked on Wave 5; needs a human to sign in)*
+- [ ] 03-06-PLAN.md — API 26 emulator (image installed after the D-14 approval): cold start, then restore after restart (SEC-04)
 
 ### Phase 4: Dead Code Removal and Repository Split
 **Goal**: The codebase is smaller and split by feature, so a change to one feature touches only that feature's repository. Students see no change in behaviour
