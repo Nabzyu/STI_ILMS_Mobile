@@ -537,7 +537,7 @@ class LibraryRepository(
     suspend fun refreshStudentData() = withContext(Dispatchers.IO) {
         if (!session.isAuthenticated) return@withContext
         val accountId = session.accountId
-        val loadEpoch = beginLoad()
+        val epoch = beginLoad()
         try {
             val loads = listOf<suspend () -> Unit>(
                 { loadBooks() },
@@ -556,7 +556,7 @@ class LibraryRepository(
             synchronized(sessionWriteLock) { if (session.isStillSignedInAs(accountId)) lastRefreshFailures = failures.size }
             if (failures.size == loads.size) throw failures.first()
         } finally {
-            endLoad(loadEpoch)
+            endLoad(epoch)
         }
     }
 
@@ -1243,7 +1243,7 @@ class LibraryRepository(
     }
 
     suspend fun refreshProfileScreen() = withContext(Dispatchers.IO) {
-        val loadEpoch = beginLoad()
+        val epoch = beginLoad()
         lastError = null
         try {
             loadProfile()
@@ -1252,7 +1252,7 @@ class LibraryRepository(
             lastError = userFacingMessage(error, "Unable to load your profile.")
             throw error
         } finally {
-            endLoad(loadEpoch)
+            endLoad(epoch)
         }
     }
 
