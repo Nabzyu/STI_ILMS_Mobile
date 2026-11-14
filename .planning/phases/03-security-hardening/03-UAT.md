@@ -44,7 +44,6 @@ blocked: 0
   test: 3
   root_cause: "Operational: a real account signed in on the Pixel_5 (API 36, signed out in 03-05) and Sti_Api26 (API 26, still signed in) emulators. Repo files hold no personal data (scan of SUMMARY, VERIFICATION, REVIEW and wiki found none)."
   artifacts: []
-  missing:
-    - "Clear the app's session on the Sti_Api26 emulator (sign out or pm clear)"
-    - "Confirm no session remains on Pixel_5"
+  missing: []
+  cleanup: "2026-11-15: user approved; `pm clear com.example.stismartlib` run on Sti_Api26 (API 26) and Pixel_5 (API 36). Both report no shared_prefs afterwards; API 26 cold-starts to the sign-in screen. Server-side device session not touched."
   debug_session: ""
