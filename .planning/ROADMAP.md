@@ -31,7 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. A 401 without an error code on a protected route signs the student out instead of showing "Invalid student ID or password". A wrong password on the sign-in screen still shows that message
   4. After logout or a server session end, the next account to sign in sees none of the previous account's lists, cart or viewer data. A unit test fails if any list is left uncleared
   5. Unit tests pin the sign-in request body and the `ApiClient` mapping of a coded 401, a bare 401, deactivation and revoke. They pass with the existing 104 tests
-**Plans**: 3/3 plans executed
+**Plans**: 3/4 plans executed
 
 Plans:
 **Wave 1**
@@ -62,6 +62,9 @@ Plans:
 
 **Wave 3** *(blocked on Wave 2 completion; needs a human to sign in)*
 - [x] 02-03-PLAN.md — Emulator timing against a cbd643a baseline, measured maxRequestsPerHost rule, on-device failure drill (REL-02, REL-01)
+
+**Wave 4** *(gap closure G-02-2; blocked on Wave 2)*
+- [ ] 02-04-PLAN.md — Hide each list's empty-state copy while its load error shows, on all five per-list screens (REL-01)
 **UI hint**: yes
 
 ### Phase 3: Security Hardening
