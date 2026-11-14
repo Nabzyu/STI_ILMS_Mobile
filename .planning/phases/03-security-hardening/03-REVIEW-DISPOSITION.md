@@ -5,7 +5,7 @@ titles: json
 findings:
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "InMemorySessionStorage.updateToken can resurrect a session cleared concurrently"
   - id: WR-02
     severity: warning
@@ -13,11 +13,11 @@ findings:
     title: "Reads and writes on the encrypted store are unguarded; only `create` has the recovery path"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "A bad `api.baseUrl` in local.properties fails the release build"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Debug override accepts URLs the debug network config will then block"
   - id: IN-01
     severity: info
@@ -35,19 +35,19 @@ findings:
     severity: info
     disposition: open
     title: "`SessionStore(context)` in `PreviewApp` runs the wipe-and-retry path"
-open: 8
+open: 5
 total: 8
-recorded: 2026-11-14T16:26:24.122Z
+recorded: 2026-11-14T16:33:53.835Z
 ---
 
 # Phase 03: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| WR-01 | warning | open | - |
+| WR-01 | warning | fixed | 03-REVIEW-FIX.md |
 | WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
+| WR-03 | warning | fixed | 03-REVIEW-FIX.md |
+| WR-04 | warning | fixed | 03-REVIEW-FIX.md |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
