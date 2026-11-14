@@ -80,7 +80,7 @@ Plans:
   3. A release build makes API calls with no OkHttp lines in logcat and rejects cleartext to `localhost` or `10.0.2.2`. A debug build still allows local cleartext
   4. `androidx.security:security-crypto` is on a stable release, and a saved session restores after an app restart on an API 26 emulator and on a current-API emulator
   5. A base URL set in `local.properties` points a debug build at that server. A release build ignores it and always uses production
-**Plans**: 5/6 plans executed
+**Plans**: 6/6 plans executed
 
 Plans:
 **Wave 1**
@@ -99,7 +99,7 @@ Plans:
 - [x] 03-05-PLAN.md — Release over the signed-in session: restore, no HTTP log, override ignored; debug override reaches a local server over cleartext (SEC-03, SEC-04, SEC-05, SEC-06)
 
 **Wave 6** *(blocked on Wave 5; needs a human to sign in)*
-- [ ] 03-06-PLAN.md — API 26 emulator (image installed after the D-14 approval): cold start, then restore after restart (SEC-04)
+- [x] 03-06-PLAN.md — API 26 emulator (image installed after the D-14 approval): cold start, then restore after restart (SEC-04)
 
 ### Phase 4: Dead Code Removal and Repository Split
 **Goal**: The codebase is smaller and split by feature, so a change to one feature touches only that feature's repository. Students see no change in behaviour
@@ -143,7 +143,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 |-------|----------------|--------|-----------|
 | 1. Sign-in Contract and Session End | 4/4 | Complete    | 2026-11-14 |
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
-| 3. Security Hardening | 5/6 | In Progress | - |
+| 3. Security Hardening | 6/6 | In Progress | - |
 | 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
 | 6. Signed Release APK | 0/TBD | Not started | - |
