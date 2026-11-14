@@ -88,7 +88,33 @@ internal fun <T : Any> openWithRetry(
 internal class PrefsSessionStorage(
     private val prefs: SharedPreferences,
     private val warn: (String) -> Unit,
+    private val keptInMemory: () -> Unit = {},
 ) : SessionStorage {
+    /** Set once a write fails: the rest of the run uses memory, never a plain file (D-04, D-06). */
+    @Volatile
+    private var memory: InMemorySessionStorage? = null
+
+    /**
+     * Runs [edit] on the encrypted store. If it throws or commit() reports failure, switches to an
+     * in-memory copy seeded with the session still readable, then applies [inMemory] there instead.
+     */
+    @Synchronized
+    private fun write(inMemory: (SessionStorage) -> Unit, edit: () -> Boolean) {
+        memory?.let { return inMemory(it) }
+        val committed = try {
+            edit()
+        } catch (error: Exception) {
+            warn(error.javaClass.simpleName)
+            false
+        }
+        if (committed) return
+        val fallback = InMemorySessionStorage()
+        getSession()?.let { fallback.save(it.token, it.accountId, it.schoolId, it.fullName, it.role) }
+        memory = fallback
+        keptInMemory()
+        inMemory(fallback)
+    }
+
     /** A read that fails (for example a value that no longer decrypts) counts as signed out; only the class name is logged. */
     private fun <T : Any> readOrNull(read: () -> T?): T? = try {
         read()
@@ -99,9 +125,17 @@ internal class PrefsSessionStorage(
 
     private fun storedToken(): String? = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() }
 
-    override fun getToken(): String? = readOrNull { storedToken() }
+    override fun getToken(): String? {
+        memory?.let { return it.getToken() }
+        return readOrNull { storedToken() }
+    }
 
-    override fun getSession(): StoredSession? = readOrNull {
+    override fun getSession(): StoredSession? {
+        memory?.let { return it.getSession() }
+        return readPrefsSession()
+    }
+
+    private fun readPrefsSession(): StoredSession? = readOrNull {
         storedSessionOrNull(
             token = storedToken(),
             accountId = prefs.getInt(KEY_ACCOUNT_ID, -1),
@@ -119,23 +153,25 @@ internal class PrefsSessionStorage(
         role: String,
     ) {
         // commit() so the token is readable before the next API call.
-        prefs.edit()
-            .putString(KEY_TOKEN, token)
-            .putInt(KEY_ACCOUNT_ID, accountId)
-            .putString(KEY_SCHOOL_ID, schoolId)
-            .putString(KEY_FULL_NAME, fullName?.takeIf { it.isNotBlank() } ?: schoolId)
-            .putString(KEY_ROLE, role)
-            .commit()
+        write({ it.save(token, accountId, schoolId, fullName, role) }) {
+            prefs.edit()
+                .putString(KEY_TOKEN, token)
+                .putInt(KEY_ACCOUNT_ID, accountId)
+                .putString(KEY_SCHOOL_ID, schoolId)
+                .putString(KEY_FULL_NAME, fullName?.takeIf { it.isNotBlank() } ?: schoolId)
+                .putString(KEY_ROLE, role)
+                .commit()
+        }
     }
 
     /** Replaces only the token (renewed by `/auth/activity`); no-op when signed out. */
     override fun updateToken(token: String) {
         if (getToken() == null) return
-        prefs.edit().putString(KEY_TOKEN, token).commit()
+        write({ it.updateToken(token) }) { prefs.edit().putString(KEY_TOKEN, token).commit() }
     }
 
     override fun clear() {
-        prefs.edit().clear().commit()
+        write({ it.clear() }) { prefs.edit().clear().commit() }
     }
 
     override fun userType(): UserType = UserType.fromServerRole(getSession()?.role)
@@ -168,7 +204,8 @@ private fun openSessionStorage(context: Context): SessionStorage {
         },
         warn = ::warnStorageUnavailable,
     )
-    val storage = prefs?.let { PrefsSessionStorage(it, ::warnStorageUnavailable) } ?: InMemorySessionStorage()
-    if (storage is InMemorySessionStorage) Log.w(TAG, "Session kept in memory for this run")
+    val keptInMemory = { Log.w(TAG, "Session kept in memory for this run"); Unit }
+    val storage = prefs?.let { PrefsSessionStorage(it, ::warnStorageUnavailable, keptInMemory) } ?: InMemorySessionStorage()
+    if (storage is InMemorySessionStorage) keptInMemory()
     return storage
 }
