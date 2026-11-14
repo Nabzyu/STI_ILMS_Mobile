@@ -31,12 +31,12 @@ Verification ran in the main checkout (no worktree), by `./gradlew :app:testDebu
 **Status:** fixed: requires human verification (concurrency logic)
 **Applied fix:** `save`, `updateToken` and `clear` are `@Synchronized`, so the read-modify-write in `updateToken` cannot interleave with `clear()`. Reads stay lock-free through the `@Volatile` snapshot. New test `updateTokenRacingClearNeverRevivesTheSession` races the two 2000 times; it can only fail without the fix, never with it.
 
-### WR-02: Reads on the encrypted store are unguarded
+### WR-02: Reads and writes on the encrypted store are unguarded; only `create` has the recovery path
 
 **Files modified:** `app/src/main/java/session/SessionStore.kt`, `app/src/test/java/com/example/stismartlib/PrefsSessionStorageTest.kt` (new)
-**Commit:** 24bee5f
+**Commit:** 24bee5f (reads), c031727 (writes)
 **Status:** fixed: requires human verification (error-handling logic)
-**Applied fix:** `PrefsSessionStorage` is now `internal` and takes a `warn` callback. `getToken()` and `getSession()` run through `readOrNull`, which catches `Exception`, warns with the exception class name only (tag `SessionStore`, two-argument `Log.w`) and returns null (signed out). `userType()` and `updateToken()` go through those reads, so they no longer throw either. No `!!`; no coroutines involved, so no `CancellationException` handling was needed. Writes (`save`, `updateToken` commit, `clear`) are left unguarded: the finding and the task asked for read handling, and a failed write must stay visible to the sign-in flow. New tests use a `SharedPreferences` proxy that throws on every call and check signed-out reads, no throw from `updateToken`, and a class-name-only warning.
+**Applied fix:** `PrefsSessionStorage` is now `internal` and takes a `warn` callback. `getToken()` and `getSession()` run through `readOrNull`, which catches `Exception`, warns with the exception class name only (tag `SessionStore`, two-argument `Log.w`) and returns null (signed out). `userType()` and `updateToken()` go through those reads, so they no longer throw either. No `!!`; no coroutines involved, so no `CancellationException` handling was needed. Writes were added in c031727 at the user's request: when `save`, the `updateToken` commit or `clear` throws or `commit()` returns false, the store warns with the class name only, switches to an `InMemorySessionStorage` seeded with the still-readable session, logs "Session kept in memory for this run", and applies the write there; later calls stay in memory. Sign-in keeps working for the run, sign-out still signs out, and nothing goes to a plain file (D-04, D-06). Five write-failure tests cover save (throw and false), clear, token renewal, and staying in memory. The read-path tests use a `SharedPreferences` proxy that throws on every call and check signed-out reads, no throw from `updateToken`, and a class-name-only warning.
 
 ### WR-03: A bad `api.baseUrl` in local.properties fails the release build
 
