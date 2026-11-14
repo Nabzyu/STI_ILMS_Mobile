@@ -1,19 +1,14 @@
 ---
-status: testing
+status: complete
 phase: 03-security-hardening
 source: [03-VERIFICATION.md]
 started: 2026-11-15T00:00:00Z
-updated: 2026-11-15T00:00:00Z
+updated: 2026-11-14T16:53:19.147Z
 ---
 
 ## Current Test
 
-number: 2
-name: API 37+ localhost cleartext in release (backstop, 03-03)
-expected: |
-  Cleartext to localhost and 127.0.0.1 is refused in release.
-  Run the release build on an API 37 device, or accept research assumption A6 in writing.
-awaiting: user response
+[testing complete]
 
 ## Tests
 
@@ -23,19 +18,33 @@ result: pass (resolved by verifier: WR-01 fix 94cde25 adds @Synchronized writes 
 
 ### 2. API 37+ localhost cleartext in release (backstop, 03-03)
 expected: Cleartext to localhost and 127.0.0.1 is refused in release. Run the release build on an API 37 device, or accept research assumption A6 in writing (no API 37 image exists).
-result: [pending]
+result: pass (user accepted research assumption A6 in writing on 2026-11-15; not observed on an API 37 device)
 
 ### 3. Privacy prohibitions held (SEC-03, SEC-04, SEC-06)
 expected: No logcat lines, UI dumps, URLs, school IDs, names, emails, codes or device serials in any file the phase wrote; the 03-05 debug-override sign-in used only the synthetic TEST0001 account. Verifier found no violation; human confirmation needed.
-result: [pending]
+result: issue
+reported: "A real account was used"
+severity: major
 
 ## Summary
 
 total: 3
-passed: 1
-issues: 0
-pending: 2
+passed: 2
+issues: 1
+pending: 0
 skipped: 0
 blocked: 0
 
 ## Gaps
+
+- truth: "Device sign-ins in 03-04 and 03-06 used only a test account (no real student or staff account on an emulator)"
+  status: failed
+  reason: "User reported: A real account was used"
+  severity: major
+  test: 3
+  root_cause: "Operational: a real account signed in on the Pixel_5 (API 36, signed out in 03-05) and Sti_Api26 (API 26, still signed in) emulators. Repo files hold no personal data (scan of SUMMARY, VERIFICATION, REVIEW and wiki found none)."
+  artifacts: []
+  missing:
+    - "Clear the app's session on the Sti_Api26 emulator (sign out or pm clear)"
+    - "Confirm no session remains on Pixel_5"
+  debug_session: ""
