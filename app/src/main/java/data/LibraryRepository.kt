@@ -107,6 +107,10 @@ class LibraryRepository(
     var isLoading by mutableStateOf(false)
         private set
 
+    // Both guarded by sessionWriteLock: overlapping loads share isLoading, and a sign-out starts a new epoch.
+    private var activeLoads = 0
+    private var loadEpoch = 0
+
     var lastError by mutableStateOf<String?>(null)
         private set
 
@@ -533,7 +537,7 @@ class LibraryRepository(
     suspend fun refreshStudentData() = withContext(Dispatchers.IO) {
         if (!session.isAuthenticated) return@withContext
         val accountId = session.accountId
-        isLoading = true
+        val loadEpoch = beginLoad()
         try {
             val loads = listOf<suspend () -> Unit>(
                 { loadBooks() },
@@ -552,8 +556,20 @@ class LibraryRepository(
             synchronized(sessionWriteLock) { if (session.isStillSignedInAs(accountId)) lastRefreshFailures = failures.size }
             if (failures.size == loads.size) throw failures.first()
         } finally {
-            isLoading = false
+            endLoad(loadEpoch)
         }
+    }
+
+    /** Marks a load as running; hand the returned epoch to [endLoad]. */
+    private fun beginLoad(): Int = synchronized(sessionWriteLock) {
+        activeLoads++
+        isLoading = true
+        loadEpoch
+    }
+
+    /** Clears [isLoading] when the last load finishes; a load that outlived its sign-in changes nothing. */
+    private fun endLoad(epoch: Int) = synchronized(sessionWriteLock) {
+        if (epoch == loadEpoch && --activeLoads == 0) isLoading = false
     }
 
     private suspend fun failureOf(load: suspend () -> Unit): Exception? = try {
@@ -1225,7 +1241,7 @@ class LibraryRepository(
     }
 
     suspend fun refreshProfileScreen() = withContext(Dispatchers.IO) {
-        isLoading = true
+        val loadEpoch = beginLoad()
         lastError = null
         try {
             loadProfile()
@@ -1234,7 +1250,7 @@ class LibraryRepository(
             lastError = userFacingMessage(error, "Unable to load your profile.")
             throw error
         } finally {
-            isLoading = false
+            endLoad(loadEpoch)
         }
     }
 
@@ -1381,7 +1397,11 @@ class LibraryRepository(
         printUnavailableReason = null
         clearance = null
         clearanceError = null
-        isLoading = false
+        synchronized(sessionWriteLock) {
+            loadEpoch++
+            activeLoads = 0
+            isLoading = false
+        }
         lastRefreshFailures = 0
         printDocxAutoCountAvailable = true
         isPrintSubmitting = false

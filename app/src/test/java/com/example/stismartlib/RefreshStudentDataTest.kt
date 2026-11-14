@@ -26,6 +26,7 @@ import org.junit.Test
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
@@ -272,6 +273,76 @@ class RefreshStudentDataTest {
         assertEquals(baseline + 2, repository.lastRefreshFailures)
         repository.logout()
         assertEquals(0, repository.lastRefreshFailures)
+    }
+
+    @Test
+    fun isLoadingStaysOnUntilTheLastOverlappingRefreshEnds() {
+        val started = CountDownLatch(1)
+        val gate = CountDownLatch(1)
+        val firstHeld = AtomicBoolean(true)
+        val healthy = routes()
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            if (request.url.encodedPath == "/api/v1/reservations" && firstHeld.getAndSet(false)) {
+                started.countDown()
+                gate.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            }
+            healthy(request)
+        }
+
+        runBlocking {
+            val held = launch(Dispatchers.Default) { repository.refreshStudentData() }
+            try {
+                assertTrue("held reply never started", started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+                repository.refreshStudentData()
+                assertTrue("the first refresh is still running", repository.isLoading)
+            } finally {
+                gate.countDown()
+            }
+            held.join()
+        }
+
+        assertFalse(repository.isLoading)
+    }
+
+    @Test
+    fun aRefreshThatOutlivesItsSignInLeavesTheNewSignInsLoadingFlagAlone() {
+        val oldStarted = CountDownLatch(1)
+        val oldGate = CountDownLatch(1)
+        val newStarted = CountDownLatch(1)
+        val newGate = CountDownLatch(1)
+        val held = AtomicInteger()
+        val healthy = routes()
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            if (request.url.encodedPath == "/api/v1/reservations" && request.header("Authorization") != null) {
+                when (held.getAndIncrement()) {
+                    0 -> { oldStarted.countDown(); oldGate.await(WAIT_SECONDS, TimeUnit.SECONDS) }
+                    1 -> { newStarted.countDown(); newGate.await(WAIT_SECONDS, TimeUnit.SECONDS) }
+                }
+            }
+            healthy(request)
+        }
+
+        runBlocking {
+            val old = launch(Dispatchers.Default) { orNullOnFailure { repository.refreshStudentData() } }
+            try {
+                assertTrue("old reply never started", oldStarted.await(WAIT_SECONDS, TimeUnit.SECONDS))
+                repository.logout()
+                store.save("token-b", 2, "TEST0002", "Test Two", "Student")
+                repository.session = LibrarySession(isAuthenticated = true, accountId = 2, schoolId = "TEST0002")
+                val new = launch(Dispatchers.Default) { orNullOnFailure { repository.refreshStudentData() } }
+                assertTrue("new reply never started", newStarted.await(WAIT_SECONDS, TimeUnit.SECONDS))
+                oldGate.countDown()
+                old.join()
+                assertTrue("the old refresh ended the new refresh's loading", repository.isLoading)
+                newGate.countDown()
+                new.join()
+            } finally {
+                oldGate.countDown()
+                newGate.countDown()
+            }
+        }
+
+        assertFalse(repository.isLoading)
     }
 
     @Test
