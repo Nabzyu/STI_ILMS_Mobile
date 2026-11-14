@@ -17,7 +17,7 @@ findings:
     title: "Per-list errors are not reset when a retry starts"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "The tests never reach the \"another account signed in\" branch of the guard"
   - id: IN-01
     severity: info
@@ -39,7 +39,7 @@ findings:
     severity: info
     disposition: open
     title: "Pull on the Overview now also resets the research catalog, and `loadFines` continues after a dropped write"
-open: 9
+open: 8
 total: 9
 recorded: 2026-11-14T00:00:00.000Z
 ---
@@ -51,7 +51,7 @@ recorded: 2026-11-14T00:00:00.000Z
 | WR-01 | warning | open | - |
 | WR-02 | warning | open | - |
 | WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
+| WR-04 | warning | fixed | de80f69: lateRepliesAfterAccountSwitchWriteNothing in RefreshStudentDataTest (red-checked against isStillSignedInAs ignoring accountId) |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
