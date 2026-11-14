@@ -85,16 +85,31 @@ internal fun <T : Any> openWithRetry(
     }
 }
 
-private class PrefsSessionStorage(private val prefs: SharedPreferences) : SessionStorage {
-    override fun getToken(): String? = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() }
+internal class PrefsSessionStorage(
+    private val prefs: SharedPreferences,
+    private val warn: (String) -> Unit,
+) : SessionStorage {
+    /** A read that fails (for example a value that no longer decrypts) counts as signed out; only the class name is logged. */
+    private fun <T : Any> readOrNull(read: () -> T?): T? = try {
+        read()
+    } catch (error: Exception) {
+        warn(error.javaClass.simpleName)
+        null
+    }
 
-    override fun getSession(): StoredSession? = storedSessionOrNull(
-        token = getToken(),
-        accountId = prefs.getInt(KEY_ACCOUNT_ID, -1),
-        schoolId = prefs.getString(KEY_SCHOOL_ID, null).orEmpty(),
-        fullName = prefs.getString(KEY_FULL_NAME, null).orEmpty(),
-        role = prefs.getString(KEY_ROLE, null).orEmpty(),
-    )
+    private fun storedToken(): String? = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() }
+
+    override fun getToken(): String? = readOrNull { storedToken() }
+
+    override fun getSession(): StoredSession? = readOrNull {
+        storedSessionOrNull(
+            token = storedToken(),
+            accountId = prefs.getInt(KEY_ACCOUNT_ID, -1),
+            schoolId = prefs.getString(KEY_SCHOOL_ID, null).orEmpty(),
+            fullName = prefs.getString(KEY_FULL_NAME, null).orEmpty(),
+            role = prefs.getString(KEY_ROLE, null).orEmpty(),
+        )
+    }
 
     override fun save(
         token: String,
@@ -126,6 +141,10 @@ private class PrefsSessionStorage(private val prefs: SharedPreferences) : Sessio
     override fun userType(): UserType = UserType.fromServerRole(getSession()?.role)
 }
 
+private fun warnStorageUnavailable(exceptionClass: String) {
+    Log.w(TAG, "Encrypted session storage unavailable: $exceptionClass")
+}
+
 @Suppress("DEPRECATION")
 private fun openSessionStorage(context: Context): SessionStorage {
     val prefs = openWithRetry(
@@ -147,9 +166,9 @@ private fun openSessionStorage(context: Context): SessionStorage {
             keyStore.load(null)
             keyStore.deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
         },
-        warn = { Log.w(TAG, "Encrypted session storage unavailable: $it") },
+        warn = ::warnStorageUnavailable,
     )
-    val storage = prefs?.let { PrefsSessionStorage(it) } ?: InMemorySessionStorage()
+    val storage = prefs?.let { PrefsSessionStorage(it, ::warnStorageUnavailable) } ?: InMemorySessionStorage()
     if (storage is InMemorySessionStorage) Log.w(TAG, "Session kept in memory for this run")
     return storage
 }
