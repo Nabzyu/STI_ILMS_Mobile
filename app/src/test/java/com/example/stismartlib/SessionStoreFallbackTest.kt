@@ -3,7 +3,9 @@ package com.example.stismartlib
 import com.example.stismartlib.session.InMemorySessionStorage
 import com.example.stismartlib.session.openWithRetry
 import com.example.stismartlib.support.signedInSession
+import com.example.stismartlib.ui.auth.UserType
 import java.security.GeneralSecurityException
+import java.security.KeyStoreException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -108,5 +110,88 @@ class SessionStoreFallbackTest {
 
         assertEquals("token-a", storage.getToken())
         assertEquals(signedInSession("token-a"), storage.getSession())
+    }
+
+    @Test
+    fun aThrowingDeleteNeverStopsTheOpen() {
+        var creates = 0
+        val result = openWithRetry(
+            create = {
+                creates++
+                if (creates == 1) throw GeneralSecurityException("boom") else "second"
+            },
+            deletePrefsFile = { throw IllegalStateException("cannot delete $it") },
+            deleteMasterKey = { throw KeyStoreException("no alias") },
+            warn = { warnings += it },
+        )
+
+        assertEquals("second", result)
+        assertEquals(2, creates)
+        assertTrue(warnings.toSet().all { it in setOf("IllegalStateException", "GeneralSecurityException", "KeyStoreException") })
+        assertTrue(warnings.containsAll(listOf("IllegalStateException", "GeneralSecurityException", "KeyStoreException")))
+    }
+
+    private fun saved(
+        token: String = "token-a",
+        accountId: Int = 1,
+        schoolId: String = "TEST0001",
+        fullName: String? = "Test Student",
+        role: String = "Student",
+    ) = InMemorySessionStorage().also { it.save(token, accountId, schoolId, fullName, role) }
+
+    @Test
+    fun blankTokenMeansSignedOut() {
+        val storage = saved(token = "  ")
+
+        assertNull(storage.getToken())
+        assertNull(storage.getSession())
+    }
+
+    @Test
+    fun invalidIdentityKeepsTokenButHasNoSession() {
+        listOf(saved(accountId = -1), saved(schoolId = " "), saved(role = "")).forEach {
+            assertEquals("token-a", it.getToken())
+            assertNull(it.getSession())
+        }
+    }
+
+    @Test
+    fun blankFullNameFallsBackToSchoolId() {
+        assertEquals("TEST0001", saved(fullName = null).getSession()?.fullName)
+        assertEquals("TEST0001", saved(fullName = "").getSession()?.fullName)
+    }
+
+    @Test
+    fun updateTokenIsIgnoredWhenSignedOut() {
+        val storage = InMemorySessionStorage()
+
+        storage.updateToken("token-b")
+
+        assertNull(storage.getToken())
+    }
+
+    @Test
+    fun updateTokenReplacesOnlyTheToken() {
+        val storage = saved()
+
+        storage.updateToken("token-b")
+
+        assertEquals(signedInSession("token-b"), storage.getSession())
+    }
+
+    @Test
+    fun clearSignsOut() {
+        val storage = saved()
+
+        storage.clear()
+
+        assertNull(storage.getToken())
+        assertNull(storage.getSession())
+        assertEquals(UserType.fromServerRole(null), storage.userType())
+    }
+
+    @Test
+    fun userTypeFollowsTheSavedRole() {
+        assertEquals(UserType.fromServerRole("Student"), saved(role = "Student").userType())
     }
 }

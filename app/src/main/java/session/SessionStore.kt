@@ -53,6 +53,7 @@ internal fun storedSessionOrNull(
 /**
  * Opens the encrypted store. Deletes the legacy plain file first (never read), and on a failed open
  * wipes the store and its master key and retries once. Returns null when both opens fail.
+ * A failing delete is only warned about: cleanup must never block launch or reopen a plain path.
  * Warnings carry only the exception class name so no token or message reaches logcat.
  */
 internal fun <T : Any> openWithRetry(
@@ -61,14 +62,21 @@ internal fun <T : Any> openWithRetry(
     deleteMasterKey: () -> Unit,
     warn: (String) -> Unit,
 ): T? {
-    deletePrefsFile(PREFS_FALLBACK)
+    fun cleanup(step: () -> Unit) {
+        try {
+            step()
+        } catch (error: Exception) {
+            warn(error.javaClass.simpleName)
+        }
+    }
+    cleanup { deletePrefsFile(PREFS_FALLBACK) }
     try {
         return create()
     } catch (error: Exception) {
         warn(error.javaClass.simpleName)
     }
-    deletePrefsFile(PREFS_ENCRYPTED)
-    deleteMasterKey()
+    cleanup { deletePrefsFile(PREFS_ENCRYPTED) }
+    cleanup { deleteMasterKey() }
     return try {
         create()
     } catch (error: Exception) {

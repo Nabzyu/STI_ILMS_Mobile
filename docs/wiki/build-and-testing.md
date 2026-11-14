@@ -32,7 +32,7 @@ Back to [index](README.md).
 | Startup | core-splashscreen |
 | Network | Retrofit 2.11 + Gson converter, OkHttp 4.12 + logging interceptor |
 | Async | kotlinx-coroutines-android 1.9 |
-| Storage | androidx.security:security-crypto 1.1.0-alpha06 |
+| Storage | androidx.security:security-crypto 1.1.0 (stable; deprecated upstream, replacement deferred) |
 | Camera / scanning | CameraX 1.4 (core, camera2, lifecycle, view), ML Kit barcode-scanning 17.2 — **declared but not used in code yet** |
 
 ## Permissions

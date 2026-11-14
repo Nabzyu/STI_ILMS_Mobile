@@ -60,7 +60,7 @@ Errors: `STUDENT_ID_INVALID`, `ROSTER_CODE_INVALID` (back to step 2 if it happen
 ## Session storage — `session/SessionStore.kt`
 
 - Stores `token`, `account_id`, `school_id`, `full_name`, `role` in `EncryptedSharedPreferences` (`smartlib_session`, AES-256 GCM/SIV via `MasterKey`).
-- **Fallback:** if the encrypted store cannot be created, it logs a warning and uses plain `smartlib_session_fallback` prefs. The token is then stored unencrypted on that device.
+- **Fail closed:** the token is only ever written to the encrypted store. If it cannot be opened, the app deletes the store and its Keystore master key and retries once. If the second open also fails, the session lives in `InMemorySessionStorage` for this run only, nothing is written to disk, and the student signs in again next launch. The legacy `smartlib_session_fallback` file is deleted at every launch without being read. The warning logged on failure names only the exception class.
 - Writes use `commit()` so the token is readable before the very next request.
 - `getSession()` returns null unless token, account id ≥ 0, school ID and role are all present.
 
