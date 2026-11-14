@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 02
 current_phase_name: Resilient Dashboard Refresh
 status: verifying
-stopped_at: Completed 02-03-PLAN.md
-last_updated: "2026-11-14T08:15:26.072Z"
+stopped_at: Completed 02-04-PLAN.md
+last_updated: "2026-11-14T09:01:32.984Z"
 last_activity: 2026-11-13
 last_activity_desc: Phase 02 execution started
-state_head: 28af3897018bbd1a16e9370fec7088be3a216619
+state_head: b51a18a22c86efcf74f6274d0500080b1c06d75f
 progress:
   total_phases: 6
   completed_phases: 0
-  total_plans: 6
-  completed_plans: 6
+  total_plans: 7
+  completed_plans: 7
   percent: 0
 ---
 
@@ -59,6 +59,7 @@ Progress: [░░░░░░░░░░] 0%
 | Phase 02 P01 | 20min | 2 tasks | 7 files |
 | Phase 02 P02 | 15min | 3 tasks | 7 files |
 | Phase 02 P03 | 90min | 3 tasks | 0 files |
+| Phase 02 P04 | 10min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -75,6 +76,7 @@ Recent decisions affecting current work:
 - [Phase 02]: Per-list errors are separate String? fields; no booksError or researchError because no screen reads them
 - [Phase 02]: Total failure of the startup refresh still throws (first failure, after all loads finish) so an offline Overview pull shows its banner; partial failures stay silent on Overview
 - [Phase 02]: Dispatcher left at default 5 per host: phase median 707 ms vs baseline 2505 ms, under half, so no change
+- [Phase 02]: 02-04: loadFailed (list empty and loadError or refreshError) hides empty states on a failed load; history declares it from records so filtered-empty is unchanged
 
 ### Pending Todos
 
@@ -103,6 +105,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-14T08:15:25.873Z
-Stopped at: Completed 02-03-PLAN.md
+Last session: 2026-11-14T09:01:32.689Z
+Stopped at: Completed 02-04-PLAN.md
 Resume file: None

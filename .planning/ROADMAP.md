@@ -51,7 +51,7 @@ Plans:
   1. When one endpoint fails during the startup refresh (for example a route not yet deployed), the student still sees books, history, reservations, fines, notifications, print history and the pass. Only the failed list shows its own error
   2. Independent startup loads run in parallel, and the dashboard fills faster on the emulator than with the sequential refresh (timed before and after)
   3. Unit tests with a fake API prove two cases: a partial failure keeps every other list loaded, and a clean refresh loads every list
-**Plans**: 3/3 plans executed
+**Plans**: 4/4 plans executed
 
 Plans:
 **Wave 1**
@@ -64,7 +64,7 @@ Plans:
 - [x] 02-03-PLAN.md — Emulator timing against a cbd643a baseline, measured maxRequestsPerHost rule, on-device failure drill (REL-02, REL-01)
 
 **Wave 4** *(gap closure G-02-2; blocked on Wave 2)*
-- [ ] 02-04-PLAN.md — Hide each list's empty-state copy while its load error shows, on all five per-list screens (REL-01)
+- [x] 02-04-PLAN.md — Hide each list's empty-state copy while its load error shows, on all five per-list screens (REL-01)
 **UI hint**: yes
 
 ### Phase 3: Security Hardening
@@ -120,7 +120,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Sign-in Contract and Session End | 3/3 | In Progress | - |
-| 2. Resilient Dashboard Refresh | 3/3 | In Progress | - |
+| 2. Resilient Dashboard Refresh | 4/4 | In Progress | - |
 | 3. Security Hardening | 0/TBD | Not started | - |
 | 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
