@@ -38,6 +38,7 @@ blocked: 0
 ## Gaps
 
 - truth: "Device sign-ins in 03-04 and 03-06 used only a test account (no real student or staff account on an emulator)"
+  gap_id: G-03-3
   status: failed
   reason: "User reported: A real account was used"
   severity: major

@@ -53,6 +53,12 @@ Unit tests only (`app/src/test/java/com/example/stismartlib/`):
 
 No instrumented tests exist, though the Espresso / Compose UI test dependencies are declared. `LibraryRepository` itself (network calls, storage) has no tests; there is no MockWebServer or Robolectric in the project.
 
+## Device checks against production
+
+- Device checks that sign in run against the production API, so they use a dedicated test account only, never a real student or staff account. A person signs in, not a script.
+- After the check, clear the session: sign out through the app (this revokes the server session), then run `adb shell pm clear com.example.stismartlib` on every emulator used (see the end-of-run step in `.claude/skills/android-visual-verification/SKILL.md`).
+- Notes and docs record pass or fail and counts only: no logcat lines, UI dumps, URLs, IDs, names, emails, codes, tokens or device serials.
+
 ## Visual verification
 
 UI changes are checked by rendering previews on an emulator through `PreviewActivity`; see `.claude/skills/android-visual-verification/SKILL.md` and [UI and design system](ui-design-system.md#previews).
