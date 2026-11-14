@@ -18,7 +18,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private const val WAIT_SECONDS = 5L
 private const val REVOKE_PATH = "/api/v1/auth/device/logout"
@@ -99,5 +102,51 @@ class SignOutRevokeTest {
         join(repository.logout())
 
         assertEquals("Bearer token-a-renewed", onlyRevoke().header("Authorization"))
+    }
+
+    @Test
+    fun signOutClearsEverythingWhateverTheRevokeAnswers() {
+        val replies = mapOf<String, (Request) -> Pair<Int, String>>(
+            "404 DEVICE_DISABLED" to { 404 to """{"success":false,"code":"DEVICE_DISABLED","message":"Device sign-in is unavailable."}""" },
+            "401 JWT_INVALID" to { 401 to """{"success":false,"code":"JWT_INVALID","message":"Sign in again."}""" },
+            "500" to { 500 to """{"success":false,"message":"Server error"}""" },
+            "offline" to { throw IOException("offline") },
+        )
+        for ((case, reply) in replies) {
+            signIn()
+            replyWith(reply)
+
+            join(repository.logout())
+
+            onlyRevoke()
+            assertFalse(case, repository.session.isAuthenticated)
+            assertNull(case, store.getToken())
+            assertNull(case, repository.sessionEndReason)
+            assertTrue(case, ended.isEmpty())
+        }
+    }
+
+    @Test
+    fun aLateRevokeReplyLeavesTheNextSignInAlone() {
+        val gate = CountDownLatch(1)
+        replyWith {
+            gate.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            401 to """{"success":false,"code":"JWT_INVALID","message":"Sign in again."}"""
+        }
+        try {
+            val job = repository.logout()
+            store.save("token-b", 2, "TEST0002", "Test Two", "Student")
+            repository.session = LibrarySession(isAuthenticated = true, accountId = 2, schoolId = "TEST0002")
+            gate.countDown()
+            join(job)
+        } finally {
+            gate.countDown()
+        }
+
+        assertEquals("Bearer token-a", onlyRevoke().header("Authorization"))
+        assertTrue(repository.session.isAuthenticated)
+        assertEquals(2, repository.session.accountId)
+        assertEquals("token-b", store.getToken())
+        assertTrue(ended.isEmpty())
     }
 }

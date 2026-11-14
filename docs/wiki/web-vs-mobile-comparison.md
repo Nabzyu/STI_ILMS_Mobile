@@ -98,6 +98,7 @@ Web routes come from `apps/web/src/App.tsx` (student and faculty portals are alm
 
 - **Native use of `/auth/login/verify` and `/auth/activity`:** allowed. The server routes get a comment saying the Android app depends on them.
 - **`LOGIN_DEVICES_ENABLED`:** stays off. The app cannot complete the device-switch step or send the browser device cookie.
+  - Note 2026-11-14: production had it on (`GET /api/v1/auth/device` answered `enabled: true`). The app now revokes its own session on sign-out through `/auth/device/logout`. Completing a device switch (`switchToken` and `/auth/device/switch`) and sending the device cookie are still unsupported: a follow-up, raise it with the web team.
 - **Bare 401s from `/auth/activity`:** will carry `SESSION_EXPIRED` (and `SESSION_UPGRADE_REQUIRED` for the no-session-id case). The app works with or without the codes.
 - **Separate code for wrong-portal sign-in:** no, leave as is. The server answers `INVALID_CREDENTIALS` and counts the attempt; the app relies on the remembered portal and the librarian switch.
 - **Librarians and library staff:** not in the first app release (the staff side of the app is placeholders). Librarian sign-in is parked on `archive/librarian-sign-in`, desk staff on `archive/desk-staff-support`.
