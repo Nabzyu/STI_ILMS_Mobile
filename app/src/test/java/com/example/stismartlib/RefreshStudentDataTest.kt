@@ -239,6 +239,36 @@ class RefreshStudentDataTest {
     }
 
     @Test
+    fun aRetryClearsTheListErrorBeforeItsReplyArrives() {
+        val failing = AtomicReference(setOf("/api/v1/fines/me"))
+        ApiClient.apiOverride = routedLibraryApi { request -> routes(failing.get())(request) }
+        assertThrows(ApiException::class.java) { runBlocking { repository.loadFines() } }
+        assertNotNull(repository.finesError)
+
+        val started = CountDownLatch(1)
+        val gate = CountDownLatch(1)
+        val healthy = routes()
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            started.countDown()
+            gate.await(WAIT_SECONDS, TimeUnit.SECONDS)
+            healthy(request)
+        }
+        runBlocking {
+            val retry = launch(Dispatchers.Default) { repository.loadFines() }
+            try {
+                assertTrue("retry never sent its request", started.await(WAIT_SECONDS, TimeUnit.SECONDS))
+                assertNull("the old error is still shown while retrying", repository.finesError)
+            } finally {
+                gate.countDown()
+            }
+            retry.join()
+        }
+
+        assertNull(repository.finesError)
+        assertTrue(repository.fines.isNotEmpty())
+    }
+
+    @Test
     fun oneFailingEndpointLeavesEveryOtherListLoaded() {
         ApiClient.apiOverride = routedLibraryApi(reply = routes(failing = setOf("/api/v1/reservations")))
 

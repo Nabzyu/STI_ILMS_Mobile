@@ -592,6 +592,8 @@ class LibraryRepository(
         apply: (T) -> Unit,
     ) {
         val accountId = session.accountId
+        // A retry starts clean: the old error must not sit beside the loading block.
+        synchronized(sessionWriteLock) { if (session.isStillSignedInAs(accountId)) setError(null) }
         val value = try {
             fetch()
         } catch (error: Exception) {
