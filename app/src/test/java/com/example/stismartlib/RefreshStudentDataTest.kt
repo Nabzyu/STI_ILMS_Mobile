@@ -259,6 +259,22 @@ class RefreshStudentDataTest {
     }
 
     @Test
+    fun refreshCountsFailedLoadsSoThePartialFailureIsVisible() {
+        ApiClient.apiOverride = routedLibraryApi(reply = routes())
+        runBlocking { repository.refreshStudentData() }
+        // The stub leaves /dashboard and /notifications/schedule unrouted, so two loads fail even when healthy.
+        val baseline = repository.lastRefreshFailures
+        assertEquals(2, baseline)
+
+        ApiClient.apiOverride = routedLibraryApi(reply = routes(failing = setOf("/api/v1/reservations", "/api/v1/fines/me")))
+        runBlocking { repository.refreshStudentData() }
+
+        assertEquals(baseline + 2, repository.lastRefreshFailures)
+        repository.logout()
+        assertEquals(0, repository.lastRefreshFailures)
+    }
+
+    @Test
     fun startupLoadsRunInParallel() {
         val inFlight = AtomicInteger()
         val maxInFlight = AtomicInteger()

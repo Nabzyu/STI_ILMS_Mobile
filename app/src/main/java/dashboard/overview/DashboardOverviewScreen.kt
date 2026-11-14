@@ -116,6 +116,10 @@ fun DashboardOverviewScreen(
             item {
                 ElmsBanner(message = refreshError.orEmpty(), tone = ElmsBannerTone.Error)
             }
+        } else if (repository.lastRefreshFailures > 0) {
+            item {
+                ElmsBanner(message = "Some of your library data could not be refreshed.", tone = ElmsBannerTone.Error)
+            }
         }
 
         item {

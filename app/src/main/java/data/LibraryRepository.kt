@@ -110,7 +110,11 @@ class LibraryRepository(
     var lastError by mutableStateOf<String?>(null)
         private set
 
-    val cart = mutableStateListOf<CartItem>()
+    /** How many of the startup loads failed in the last [refreshStudentData]; the overview warns when above zero. */
+    var lastRefreshFailures by mutableStateOf(0)
+        private set
+
+    val cart =mutableStateListOf<CartItem>()
     val books = mutableStateListOf<Book>()
     val research = mutableStateListOf<Research>()
     val borrowingHistory = mutableStateListOf<BorrowingRecord>()
@@ -528,6 +532,7 @@ class LibraryRepository(
      */
     suspend fun refreshStudentData() = withContext(Dispatchers.IO) {
         if (!session.isAuthenticated) return@withContext
+        val accountId = session.accountId
         isLoading = true
         try {
             val loads = listOf<suspend () -> Unit>(
@@ -544,6 +549,7 @@ class LibraryRepository(
                 { loadAttendancePass() },
             )
             val failures = coroutineScope { loads.map { load -> async { failureOf(load) } }.awaitAll() }.filterNotNull()
+            synchronized(sessionWriteLock) { if (session.isStillSignedInAs(accountId)) lastRefreshFailures = failures.size }
             if (failures.size == loads.size) throw failures.first()
         } finally {
             isLoading = false
@@ -1376,6 +1382,7 @@ class LibraryRepository(
         clearance = null
         clearanceError = null
         isLoading = false
+        lastRefreshFailures = 0
         printDocxAutoCountAvailable = true
         isPrintSubmitting = false
         isClearanceLoading = false
