@@ -61,6 +61,8 @@ fun NotificationsScreen(onBack: () -> Unit) {
     val unread = notifications.count { !it.isRead }
     var refreshError by remember { mutableStateOf<String?>(null) }
     val loadError = repository.notificationsError.takeIf { notifications.isEmpty() && refreshError == null }
+    // A failed load says nothing about the list, so the empty state stays hidden while a banner explains the failure.
+    val loadFailed = notifications.isEmpty() && (loadError != null || refreshError != null)
     var actionError by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<NotificationItem?>(null) }
@@ -212,6 +214,7 @@ fun NotificationsScreen(onBack: () -> Unit) {
             }
             when {
                 loading -> item { ElmsLoadingBlock() }
+                loadFailed -> Unit
                 notifications.isEmpty() -> item {
                     ElmsEmptyState(
                         title = "You're all caught up",

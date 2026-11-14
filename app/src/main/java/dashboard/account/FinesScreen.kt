@@ -51,6 +51,8 @@ fun FinesScreen() {
     val loading = repository.isLoading && fines.isEmpty()
     var refreshError by remember { mutableStateOf<String?>(null) }
     val loadError = repository.finesError.takeIf { fines.isEmpty() && refreshError == null }
+    // A failed load says nothing about the list, so the empty state stays hidden while a banner explains the failure.
+    val loadFailed = fines.isEmpty() && (loadError != null || refreshError != null)
     var downloadingId by remember { mutableStateOf<String?>(null) }
     var receiptError by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
@@ -96,6 +98,7 @@ fun FinesScreen() {
             }
             when {
                 loading -> item { ElmsLoadingBlock() }
+                loadFailed -> Unit
                 fines.isEmpty() -> item {
                     ElmsEmptyState(
                         title = "No fines",

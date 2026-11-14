@@ -65,6 +65,9 @@ fun BorrowingHistoryScreen() {
     var filter by remember { mutableStateOf("All") }
     var refreshError by remember { mutableStateOf<String?>(null) }
     val loadError = repository.historyError.takeIf { records.isEmpty() && refreshError == null }
+    // A failed load says nothing about the list, so the empty state stays hidden while a banner explains the failure.
+    // Declared from records, not the filtered list, so "No matching loans" still shows when records exist.
+    val loadFailed = records.isEmpty() && (loadError != null || refreshError != null)
     var actionError by remember { mutableStateOf<String?>(null) }
     var actionMessage by remember { mutableStateOf<String?>(null) }
     var busyId by remember { mutableStateOf<String?>(null) }
@@ -271,6 +274,7 @@ fun BorrowingHistoryScreen() {
             }
             when {
                 loading -> item { ElmsLoadingBlock() }
+                loadFailed -> Unit
                 visible.isEmpty() -> item {
                     if (records.isEmpty()) {
                         ElmsEmptyState(
