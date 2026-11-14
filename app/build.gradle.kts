@@ -1,6 +1,25 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+}
+
+val prodApiBaseUrl = "https://sti-ormoc-smart-library.vercel.app/"
+
+// local.properties is git-ignored; its optional api.baseUrl feeds debug builds only (D-08, D-09).
+val localProps = Properties().apply {
+    providers.fileContents(rootProject.layout.projectDirectory.file("local.properties"))
+        .asText.orNull?.let { load(it.reader()) }
+}
+val debugApiBaseUrl: String = (localProps.getProperty("api.baseUrl") ?: "").trim()
+    .ifEmpty { prodApiBaseUrl }
+require(debugApiBaseUrl.startsWith("http://") || debugApiBaseUrl.startsWith("https://")) {
+    "api.baseUrl must start with http:// or https://"
+}
+// The value is pasted into generated Java, so a quote or backslash would break or inject code.
+require('"' !in debugApiBaseUrl && '\\' !in debugApiBaseUrl) {
+    "api.baseUrl must not contain quotes or backslashes"
 }
 
 android {
@@ -15,12 +34,11 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "API_BASE_URL", "\"https://sti-ormoc-smart-library.vercel.app/\"")
     }
 
     buildTypes {
         debug {
-            buildConfigField("String", "API_BASE_URL", "\"https://sti-ormoc-smart-library.vercel.app/\"")
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrl\"")
         }
         release {
             isMinifyEnabled = false
@@ -28,7 +46,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            buildConfigField("String", "API_BASE_URL", "\"https://sti-ormoc-smart-library.vercel.app/\"")
+            buildConfigField("String", "API_BASE_URL", "\"$prodApiBaseUrl\"")
         }
     }
     compileOptions {
@@ -38,6 +56,13 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+}
+
+// Release unit tests are off by default in AGP 9; ApiConfigTest must prove release is production (D-09).
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { variant ->
+        variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable = true
     }
 }
 
