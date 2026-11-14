@@ -1,8 +1,8 @@
 ---
 phase: 02-resilient-dashboard-refresh
-verified: 2026-11-14T12:00:00Z
-status: human_needed
-score: 2/3 must-haves verified
+verified: 2026-11-14T13:00:00Z
+status: passed
+score: 3/3 must-haves verified
 covered_files:
   - ".planning/phases/02-resilient-dashboard-refresh/02-01-PLAN.md"
   - ".planning/phases/02-resilient-dashboard-refresh/02-01-SUMMARY.md"
@@ -10,6 +10,8 @@ covered_files:
   - ".planning/phases/02-resilient-dashboard-refresh/02-02-SUMMARY.md"
   - ".planning/phases/02-resilient-dashboard-refresh/02-03-PLAN.md"
   - ".planning/phases/02-resilient-dashboard-refresh/02-03-SUMMARY.md"
+  - ".planning/phases/02-resilient-dashboard-refresh/02-04-PLAN.md"
+  - ".planning/phases/02-resilient-dashboard-refresh/02-04-SUMMARY.md"
   - "app/src/main/java/dashboard/account/FinesScreen.kt"
   - "app/src/main/java/dashboard/history/BorrowingHistoryScreen.kt"
   - "app/src/main/java/dashboard/notifications/NotificationsScreen.kt"
@@ -21,24 +23,25 @@ covered_files:
   - "app/src/test/java/com/example/stismartlib/RefreshStudentDataTest.kt"
   - "app/src/test/java/com/example/stismartlib/SessionEndMappingTest.kt"
   - "app/src/test/java/com/example/stismartlib/support/TestDoubles.kt"
-covered_digest: "v4:sha256:2b78476d47c20bad6ab899fe93ee68c3ffeb612b7e68b9960aa6c1a2c74b0a43"
+covered_digest: "v4:sha256:aae92908bb87920892b8d6c35673ee5c786d55b0f37bb6d6370520a0e86dd7f0"
 behavior_unverified: 0
 overrides_applied: 0
-human_verification:
-  - test: "Accept or reject the REL-02 'faster' reading and the emulator timing"
-    expected: "Phase median startup span (707 ms) below the cbd643a baseline median (2505 ms), same sitting, no 429 replies. REQUIREMENTS.md has no numeric threshold, so a human must confirm that 'phase median < baseline median' (here about 3.5x faster) satisfies REL-02"
-    why_human: "The timing numbers exist only in 02-03-SUMMARY.md. The raw logs were deleted and the emulator run needs a signed-in real account, so the verifier cannot reproduce them. The threshold is also a judgement call"
-  - test: "Review build/uishots/drill-*.png (plan 02-03 end-of-phase human-check)"
-    expected: "With the reservations route failing: Overview, Fines, History and Notifications show data and no banner; Reservations shows one banner in light, dark and 1.3x font. Record pass or fail only"
-    why_human: "Visual on-device check that the plan deferred to the end-of-phase checkpoint. The verifier viewed drill-reserve.png (one banner, 'This feature is not available right now.') and drill-fines.png (data, no banner) and they match. The other screens and the dark and large-font variants were not re-viewed"
+re_verification:
+  previous_status: human_needed
+  previous_score: 2/3
+  gaps_closed:
+    - "G-02-2: a failed list load no longer shows the empty-state copy under its error banner (plan 02-04)"
+    - "REL-02 timing bar accepted by Ethan in 02-UAT.md test 1 (phase median 707 ms vs baseline median 2505 ms)"
+  gaps_remaining: []
+  regressions: []
 ---
 
 # Phase 2: Resilient Dashboard Refresh Verification Report
 
 **Phase Goal:** After sign-in, every list that can load does load, and quickly, even when one endpoint fails
 **Verified:** 2026-11-14
-**Status:** human_needed
-**Re-verification:** No, initial verification
+**Status:** passed
+**Re-verification:** Yes, after gap-closure plan 02-04 (five screens changed since the previous report)
 
 ## Goal Achievement
 
@@ -46,73 +49,78 @@ human_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | When one startup endpoint fails, the student still sees books, history, reservations, fines, notifications, print history and the pass; only the failed list shows its own error | VERIFIED | `refreshStudentData` (LibraryRepository.kt:529-551) fans out 11 loads with `async { failureOf(load) }`. `failureOf` catches every non-cancellation Exception, so a failure never cancels siblings. Each failing list writes its own field through `tracked(setError = ...)`: `reservationsError`, `finesError`, `historyError`, `notificationsError`, `printHistoryError`. The five screens each read exactly their own field (`ReserveBookScreen.kt:62`, `FinesScreen.kt:53`, `BorrowingHistoryScreen.kt:67`, `NotificationsScreen.kt:63`, `PrintingHistoryScreen.kt:55`), shown only when the list is empty and no pull banner shows. `eachFailingListShowsOnlyItsOwnError` loops all five and asserts the owner is the only non-null error and all others load. Screenshots agree (reserve banner present, fines clean) |
-| 2 | Independent startup loads run in parallel and the dashboard fills faster on the emulator than with the sequential refresh (timed before and after) | PARTIAL (parallel: VERIFIED; emulator timing: UNCERTAIN, routed to human) | Parallelism is proven: the pre-phase code at cbd643a called the loads one after another; HEAD uses `coroutineScope { loads.map { async } }` and `startupLoadsRunInParallel` asserts at least 3 requests in flight. The timing (baseline median 2505 ms vs phase 707 ms, 0 replies of 429) is only in 02-03-SUMMARY.md. I could not reproduce it. `ApiClient.kt` and `LibraryApi.kt` match HEAD, so the drill edit did not leak into the committed code |
-| 3 | Unit tests with a fake API prove a partial failure keeps every other list loaded, and a clean refresh loads every list | VERIFIED | `oneFailingEndpointLeavesEveryOtherListLoaded`, `eachFailingListShowsOnlyItsOwnError`, `twoFailuresEachKeepTheirOwnError` and `cleanRefreshLoadsEveryList` (all 7 lists, the pass, no errors, all 13 paths requested once). Fake API is `routedLibraryApi` through `ApiClient.apiOverride`. I reran `./gradlew :app:testDebugUnitTest --rerun`: 146 tests, 0 failures, 0 errors, 0 skipped |
+| 1 | When one startup endpoint fails, the student still sees books, history, reservations, fines, notifications, print history and the pass; only the failed list shows its own error | VERIFIED | Repository side unchanged and re-checked: `refreshStudentData` fans out the loads with `async { failureOf(load) }`, each failing list writes only its own error field (`reservationsError`, `finesError`, `historyError`, `notificationsError`, `printHistoryError`), and `eachFailingListShowsOnlyItsOwnError` passes. UI side now also closed by 02-04: each of the five screens has `loadFailed = <list>.isEmpty() && (loadError != null \|\| refreshError != null)` and a no-op `loadFailed -> Unit` branch placed after `loading ->` and before the empty-state branch (Reserve L64/L125, Fines L55/L101, Borrowing history L70/L277, Notifications L65/L217, Print history L58/L153 plus receipts L227). The failed list therefore shows its banner and not "No reservations / No fines / No history yet / You're all caught up / No print requests / No receipts yet" |
+| 2 | Independent startup loads run in parallel and the dashboard fills faster on the emulator than with the sequential refresh (timed before and after) | VERIFIED | Parallelism: `coroutineScope { loads.map { async } }` plus `startupLoadsRunInParallel` (at least 3 requests in flight), passing. Timing: baseline median 2505 ms vs phase median 707 ms (02-03-SUMMARY.md); Ethan accepted this as meeting REL-02 in 02-UAT.md test 1 (result: pass). Nothing in the code contradicts it (ApiClient.kt and LibraryApi.kt carry no drill edits; `git status` shows no uncommitted change under `app/`) |
+| 3 | Unit tests with a fake API prove a partial failure keeps every other list loaded, and a clean refresh loads every list | VERIFIED | `oneFailingEndpointLeavesEveryOtherListLoaded`, `eachFailingListShowsOnlyItsOwnError`, `twoFailuresEachKeepTheirOwnError`, `cleanRefreshLoadsEveryList` in `RefreshStudentDataTest.kt`. Rerun by the verifier: `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --rerun` exit 0, BUILD SUCCESSFUL, `testDebugUnitTest` executed, result XML totals 146 tests, 0 skipped, 0 failures, 0 errors |
 
-**Score:** 2/3 truths verified (truth 2 is half verified, half routed to human)
+**Score:** 3/3 truths verified, 0 present-but-behavior-unverified
 
-### Plan must-have spot checks
+### Gap-closure check: G-02-2 (02-04)
+
+State walk-through of each screen's content `when` (traced from the code, not the SUMMARY):
+
+| State | Result |
+|-------|--------|
+| First load in flight, list empty | `loading` first branch: spinner (unchanged, WR-03 not widened) |
+| Load failed, list empty (`loadError` set) | `loadFailed` true: banner above, no empty-state copy |
+| Pull failed on empty list (`refreshError` set, `loadError` hidden by 02-02) | `loadFailed` true via `refreshError`: pull banner only, no empty-state copy |
+| Load succeeded, list truly empty, no error | `loadFailed` false: empty-state copy, no banner (empty is not an error) |
+| List has rows, pull failed | `loadFailed` false (needs empty list): rows plus pull banner |
+| Borrowing history with records, filter matches none | `loadFailed` declared from `records`, not `visible`: false, so "No matching loans" with "Show all" is reached as before (L278-290) |
+| Print history, requests load failed, receipts loaded | requests `loadFailed -> Unit` (no "No print requests"), one banner, receipts `loadFailed && receipts.isEmpty()` is false so receipt rows render |
+
+`git diff 355331f HEAD -- app` touches exactly the five screen files (19 insertions, 1 deletion), no repository, test or `!!` change. `printHistoryError` is written only by `loadPrintHistory` (LibraryRepository.kt:1010), which justifies dropping the `receipts.isEmpty()` condition from the Print history `loadError`.
+
+**On-device re-check of 02-04: judged not required.** The change is a no-op `when` branch driven by two nullable strings and a list-empty check that the screens already compute. The compile gate proves the branch is legal, the state table above is exhaustive for the inputs, and the five screens use one identical pattern. The original defect was seen on the Reserve screen only because it was the drill's failing route; the other four share the code shape. There is no Compose test harness in the project by decision (Robolectric absent); instrumented tests arrive in Phase 5 (TEST-05) and should pin this behaviour there. Residual risk: low and cosmetic (a mis-rendered empty banner state), noted as advisory below.
+
+### Plan must-have spot checks (carried over, regression-checked)
 
 | Must-have | Status | Evidence |
 |-----------|--------|----------|
-| Late reply after logout writes nothing (privacy) | VERIFIED | `tracked()` checks `session.isStillSignedInAs(accountId)` under `sessionWriteLock` before apply and before the error write. `endLocalSession`, `logout` and `onServerSessionEnded` take the same lock. Pinned by `lateRepliesAfterLogoutWriteNothing` and `assertNothingLeftBehind` (passing) |
-| Token-less reply never ends a session | VERIFIED | `requestCarriesCurrentToken` returns `sent != null && sent == current` (ApiClient.kt:123-127). `SessionEndMappingTest` covers both cases. `logoutMidRefreshIsNeverReportedAsASessionEnd` passes |
-| `apiOverride` is never set in `app/src/main` | VERIFIED | Grep shows the only main-source mention is the declaration and getter in ApiClient.kt. Every assignment is in tests, reset in `@After` |
-| All-failed throws after all loads finish; cancel writes no error | VERIFIED | `if (failures.size == loads.size) throw failures.first()` after `awaitAll`. `everyLoadFailingThrowsAfterAllFinish` and `cancellingTheRefreshWritesNoError` pass. `DashboardOverviewScreen.kt:107` calls `refreshStudentData()` |
-| New error fields cleared on sign-out | VERIFIED | Lines 1344-1366 reset all five; `LogoutClearsStateTest` passes |
-| No automatic retry, no endpoint requested twice | VERIFIED | `cleanRefreshLoadsEveryList` asserts each of 13 paths exactly once |
-| No student data in fixtures or this report | VERIFIED | Fixtures use synthetic values. This report holds no names, IDs or tokens |
+| Late reply after logout writes nothing (privacy) | VERIFIED | `lateRepliesAfterLogoutWriteNothing` and `assertNothingLeftBehind` in the 146-test pass |
+| Token-less reply never ends a session | VERIFIED | `SessionEndMappingTest`, `logoutMidRefreshIsNeverReportedAsASessionEnd` pass |
+| `apiOverride` never set in `app/src/main` | VERIFIED | Unchanged since previous report; no repository or ApiClient change in 02-04 |
+| All-failed throws after all loads finish; cancel writes no error | VERIFIED | `everyLoadFailingThrowsAfterAllFinish`, `cancellingTheRefreshWritesNoError` pass |
+| New error fields cleared on sign-out | VERIFIED | `LogoutClearsStateTest` passes (fields reset at LibraryRepository.kt:1363-1366) |
+| 02-04: no new composable, helper, string, dependency, test file or `!!` | VERIFIED | Diff limited to five screen files, 19 added lines |
+| No student data in fixtures or this report | VERIFIED | Synthetic fixtures; this report holds no names, IDs or tokens |
 
 ### Requirements Coverage
 
 | Requirement | Source Plans | Description | Status | Evidence |
 |-------------|--------------|-------------|--------|----------|
-| REL-01 | 02-01, 02-02, 02-03 | Other lists still load and the failed list shows its own error | SATISFIED | Truth 1 above |
-| REL-02 | 02-01, 02-02, 02-03 | Independent loads run in parallel, so the dashboard fills faster | NEEDS HUMAN | Parallel structure and test verified. "Faster" rests on SUMMARY-only emulator timing, and no numeric threshold exists in REQUIREMENTS.md |
-| TEST-02 | 02-01, 02-02 | Unit tests cover refresh behaviour (partial failure, all lists loaded) with a fake API | SATISFIED | Truth 3 above. 12 refresh tests plus the SessionEndMappingTest changes |
+| REL-01 | 02-01, 02-02, 02-03, 02-04 | Other lists still load and the failed list shows its own error | SATISFIED | Truth 1; G-02-2 closed |
+| REL-02 | 02-01, 02-02, 02-03 | Independent loads run in parallel, so the dashboard fills faster | SATISFIED | Truth 2; timing bar accepted by Ethan (UAT test 1) |
+| TEST-02 | 02-01, 02-02 | Unit tests cover refresh behaviour (partial failure, all lists loaded) with a fake API | SATISFIED | Truth 3 |
 
-All three IDs appear in the PLAN frontmatter and in REQUIREMENTS.md (marked Complete, traceability rows for Phase 2). No orphaned requirement IDs mapped to Phase 2.
-
-### Anti-Patterns Found
-
-| File | Pattern | Severity | Impact |
-|------|---------|----------|--------|
-| app/src/main/java and app/src/test | TBD, FIXME, XXX markers in files changed by the phase | None found | Debt-marker gate clear |
-
-Code review (02-REVIEW.md, 0 critical, 4 warnings, all `open` in the disposition ledger) was weighed against the must-haves. None undermines a ROADMAP criterion, but they are real follow-ups:
-
-- **WR-01** (Overview pull hides partial failure; books, research, schedule, summary, receipts and pass have no error field): consistent with SC1's "only the failed list shows its own error" and with the plan's decision. It is a UX trade-off, not a gap.
-- **WR-02** (`isLoading` shared flag, overlapping refreshes can clear it early): pre-existing race made more likely. Cosmetic loading-state flicker, no data leak.
-- **WR-03** (a list's old error stays visible while a retry runs): the banner clears when the retry succeeds. Does not break SC1.
-- **WR-04** (no test for "different account signed in" branch of the guard): the logout half of the guard is tested; the account-id comparison is not pinned by a test. A coverage gap on a privacy guard worth closing, but the code is correct on reading (`isStillSignedInAs(accountId)`).
+All three IDs appear in PLAN frontmatter (02-01/02-02: REL-01, REL-02, TEST-02; 02-03: REL-02, REL-01; 02-04: REL-01) and in REQUIREMENTS.md (marked complete, traceability rows for Phase 2). No orphaned requirement IDs.
 
 ### Behavioral Spot-Checks
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| Full unit suite | `./gradlew :app:testDebugUnitTest --rerun` | 146 tests, 0 failures, 0 errors, 0 skipped | PASS |
-| Drill edit reverted | `git diff --exit-code app/src/main/java/network/LibraryApi.kt` | exit 0 | PASS |
+| Compile and full unit suite | `./gradlew :app:compileDebugKotlin :app:testDebugUnitTest --rerun` | exit 0; 146 tests, 0 failures, 0 errors, 0 skipped | PASS |
+| Branch order on five screens | grep `loadFailed` with context | `loadFailed -> Unit` sits directly after `loading ->` and before the empty-state branch on all five (plus print receipts) | PASS |
 
 Probe execution: none declared by the phase.
 
+### Anti-Patterns Found
+
+| File | Pattern | Severity | Impact |
+|------|---------|----------|--------|
+| the five 02-04 screens | TBD / FIXME / XXX markers | None found | Debt-marker gate clear |
+
+### Advisory (not blocking)
+
+Open code-review warnings from 02-REVIEW.md remain `open` in 02-REVIEW-DISPOSITION.md and are follow-ups, not gaps against the three ROADMAP criteria: WR-01 (Overview pull hides partial failure), WR-02 (shared `isLoading` flag under overlapping refreshes), WR-03 (old error visible while a retry runs; 02-04 deliberately did not widen it), WR-04 (no test for the "different account signed in" branch of the stale-write guard). WR-04 is worth a test before a later phase relies on the guard. The 02-04 rendering change has no automated test; pin it in Phase 5 Compose tests (TEST-05).
+
 ### Human Verification Required
 
-#### 1. REL-02 "faster" and the emulator timing
-
-**Test:** Confirm that a phase median span of 707 ms against a cbd643a baseline median of 2505 ms (6 measured runs, same sitting, 0 replies of 429) satisfies REL-02, which has no numeric threshold. Optionally re-run the timing on the emulator.
-**Expected:** Phase median below baseline median.
-**Why human:** Numbers are SUMMARY-only (raw logs deleted, real account needed), and the threshold is a judgement.
-
-#### 2. On-device failure drill screenshots
-
-**Test:** Review `build/uishots/drill-*.png` (git-ignored; they contain a real student's first name, so do not copy them anywhere).
-**Expected:** Reservations shows one banner (light, dark, 1.3x font); Overview, Fines, History and Notifications show data and no banner.
-**Why human:** Visual check deferred by the plan to end-of-phase. Two screenshots were viewed by the verifier and match.
+None. Both earlier human items are resolved by the UAT record: test 1 (REL-02 timing bar) passed; test 2 raised G-02-2, which 02-04 closed in code and which this report re-checked against the source.
 
 ### Gaps Summary
 
-No gaps. Every must-have that can be checked in code and tests is verified, and the suite passes on a forced rerun. The status is `human_needed` only because the REL-02 timing evidence is not reproducible by the verifier and the drill's visual check is the plan's own end-of-phase human item. The four open review warnings (WR-01 to WR-04) are recorded as follow-ups, not blockers; WR-04 is worth a test before Phase 3 relies on the guard.
+No gaps. All three roadmap criteria hold in the code, the forced rerun is green (146/146), and every requirement ID is accounted for.
 
 ---
 
