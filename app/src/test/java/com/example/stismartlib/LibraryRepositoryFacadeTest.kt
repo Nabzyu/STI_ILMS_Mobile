@@ -1,0 +1,104 @@
+package com.example.stismartlib
+
+import androidx.compose.runtime.snapshots.Snapshot
+import com.example.stismartlib.data.DashboardSummary
+import com.example.stismartlib.data.DayHours
+import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.LibrarySchedule
+import com.example.stismartlib.data.PageCursor
+import com.example.stismartlib.data.models.ClearanceStanding
+import com.example.stismartlib.data.models.LibrarySession
+import com.example.stismartlib.support.FakeSessionStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.time.DayOfWeek
+import java.util.Collections
+import java.util.IdentityHashMap
+
+/** CLN-01 safety net: facade properties are read live from the repository and are observable by Compose. */
+class LibraryRepositoryFacadeTest {
+    private lateinit var repository: LibraryRepository
+
+    @Before
+    fun setUp() {
+        repository = LibraryRepository(FakeSessionStore(), clock = { 0L })
+    }
+
+    @Test
+    fun sessionRoundTripsThroughItsSetter() {
+        repository.session = LibrarySession(isAuthenticated = true, accountId = 5, schoolId = "TEST0005")
+
+        assertEquals(5, repository.session.accountId)
+        assertEquals("TEST0005", repository.session.schoolId)
+    }
+
+    @Test
+    fun listPropertiesKeepOneIdentity() {
+        assertSame(repository.books, repository.books)
+        assertSame(repository.research, repository.research)
+        assertSame(repository.cart, repository.cart)
+        assertSame(repository.borrowingHistory, repository.borrowingHistory)
+        assertSame(repository.reservations, repository.reservations)
+        assertSame(repository.fines, repository.fines)
+        assertSame(repository.notifications, repository.notifications)
+        assertSame(repository.printHistory, repository.printHistory)
+    }
+
+    @Test
+    fun seededStateIsReadLiveThroughTheFacade() {
+        val schedule = LibrarySchedule(
+            weekly = listOf(DayHours(DayOfWeek.MONDAY, isOpen = true, opensAt = "08:00", closesAt = "17:00")),
+            closures = emptyList(),
+        )
+        val standing = ClearanceStanding(
+            isCleared = true,
+            statusLabel = "Cleared",
+            reason = "",
+            checkedAt = null,
+            activeLoans = 0,
+            unpaidOverdueFines = 0,
+            unpaidReplacementCharges = 0.0,
+            totalOutstanding = 0.0,
+        )
+        val summary = DashboardSummary(occupancyCurrent = 3, occupancyCapacity = 10, announcement = null)
+
+        repository.applyPreviewPaging()
+        repository.applyPreviewSchedule(schedule)
+        repository.applyPreviewClearance(standing)
+        repository.applyPreviewDashboardSummary(summary)
+
+        assertEquals(PageCursor(1, 2), repository.booksCursor)
+        assertEquals(PageCursor(1, 2), repository.researchCursor)
+        assertEquals(PageCursor(1, 2), repository.historyCursor)
+        assertSame(schedule, repository.librarySchedule)
+        assertSame(standing, repository.clearance)
+        assertSame(summary, repository.dashboardSummary)
+    }
+
+    @Test
+    fun everyForwardedReadIsSeenByASnapshotReadObserver() {
+        val seen: MutableSet<Any> = Collections.newSetFromMap(IdentityHashMap())
+        val snapshot = Snapshot.takeSnapshot(readObserver = { seen.add(it) })
+        try {
+            snapshot.enter {
+                repository.session
+                repository.isLoading
+                repository.lastError
+                repository.books.size
+                repository.cart.size
+                repository.profile
+                repository.printServiceAccepting
+                repository.dashboardSummary
+                repository.clearance
+                repository.booksCursor
+            }
+        } finally {
+            snapshot.dispose()
+        }
+
+        assertTrue("saw ${seen.size} state objects", seen.size >= 10)
+    }
+}
