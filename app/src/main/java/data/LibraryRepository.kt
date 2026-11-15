@@ -76,6 +76,7 @@ class LibraryRepository(
 ) {
     internal val auth = AuthSessionRepository(sessionStore, clock) { clearFeatureData() }
     internal val profileRepository = ProfileRepository(auth, sessionStore)
+    internal val printing = PrintingRepository(auth)
 
     var session: LibrarySession
         get() = auth.session
@@ -162,6 +163,47 @@ class LibraryRepository(
     suspend fun uploadProfileAvatar(imageBytes: ByteArray, mimeType: String, fileName: String) =
         profileRepository.uploadProfileAvatar(imageBytes, mimeType, fileName)
 
+    val printHistory get() = printing.printHistory
+    val printHistoryError: String? get() = printing.printHistoryError
+    val printReceipts get() = printing.printReceipts
+    val printServiceAccepting: Boolean get() = printing.printServiceAccepting
+    val printUnavailableReason: String? get() = printing.printUnavailableReason
+    val printDocxAutoCountAvailable: Boolean get() = printing.printDocxAutoCountAvailable
+    val isPrintSubmitting: Boolean get() = printing.isPrintSubmitting
+    val printActionError: String? get() = printing.printActionError
+
+    suspend fun loadPrintServiceStatus() = printing.loadPrintServiceStatus()
+
+    suspend fun loadPrintHistory() = printing.loadPrintHistory()
+
+    suspend fun loadPrintReceipts() = printing.loadPrintReceipts()
+
+    suspend fun loadPrintReceiptPdf(receiptId: String): ByteArray = printing.loadPrintReceiptPdf(receiptId)
+
+    suspend fun loadPrintInvoicePdf(requestId: String): ByteArray = printing.loadPrintInvoicePdf(requestId)
+
+    suspend fun quotePrint(
+        fileBytes: ByteArray,
+        fileName: String,
+        mimeType: String,
+        copies: Int,
+        printType: String,
+        paperSize: String,
+    ): PrintQuote = printing.quotePrint(fileBytes, fileName, mimeType, copies, printType, paperSize)
+
+    suspend fun submitPrint(
+        fileBytes: ByteArray,
+        fileName: String,
+        mimeType: String,
+        copies: Int,
+        printType: String,
+        paperSize: String,
+        quote: PrintQuote,
+        notes: String,
+    ) = printing.submitPrint(fileBytes, fileName, mimeType, copies, printType, paperSize, quote, notes)
+
+    suspend fun cancelPrint(requestId: String) = printing.cancelPrint(requestId)
+
     val cart = mutableStateListOf<CartItem>()
     val books = mutableStateListOf<Book>()
     val research = mutableStateListOf<Research>()
@@ -197,26 +239,11 @@ class LibraryRepository(
     val notifications = mutableStateListOf<NotificationItem>()
     var notificationsError by mutableStateOf<String?>(null)
         private set
-    val printHistory = mutableStateListOf<PrintRequest>()
-    var printHistoryError by mutableStateOf<String?>(null)
-        private set
-    val printReceipts = mutableStateListOf<PrintReceipt>()
     val reservations = mutableStateListOf<Reservation>()
     var reservationsError by mutableStateOf<String?>(null)
         private set
 
     var attendancePass by mutableStateOf<AttendancePass?>(null)
-        private set
-
-    var printServiceAccepting by mutableStateOf(true)
-        private set
-    var printUnavailableReason by mutableStateOf<String?>(null)
-        private set
-    var printDocxAutoCountAvailable by mutableStateOf(true)
-        private set
-    var isPrintSubmitting by mutableStateOf(false)
-        private set
-    var printActionError by mutableStateOf<String?>(null)
         private set
 
     var clearance by mutableStateOf<ClearanceStanding?>(null)
@@ -275,10 +302,6 @@ class LibraryRepository(
     fun allCartItemsAvailable(): Boolean =
         cart.isNotEmpty() && cart.all { it.isAvailable }
 
-    private companion object {
-        const val MAX_PRINT_DOCUMENT_BYTES = 4 * 1024 * 1024
-    }
-
     /**
      * Loads every startup list in parallel; a failing list records its own error and never stops the others.
      * Throws the first failure only when every load failed (for example offline), so a pull-to-refresh can still say so.
@@ -295,8 +318,8 @@ class LibraryRepository(
                 { loadReservations() },
                 { loadFines() },
                 { loadNotifications() },
-                { loadPrintHistory() },
-                { loadPrintReceipts() },
+                { printing.loadPrintHistory() },
+                { printing.loadPrintReceipts() },
                 { loadLibrarySchedule() },
                 { loadDashboardSummary() },
                 { loadAttendancePass() },
@@ -720,144 +743,6 @@ class LibraryRepository(
         }
     }
 
-    suspend fun loadPrintServiceStatus() = withContext(Dispatchers.IO) {
-        val status = ApiClient.unwrap(ApiClient.api.printServiceStatus())
-        printServiceAccepting = status.isAccepting()
-        printUnavailableReason = status.unavailableReason
-        printDocxAutoCountAvailable = status.docxAutoCountAvailable != false
-    }
-
-    suspend fun loadPrintHistory() = withContext(Dispatchers.IO) {
-        auth.tracked(
-            fetch = { ApiClient.unwrap(ApiClient.api.printRequests()).map { it.toPrintRequest() } },
-            setError = { printHistoryError = it },
-            fallback = "Your print requests could not be loaded.",
-        ) { rows ->
-            printHistory.clear()
-            printHistory.addAll(rows)
-        }
-    }
-
-    suspend fun loadPrintReceipts() = withContext(Dispatchers.IO) {
-        auth.tracked(fetch = { ApiClient.unwrap(ApiClient.api.printReceipts()).map { it.toPrintReceipt() } }) { rows ->
-            printReceipts.clear()
-            printReceipts.addAll(rows)
-        }
-    }
-
-    suspend fun loadPrintReceiptPdf(receiptId: String): ByteArray = withContext(Dispatchers.IO) {
-        val id = receiptId.toIntOrNull()
-            ?: throw ApiException("This receipt could not be downloaded.")
-        try {
-            downloadPdf { ApiClient.api.printReceiptPdf(id) }
-        } catch (error: ApiException) {
-            printActionError = userFacingMessage(error, "Unable to download the receipt.")
-            throw error
-        }
-    }
-
-    suspend fun loadPrintInvoicePdf(requestId: String): ByteArray = withContext(Dispatchers.IO) {
-        val id = requestId.toIntOrNull()
-            ?: throw ApiException("This invoice could not be downloaded.")
-        downloadPdf { ApiClient.api.printInvoicePdf(id) }
-    }
-
-    suspend fun quotePrint(
-        fileBytes: ByteArray,
-        fileName: String,
-        mimeType: String,
-        copies: Int,
-        printType: String,
-        paperSize: String,
-    ): PrintQuote = withContext(Dispatchers.IO) {
-        if (fileBytes.size > MAX_PRINT_DOCUMENT_BYTES) {
-            throw ApiException("The document must not exceed 4 MB.")
-        }
-        if (copies !in 1..50) {
-            throw ApiException("Enter 1–50 copies.")
-        }
-        val document = fileBytes.toDocumentPart(fileName, mimeType)
-        val quote = ApiClient.unwrap(
-            ApiClient.api.quotePrint(
-                document = document,
-                numberOfCopies = copies.toFormBody(),
-                printType = printType.toFormBody(),
-                paperSize = paperSize.toFormBody(),
-            ),
-        )
-        val pageCount = quote.pageCount ?: throw ApiException("Unable to read the document page count.")
-        val sha = quote.documentSha256?.takeIf { it.isNotBlank() }
-            ?: throw ApiException("Unable to verify the document for quoting.")
-        PrintQuote(
-            pageCount = pageCount,
-            totalSheets = quote.totalSheets ?: (pageCount * copies),
-            calculatedCost = quote.calculatedCost ?: 0.0,
-            documentSha256 = sha,
-            printableFileName = quote.printableFileName,
-        )
-    }
-
-    suspend fun submitPrint(
-        fileBytes: ByteArray,
-        fileName: String,
-        mimeType: String,
-        copies: Int,
-        printType: String,
-        paperSize: String,
-        quote: PrintQuote,
-        notes: String,
-    ) = withContext(Dispatchers.IO) {
-        isPrintSubmitting = true
-        printActionError = null
-        try {
-            if (!printServiceAccepting) {
-                throw ApiException(
-                    printUnavailableReason?.takeIf { it.isNotBlank() }
-                        ?: "The printing service is not accepting requests right now.",
-                )
-            }
-            if (fileBytes.size > MAX_PRINT_DOCUMENT_BYTES) {
-                throw ApiException("The document must not exceed 4 MB.")
-            }
-            val document = fileBytes.toDocumentPart(fileName, mimeType)
-            val notesBody = notes.trim().takeIf { it.isNotEmpty() }?.toFormBody()
-            ApiClient.unwrap(
-                ApiClient.api.submitPrintRequest(
-                    document = document,
-                    numberOfCopies = copies.toFormBody(),
-                    pageCount = quote.pageCount.toFormBody(),
-                    documentSha256 = quote.documentSha256.toFormBody(),
-                    quotedCost = quote.calculatedCost.toString().toFormBody(),
-                    printType = printType.toFormBody(),
-                    paperSize = paperSize.toFormBody(),
-                    optionalNotes = notesBody,
-                ),
-            )
-            loadPrintHistory()
-        } catch (error: ApiException) {
-            printActionError = userFacingMessage(error, "Unable to submit the print request.")
-            throw error
-        } catch (error: Exception) {
-            printActionError = userFacingMessage(error, "Unable to submit the print request.")
-            throw error
-        } finally {
-            isPrintSubmitting = false
-        }
-    }
-
-    suspend fun cancelPrint(requestId: String) = withContext(Dispatchers.IO) {
-        printActionError = null
-        val id = requestId.toIntOrNull()
-            ?: throw ApiException("This print request could not be cancelled.")
-        try {
-            ApiClient.unwrap(ApiClient.api.cancelPrintRequest(id))
-            loadPrintHistory()
-        } catch (error: ApiException) {
-            printActionError = userFacingMessage(error, "Unable to cancel the print request.")
-            throw error
-        }
-    }
-
     suspend fun loadClearance() = withContext(Dispatchers.IO) {
         isClearanceLoading = true
         clearanceError = null
@@ -954,63 +839,14 @@ class LibraryRepository(
         historyCursor = PageCursor()
         notifications.clear()
         notificationsError = null
-        printHistory.clear()
-        printHistoryError = null
-        printReceipts.clear()
+        printing.clear()
         reservations.clear()
         reservationsError = null
         attendancePass = null
         profileRepository.clear()
-        printActionError = null
-        printServiceAccepting = true
-        printUnavailableReason = null
         clearance = null
         clearanceError = null
-        printDocxAutoCountAvailable = true
-        isPrintSubmitting = false
         isClearanceLoading = false
-    }
-
-    private fun PrintReceiptDto.toPrintReceipt(): PrintReceipt {
-        return PrintReceipt(
-            id = (printReceiptId ?: 0).toString(),
-            receiptNumber = receiptNumber.orEmpty(),
-            verificationCode = verificationCode.orEmpty(),
-            fileName = fileName.orEmpty().ifBlank { "Print receipt" },
-            amountReceived = amountReceived ?: 0.0,
-            printType = printType.orEmpty(),
-            paperSize = paperSize.orEmpty(),
-            copies = numberOfCopies ?: 1,
-            pageCount = pageCount ?: 0,
-            receivedAt = formatDate(receivedAt) ?: "—",
-            receivedBy = receivedBy.orEmpty(),
-            status = receiptStatus.orEmpty(),
-        )
-    }
-
-    private fun PrintRequestDto.toPrintRequest(): PrintRequest {
-        val status = when (jobStatus?.lowercase()) {
-            "printing" -> PrintStatus.PRINTING
-            "ready for pickup" -> PrintStatus.READY
-            "completed" -> PrintStatus.COMPLETED
-            "cancelled" -> PrintStatus.CANCELLED
-            else -> PrintStatus.PENDING
-        }
-        val cost = calculatedCost ?: 0.0
-        return PrintRequest(
-            id = (requestId ?: 0).toString(),
-            fileName = fileName.orEmpty(),
-            copies = numberOfCopies ?: 1,
-            printType = printType.orEmpty(),
-            isColored = printType?.contains("color", ignoreCase = true) == true,
-            note = paperSize.orEmpty(),
-            totalCost = cost,
-            amountPaid = if (paymentStatus.equals("Paid", ignoreCase = true)) cost else 0.0,
-            status = status,
-            dateSubmitted = formatDate(createdAt) ?: "—",
-            paymentStatus = paymentStatus.orEmpty(),
-            pageCount = pageCount ?: 0,
-        )
     }
 
     private fun ClearanceRecordDto.toClearanceStanding(): ClearanceStanding {
@@ -1055,42 +891,6 @@ class LibraryRepository(
             activeOverrideReason = activeOverride?.reason,
         )
     }
-
-    private fun ByteArray.toDocumentPart(fileName: String, mimeType: String): MultipartBody.Part {
-        val mediaType = mimeType.toMediaTypeOrNull() ?: "application/pdf".toMediaType()
-        val body = toRequestBody(mediaType)
-        return MultipartBody.Part.createFormData("document", fileName, body)
-    }
-
-    private fun String.toFormBody(): RequestBody =
-        toRequestBody("text/plain".toMediaType())
-
-    private fun Int.toFormBody(): RequestBody = toString().toFormBody()
-
-    private suspend fun downloadPdf(call: suspend () -> Response<ResponseBody>): ByteArray {
-        val response = call()
-        if (!response.isSuccessful) {
-            val code = ApiClient.endSessionIfNeeded(response)
-            throw ApiException(
-                message = when (response.code()) {
-                    404 -> "This feature is not available right now."
-                    401 -> "Sign-in is required."
-                    403 -> "You do not have access to this action."
-                    else -> "Unable to download the receipt."
-                },
-                code = code,
-                httpStatus = response.code(),
-            )
-        }
-        return response.body()?.bytes()
-            ?: throw ApiException("The receipt PDF was empty.")
-    }
-
-    private fun formatDate(value: String?): String? {
-        if (value.isNullOrBlank()) return null
-        return value.take(10)
-    }
-
 }
 
 /** Null for a row without an id; the PDF link needs one. */
