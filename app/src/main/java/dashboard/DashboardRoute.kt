@@ -15,7 +15,7 @@ sealed class DashboardRoute(val route: String) {
     object BorrowProcess : DashboardRoute("borrow_process")
     object ReserveBook : DashboardRoute("reserve_book")
     object Notifications : DashboardRoute("notifications")
-    object QrLogin : DashboardRoute("qr_login")
+    object Attendance : DashboardRoute("attendance")
     object PrintingService : DashboardRoute("printing_service")
     object PrintingHistory : DashboardRoute("printing_history")
     object Fines : DashboardRoute("fines")

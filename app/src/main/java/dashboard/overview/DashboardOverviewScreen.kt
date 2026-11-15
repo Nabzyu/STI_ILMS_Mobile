@@ -70,7 +70,7 @@ fun DashboardOverviewScreen(
     onNavigateToBorrowProcess: () -> Unit,
     onNavigateToReserveBook: () -> Unit,
     onNavigateToPrintingService: () -> Unit,
-    onNavigateToQrLogin: () -> Unit,
+    onNavigateToAttendance: () -> Unit,
     onNavigateToNotifications: () -> Unit,
     onLogout: () -> Unit,
     onNavigateToFloorPlan: () -> Unit = {},
@@ -390,7 +390,7 @@ fun DashboardOverviewScreen(
                 )
                 PortalButton(
                     text = "My QR",
-                    onClick = onNavigateToQrLogin,
+                    onClick = onNavigateToAttendance,
                     variant = PortalButtonVariant.Secondary,
                     leadingIcon = Lucide.QrCode,
                     modifier = Modifier.weight(1f)

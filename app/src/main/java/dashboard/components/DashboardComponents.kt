@@ -1,7 +1,6 @@
 package com.example.stismartlib.ui.dashboard.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,7 +38,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.stismartlib.ui.theme.AccentYellow
 
 data class QuickActionItem(
     val label: String,
@@ -402,39 +399,6 @@ fun ProcessStepCard(
             Text(title, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(modifier = Modifier.height(4.dp))
             Text(description, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-fun QrScannerPlaceholder(
-    modifier: Modifier = Modifier,
-    hint: String = "Align QR code within the frame"
-) {
-    val frameColor = MaterialTheme.colorScheme.background
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(RoundedCornerShape(20.dp))
-            .background(frameColor)
-            .border(2.dp, AccentYellow.copy(alpha = 0.6f), RoundedCornerShape(20.dp)),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                modifier = Modifier
-                    .size(200.dp)
-                    .border(3.dp, AccentYellow, RoundedCornerShape(12.dp))
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(
-                text = hint,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp)
-            )
         }
     }
 }

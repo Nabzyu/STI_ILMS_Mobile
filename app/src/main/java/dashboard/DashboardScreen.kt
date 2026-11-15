@@ -270,7 +270,7 @@ fun DashboardScreen(
                                             DashboardRoute.ReserveBook.route,
                                             DashboardRoute.BorrowProcess.route,
                                             DashboardRoute.PrintingService.route,
-                                            DashboardRoute.QrLogin.route,
+                                            DashboardRoute.Attendance.route,
                                             DashboardRoute.Search.route,
                                             DashboardRoute.MyBooks.route,
                                         )
@@ -305,7 +305,7 @@ fun DashboardScreen(
                                 .sizeIn(minHeight = 48.dp)
                                 .clip(ShapeXl)
                                 .clickable {
-                                    dashboardNavController.openStackedRoute(DashboardRoute.QrLogin.route)
+                                    dashboardNavController.openStackedRoute(DashboardRoute.Attendance.route)
                                     scope.launch { drawerState.close() }
                                 }
                                 .padding(horizontal = 16.dp, vertical = 14.dp),
@@ -594,8 +594,8 @@ fun DashboardScreen(
                             onNavigateToPrintingService = {
                                 dashboardNavController.navigate(DashboardRoute.PrintingService.route)
                             },
-                            onNavigateToQrLogin = {
-                                dashboardNavController.navigate(DashboardRoute.QrLogin.route)
+                            onNavigateToAttendance = {
+                                dashboardNavController.navigate(DashboardRoute.Attendance.route)
                             },
                             onNavigateToNotifications = {
                                 dashboardNavController.openStackedRoute(DashboardRoute.Notifications.route)
@@ -670,7 +670,7 @@ fun DashboardScreen(
                             },
                         )
                     }
-                    composable(DashboardRoute.QrLogin.route) {
+                    composable(DashboardRoute.Attendance.route) {
                         AttendanceScreen()
                     }
                     composable(DashboardRoute.ResearchCatalog.route) {

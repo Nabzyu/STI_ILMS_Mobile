@@ -34,7 +34,6 @@ import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingHistoryScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingServiceScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
-import com.example.stismartlib.ui.dashboard.qr.QrLoginScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchCatalogScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchDetailScreen
 import com.example.stismartlib.ui.dashboard.reserve.ReserveBookScreen
@@ -209,7 +208,7 @@ private fun DashboardOverviewStudentPreview() {
                 onNavigateToBorrowProcess = NoOp,
                 onNavigateToReserveBook = NoOp,
                 onNavigateToPrintingService = NoOp,
-                onNavigateToQrLogin = NoOp,
+                onNavigateToAttendance = NoOp,
                 onNavigateToNotifications = NoOp,
                 onLogout = NoOp,
             )
@@ -229,7 +228,7 @@ private fun DashboardOverviewStudentDarkPreview() {
                 onNavigateToBorrowProcess = NoOp,
                 onNavigateToReserveBook = NoOp,
                 onNavigateToPrintingService = NoOp,
-                onNavigateToQrLogin = NoOp,
+                onNavigateToAttendance = NoOp,
                 onNavigateToNotifications = NoOp,
                 onLogout = NoOp,
             )
@@ -249,7 +248,7 @@ private fun DashboardOverviewFacultyPreview() {
                 onNavigateToBorrowProcess = NoOp,
                 onNavigateToReserveBook = NoOp,
                 onNavigateToPrintingService = NoOp,
-                onNavigateToQrLogin = NoOp,
+                onNavigateToAttendance = NoOp,
                 onNavigateToNotifications = NoOp,
                 onLogout = NoOp,
             )
@@ -430,16 +429,6 @@ private fun GlobalSearchScreenPreview() {
                 onResearchClick = {},
                 onBrowseCatalog = NoOp,
             )
-        }
-    }
-}
-
-@Preview(name = "QR check-in", showBackground = true, showSystemUi = true)
-@Composable
-private fun QrLoginScreenPreview() {
-    PreviewApp(seedSampleData = false) {
-        NestedPreview {
-            QrLoginScreen(onBack = NoOp, isAuthFlow = false)
         }
     }
 }
