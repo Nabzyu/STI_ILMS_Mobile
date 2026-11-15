@@ -9,7 +9,7 @@ Back to [index](README.md). Related: [Networking and API](networking-and-api.md)
 
 ## Roles
 
-`auth/UserType.kt` maps the server's role string:
+`data/models/UserType.kt` maps the server's role string:
 
 | Server role | `UserType` | Label |
 |---|---|---|

@@ -48,10 +48,10 @@ Directories do **not** match package names — e.g. `app/src/main/java/auth/Logi
 | `com/example/stismartlib/` | `com.example.stismartlib` | `MainActivity`, `STIOrmocLibraryApp` |
 | `com/example/stismartlib/ui/theme/` | `…ui.theme` | colours, typography, theme, theme mode |
 | `navigation/` | `…navigation` | `Screen`, `AppNavGraph` |
-| `auth/` | `…ui.auth` | login, register, `UserType`, `ProgramOption` |
+| `auth/` | `…ui.auth` | login, register, `ProgramOption` |
 | `dashboard/` | `…ui.dashboard.*` | dashboard shell, inner routes, all feature screens |
 | `components/` | `…ui.components` | shared `Portal*` / `Elms*` components, `AppDialog` |
-| `data/`, `data/models/` | `…data`, `…data.models` | repository, provider, domain models |
+| `data/`, `data/models/` | `…data`, `…data.models` | repository, provider, domain models (including the sign-in types and `UserType`) |
 | `network/`, `network/dto/` | `…network`, `…network.dto` | Retrofit client, API, DTOs, `ApiException` |
 | `session/` | `…session` | `SessionStore` |
 | `ui/feedback`, `ui/format`, `ui/splash`, `ui/preview` | `…ui.*` | error copy, date formatting, preview splash, previews |
