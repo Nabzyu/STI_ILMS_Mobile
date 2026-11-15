@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import com.example.stismartlib.data.models.ActivationAvailability
 import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.AttendancePass
-import com.example.stismartlib.data.models.AvatarApprovalStatus
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.BorrowStatus
 import com.example.stismartlib.data.models.BorrowingRecord
@@ -52,9 +51,6 @@ import com.example.stismartlib.network.dto.FineReceiptDto
 import com.example.stismartlib.network.dto.InLibraryUseDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
 import com.example.stismartlib.network.dto.PrintRequestDto
-import com.example.stismartlib.network.dto.ProfileAvatarDto
-import com.example.stismartlib.network.dto.ProfileMeDto
-import com.example.stismartlib.network.dto.ProfileUpdateRequest
 import com.example.stismartlib.network.dto.ResearchCatalogItemDto
 import com.example.stismartlib.network.dto.ReserveRequestDto
 import com.example.stismartlib.session.SessionStorage
@@ -79,6 +75,7 @@ class LibraryRepository(
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
     internal val auth = AuthSessionRepository(sessionStore, clock) { clearFeatureData() }
+    internal val profileRepository = ProfileRepository(auth, sessionStore)
 
     var session: LibrarySession
         get() = auth.session
@@ -139,6 +136,32 @@ class LibraryRepository(
 
     fun logout(): Job? = auth.logout()
 
+    val profile: UserProfile? get() = profileRepository.profile
+    val profileAvatar: ProfileAvatar? get() = profileRepository.profileAvatar
+    val isProfileSaving: Boolean get() = profileRepository.isProfileSaving
+    val isAvatarUploading: Boolean get() = profileRepository.isAvatarUploading
+    val profileActionError: String? get() = profileRepository.profileActionError
+
+    /** Preview / demo seed; not used by production API flows. */
+    fun applyPreviewProfile(userProfile: UserProfile, avatar: ProfileAvatar? = null) =
+        profileRepository.applyPreviewProfile(userProfile, avatar)
+
+    suspend fun loadProfile() = profileRepository.loadProfile()
+
+    suspend fun loadProfileAvatar() = profileRepository.loadProfileAvatar()
+
+    suspend fun refreshProfileScreen() = profileRepository.refreshProfileScreen()
+
+    suspend fun saveProfile(
+        firstName: String,
+        lastName: String,
+        programStrand: String?,
+        yearGradeLevel: String?,
+    ) = profileRepository.saveProfile(firstName, lastName, programStrand, yearGradeLevel)
+
+    suspend fun uploadProfileAvatar(imageBytes: ByteArray, mimeType: String, fileName: String) =
+        profileRepository.uploadProfileAvatar(imageBytes, mimeType, fileName)
+
     val cart = mutableStateListOf<CartItem>()
     val books = mutableStateListOf<Book>()
     val research = mutableStateListOf<Research>()
@@ -185,17 +208,6 @@ class LibraryRepository(
     var attendancePass by mutableStateOf<AttendancePass?>(null)
         private set
 
-    var profile by mutableStateOf<UserProfile?>(null)
-        private set
-    var profileAvatar by mutableStateOf<ProfileAvatar?>(null)
-        private set
-    var isProfileSaving by mutableStateOf(false)
-        private set
-    var isAvatarUploading by mutableStateOf(false)
-        private set
-    var profileActionError by mutableStateOf<String?>(null)
-        private set
-
     var printServiceAccepting by mutableStateOf(true)
         private set
     var printUnavailableReason by mutableStateOf<String?>(null)
@@ -234,19 +246,6 @@ class LibraryRepository(
     /** Preview / demo seed; not used by production API flows. */
     fun applyPreviewSchedule(schedule: LibrarySchedule) {
         librarySchedule = schedule
-    }
-
-    /** Preview / demo seed; not used by production API flows. */
-    fun applyPreviewProfile(userProfile: UserProfile, avatar: ProfileAvatar? = null) {
-        profile = userProfile
-        profileAvatar = avatar
-        session = session.copy(
-            userName = userProfile.fullName.ifBlank { session.userName },
-            schoolId = userProfile.schoolId.ifBlank { session.schoolId },
-            userType = UserType.fromServerRole(userProfile.role).takeIf {
-                userProfile.role.isNotBlank()
-            } ?: session.userType,
-        )
     }
 
     fun cartLimit(): Int? = cartLimitFor(session.userType, catalogViewer)
@@ -932,134 +931,6 @@ class LibraryRepository(
         loadReservations()
     }
 
-    suspend fun loadProfile() = withContext(Dispatchers.IO) {
-        val dto = ApiClient.unwrap(ApiClient.api.profileMe())
-        profile = dto.toUserProfile()
-    }
-
-    suspend fun loadProfileAvatar() = withContext(Dispatchers.IO) {
-        val dto = ApiClient.unwrap(ApiClient.api.profileAvatarMe())
-        profileAvatar = dto.toProfileAvatar()
-    }
-
-    suspend fun refreshProfileScreen() = withContext(Dispatchers.IO) {
-        val epoch = auth.beginLoad()
-        auth.lastError = null
-        try {
-            loadProfile()
-            loadProfileAvatar()
-        } catch (error: ApiException) {
-            auth.lastError = userFacingMessage(error, "Unable to load your profile.")
-            throw error
-        } finally {
-            auth.endLoad(epoch)
-        }
-    }
-
-    suspend fun saveProfile(
-        firstName: String,
-        lastName: String,
-        programStrand: String?,
-        yearGradeLevel: String?,
-    ) = withContext(Dispatchers.IO) {
-        isProfileSaving = true
-        profileActionError = null
-        try {
-            ApiClient.unwrap(
-                ApiClient.api.updateProfileMe(
-                    ProfileUpdateRequest(
-                        firstName = firstName.trim(),
-                        lastName = lastName.trim(),
-                        programStrand = programStrand?.trim()?.takeIf { it.isNotEmpty() },
-                        yearGradeLevel = yearGradeLevel?.trim()?.takeIf { it.isNotEmpty() },
-                    ),
-                ),
-            )
-            // PATCH /profile/me returns { id, changed_fields }, not the full profile.
-            loadProfile()
-            val updated = profile ?: throw ApiException("Profile saved, but the updated details could not be loaded.")
-            val stored = sessionStore.getSession()
-            if (stored != null) {
-                val displayName = updated.fullName.ifBlank {
-                    listOf(updated.firstName, updated.lastName)
-                        .filter { it.isNotBlank() }
-                        .joinToString(" ")
-                }.ifBlank { stored.fullName }
-                sessionStore.save(
-                    token = stored.token,
-                    accountId = stored.accountId,
-                    schoolId = updated.schoolId.ifBlank { stored.schoolId },
-                    fullName = displayName,
-                    role = updated.role.ifBlank { stored.role },
-                )
-                session = session.copy(
-                    userName = displayName,
-                    schoolId = updated.schoolId.ifBlank { session.schoolId },
-                )
-            }
-        } catch (error: ApiException) {
-            profileActionError = userFacingMessage(error, "Unable to update your profile.")
-            throw error
-        } finally {
-            isProfileSaving = false
-        }
-    }
-
-    suspend fun uploadProfileAvatar(imageBytes: ByteArray, mimeType: String, fileName: String) =
-        withContext(Dispatchers.IO) {
-            isAvatarUploading = true
-            profileActionError = null
-            try {
-                val mediaType = mimeType.toMediaTypeOrNull() ?: "image/jpeg".toMediaType()
-                val body = imageBytes.toRequestBody(mediaType)
-                val part = MultipartBody.Part.createFormData("image", fileName, body)
-                ApiClient.unwrap(ApiClient.api.uploadProfileAvatarMe(part))
-                // Upload returns { status: "Pending" }; reload for signed URL / rejection state.
-                loadProfileAvatar()
-            } catch (error: ApiException) {
-                profileActionError = userFacingMessage(error, "Unable to upload your photo.")
-                throw error
-            } finally {
-                isAvatarUploading = false
-            }
-        }
-
-    private fun ProfileMeDto.toUserProfile(): UserProfile {
-        val composed = listOf(firstName, lastName).filter { !it.isNullOrBlank() }.joinToString(" ")
-        return UserProfile(
-            accountId = accountId ?: id ?: 0,
-            schoolId = schoolId.orEmpty(),
-            firstName = firstName.orEmpty(),
-            lastName = lastName.orEmpty(),
-            fullName = fullName?.takeIf { it.isNotBlank() } ?: composed,
-            email = email.orEmpty(),
-            role = role.orEmpty(),
-            programStrand = programStrand.orEmpty(),
-            yearGradeLevel = yearGradeLevel.orEmpty(),
-            status = (accountStatus ?: status).orEmpty(),
-        )
-    }
-
-    private fun ProfileAvatarDto.toProfileAvatar(): ProfileAvatar {
-        val raw = resolvedStatus().orEmpty()
-        val mapped = when {
-            raw.isBlank() && resolvedUrl().isNullOrBlank() -> AvatarApprovalStatus.NONE
-            raw.contains("pend", ignoreCase = true) -> AvatarApprovalStatus.PENDING
-            raw.contains("reject", ignoreCase = true) ||
-                raw.contains("denied", ignoreCase = true) -> AvatarApprovalStatus.REJECTED
-            raw.contains("approv", ignoreCase = true) ||
-                raw.equals("active", ignoreCase = true) -> AvatarApprovalStatus.APPROVED
-            !resolvedUrl().isNullOrBlank() -> AvatarApprovalStatus.APPROVED
-            else -> AvatarApprovalStatus.UNKNOWN
-        }
-        return ProfileAvatar(
-            status = mapped,
-            imageUrl = resolvedUrl(),
-            rejectionReason = resolvedRejectionReason(),
-            note = message,
-        )
-    }
-
     private fun clearFeatureData() {
         cart.clear()
         books.clear()
@@ -1089,11 +960,7 @@ class LibraryRepository(
         reservations.clear()
         reservationsError = null
         attendancePass = null
-        profile = null
-        profileAvatar = null
-        isProfileSaving = false
-        isAvatarUploading = false
-        profileActionError = null
+        profileRepository.clear()
         printActionError = null
         printServiceAccepting = true
         printUnavailableReason = null
