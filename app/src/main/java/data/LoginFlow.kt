@@ -23,13 +23,19 @@ sealed interface LoginStep {
         val fullName: String,
         val role: String,
     ) : LoginStep
+
+    /** Another session for this account is still live; [switchToken] ends it and signs in here. */
+    data class DeviceSwitchRequired(val switchToken: String) : LoginStep
 }
 
 /** Result the login screen acts on. */
 sealed interface LoginOutcome {
     data object SignedIn : LoginOutcome
     data class CodeRequired(val challenge: LoginChallenge) : LoginOutcome
+    data class DeviceSwitchRequired(val switchToken: String) : LoginOutcome
 }
+
+const val DEVICE_SWITCH_REQUIRED = "DEVICE_SWITCH_REQUIRED"
 
 /**
  * Turns a successful `/auth/login` or `/auth/login/verify` payload into the next step.
@@ -49,9 +55,10 @@ fun interpretLoginData(data: LoginData, requestedSchoolId: String): LoginStep {
         )
     }
     if (data.deviceSwitchRequired == true) {
+        data.switchToken?.takeIf { it.isNotBlank() }?.let { return LoginStep.DeviceSwitchRequired(it) }
         throw ApiException(
             "This account is signed in on another device. Sign out there, or switch devices from the library website.",
-            "DEVICE_SWITCH_REQUIRED",
+            DEVICE_SWITCH_REQUIRED,
         )
     }
     val token = data.token?.takeIf { it.isNotBlank() }

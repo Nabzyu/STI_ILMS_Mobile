@@ -46,6 +46,7 @@ import com.example.stismartlib.network.dto.ClearanceRecordDto
 import com.example.stismartlib.network.dto.FineReceiptDto
 import com.example.stismartlib.network.dto.InLibraryUseDto
 import com.example.stismartlib.network.dto.LoginResendRequest
+import com.example.stismartlib.network.dto.DeviceSwitchRequest
 import com.example.stismartlib.network.dto.LoginVerifyRequest
 import com.example.stismartlib.network.dto.PasswordRecoveryRequest
 import com.example.stismartlib.network.dto.PasswordRecoveryVerifyRequest
@@ -283,19 +284,46 @@ class LibraryRepository(
                     completeSignIn(step)
                     LoginOutcome.SignedIn
                 }
+                // Student/Faculty always get a code first; staff sign-in is website-only.
+                is LoginStep.DeviceSwitchRequired -> throw deviceSwitchError()
             }
         }
 
-    /** Second step for Student/Faculty: exchange the emailed 6-digit code for a session. */
-    suspend fun verifyLoginCode(schoolId: String, challengeId: String, code: String) = withContext(Dispatchers.IO) {
+    /**
+     * Second step for Student/Faculty: exchange the emailed 6-digit code for a session.
+     * Returns [LoginOutcome.DeviceSwitchRequired] when another session is live; finish with [switchDevice].
+     */
+    suspend fun verifyLoginCode(schoolId: String, challengeId: String, code: String): LoginOutcome =
+        withContext(Dispatchers.IO) {
+            lastError = null
+            val data = ApiClient.unwrap(ApiClient.api.loginVerify(LoginVerifyRequest(challengeId, code.trim())))
+            finishSignIn(interpretLoginData(data, normalizeSchoolId(schoolId)))
+        }
+
+    /** Ends the other live session on the server and signs in on this device. */
+    suspend fun switchDevice(schoolId: String, switchToken: String) = withContext(Dispatchers.IO) {
         lastError = null
-        val data = ApiClient.unwrap(ApiClient.api.loginVerify(LoginVerifyRequest(challengeId, code.trim())))
-        when (val step = interpretLoginData(data, normalizeSchoolId(schoolId))) {
-            is LoginStep.Authenticated -> completeSignIn(step)
-            is LoginStep.CodeRequired ->
-                throw ApiException("The server returned an incomplete login response.", "INVALID_LOGIN_RESPONSE")
+        val data = ApiClient.unwrap(ApiClient.api.deviceSwitch(DeviceSwitchRequest(switchToken)))
+        // A second switch prompt here would loop; the server only sends one when a new session appeared.
+        if (finishSignIn(interpretLoginData(data, normalizeSchoolId(schoolId))) != LoginOutcome.SignedIn) {
+            throw deviceSwitchError()
         }
     }
+
+    private fun finishSignIn(step: LoginStep): LoginOutcome = when (step) {
+        is LoginStep.Authenticated -> {
+            completeSignIn(step)
+            LoginOutcome.SignedIn
+        }
+        is LoginStep.DeviceSwitchRequired -> LoginOutcome.DeviceSwitchRequired(step.switchToken)
+        is LoginStep.CodeRequired ->
+            throw ApiException("The server returned an incomplete login response.", "INVALID_LOGIN_RESPONSE")
+    }
+
+    private fun deviceSwitchError() = ApiException(
+        "This account is signed in on another device. Sign out there, or switch devices from the library website.",
+        DEVICE_SWITCH_REQUIRED,
+    )
 
     /** Sends a new code (the previous one stops working). Returns seconds until the next resend. */
     suspend fun resendLoginCode(challengeId: String): Int = withContext(Dispatchers.IO) {

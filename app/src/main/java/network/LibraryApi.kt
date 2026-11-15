@@ -14,6 +14,7 @@ import com.example.stismartlib.network.dto.FineListDto
 import com.example.stismartlib.network.dto.FineReceiptDto
 import com.example.stismartlib.network.dto.LibraryScheduleDto
 import com.example.stismartlib.network.dto.MyBooksDto
+import com.example.stismartlib.network.dto.DeviceSwitchRequest
 import com.example.stismartlib.network.dto.LoginData
 import com.example.stismartlib.network.dto.LoginRequest
 import com.example.stismartlib.network.dto.LoginResendData
@@ -79,6 +80,11 @@ interface LibraryApi {
     /** Keeps the server session alive (10-minute idle limit) and returns a renewed token. */
     @POST("api/v1/auth/activity")
     suspend fun sessionActivity(@Body body: Map<String, String> = emptyMap()): Response<ApiEnvelope<SessionActivityData>>
+
+    /** Ends the other live session and signs in here; answers like `/auth/login/verify`, or 409 DEVICE_SWITCH_EXPIRED. */
+    @Headers("x-library-device: 1")
+    @POST("api/v1/auth/device/switch")
+    suspend fun deviceSwitch(@Body body: DeviceSwitchRequest): Response<ApiEnvelope<LoginData>>
 
     /** Ends this session on the server when device sign-in is on; the server answers 404 DEVICE_DISABLED when it is off. */
     @Headers("x-library-device: 1")

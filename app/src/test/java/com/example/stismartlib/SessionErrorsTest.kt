@@ -17,6 +17,7 @@ class SessionErrorsTest {
     fun signInPathsAreHandshakes() {
         assertTrue(isAuthHandshakePath("/api/v1/auth/login"))
         assertTrue(isAuthHandshakePath("/api/v1/auth/login/verify"))
+        assertTrue(isAuthHandshakePath("/api/v1/auth/device/switch"))
         assertTrue(isAuthHandshakePath("/api/v1/auth/login/resend"))
         assertTrue(isAuthHandshakePath("/api/v1/auth/password-recovery/request"))
         assertTrue(isAuthHandshakePath("/api/v1/auth/password-recovery/verify"))

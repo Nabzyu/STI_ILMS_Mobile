@@ -55,6 +55,8 @@ fun userFacingMessage(
                 "Enter a valid Student ID."
             "ROSTER_PASSWORD_INVALID" ->
                 "Use a password of at least 8 characters and enter it twice."
+            "DEVICE_SWITCH_EXPIRED" ->
+                "This sign-in changed or timed out. Sign in again to continue."
             "DEVICE_ORIGIN" ->
                 "Sign-in from the app is not available right now. Please use the library website."
             in SessionEndingCodes, SESSION_IDLE_CODE ->

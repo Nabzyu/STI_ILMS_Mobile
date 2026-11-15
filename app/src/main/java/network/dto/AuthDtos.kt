@@ -50,8 +50,14 @@ data class LoginData(
     val challengeId: String? = null,
     val emailHint: String? = null,
     val resendAfter: Int? = null,
-    /** Only sent when the server's device sign-in feature is on; the app cannot complete that flow. */
+    /** Only sent when the server's device sign-in feature is on and another session is still live. */
     val deviceSwitchRequired: Boolean? = null,
+    /** Single-use, about 2 minutes: send to `/auth/device/switch` to end the other session and sign in here. */
+    val switchToken: String? = null,
+)
+
+data class DeviceSwitchRequest(
+    @SerializedName("switch_token") val switchToken: String,
 )
 
 data class LoginVerifyRequest(

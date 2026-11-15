@@ -78,8 +78,14 @@ class LoginFlowTest {
     }
 
     @Test
-    fun deviceSwitchIsReportedNotIgnored() {
+    fun deviceSwitchKeepsTheSwitchToken() {
         val data = parse("""{"data":{"deviceSwitchRequired":true,"switchToken":"abc"}}""")
+        assertEquals(LoginStep.DeviceSwitchRequired("abc"), interpretLoginData(data, "X01"))
+    }
+
+    @Test
+    fun deviceSwitchWithoutATokenIsReportedNotIgnored() {
+        val data = parse("""{"data":{"deviceSwitchRequired":true}}""")
         val error = assertThrows(ApiException::class.java) { interpretLoginData(data, "X01") }
         assertEquals("DEVICE_SWITCH_REQUIRED", error.code)
     }

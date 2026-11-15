@@ -44,6 +44,8 @@ import com.example.stismartlib.data.LoginOutcome
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.navigation.Screen
 import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.ui.components.AppDialog
+import com.example.stismartlib.ui.components.AppDialogType
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.PortalButton
@@ -56,6 +58,7 @@ import com.example.stismartlib.ui.theme.ElmsCyan
 import com.example.stismartlib.ui.theme.EyebrowStyle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Student and Faculty sign-in: school ID and password, then a code emailed to their school email.
@@ -80,6 +83,8 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
     var codeError by remember { mutableStateOf<String?>(null) }
     var isResending by remember { mutableStateOf(false) }
     var resendSecondsLeft by rememberSaveable { mutableIntStateOf(previewChallenge?.resendAfterSeconds ?: 0) }
+    // In memory only: a single-use token that expires in about 2 minutes.
+    var pendingSwitchToken by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         repository.consumeSessionEndReason()?.let { notice = sessionEndedMessage(it) }
@@ -119,6 +124,37 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
     BackHandler(enabled = challenge != null && !isSubmitting && !isResending) { leaveCodeStep() }
 
     val activeChallenge = challenge
+
+    AppDialog(
+        visible = pendingSwitchToken != null,
+        onDismiss = {
+            // The code is used up either way, so cancelling goes back to the first step.
+            pendingSwitchToken = null
+            leaveCodeStep()
+        },
+        type = AppDialogType.CONFIRM,
+        title = "Signed in somewhere else",
+        message = "Your account is still signed in on another device or browser. Continue here to sign it out there.",
+        confirmText = "Continue here",
+        dismissText = "Cancel",
+        onConfirm = {
+            val token = pendingSwitchToken ?: return@AppDialog
+            pendingSwitchToken = null
+            isSubmitting = true
+            scope.launch {
+                try {
+                    repository.switchDevice(schoolId, token)
+                    goToWorkspace()
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    leaveCodeStep()
+                    banner = userFacingMessage(error, "Sign-in could not be completed. Please try again.")
+                } finally {
+                    isSubmitting = false
+                }
+            }
+        },
+    )
 
     PortalScreen {
     Column(
@@ -187,8 +223,10 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                     notice = null
                     scope.launch {
                         try {
-                            repository.verifyLoginCode(schoolId, activeChallenge.challengeId, code)
-                            goToWorkspace()
+                            when (val outcome = repository.verifyLoginCode(schoolId, activeChallenge.challengeId, code)) {
+                                is LoginOutcome.DeviceSwitchRequired -> pendingSwitchToken = outcome.switchToken
+                                else -> goToWorkspace()
+                            }
                         } catch (error: ApiException) {
                             code = ""
                             val message = userFacingMessage(error, "The code could not be verified.")
@@ -304,6 +342,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                     try {
                         when (val outcome = repository.login(normalized, password)) {
                             is LoginOutcome.SignedIn -> goToWorkspace()
+                            is LoginOutcome.DeviceSwitchRequired -> pendingSwitchToken = outcome.switchToken
                             is LoginOutcome.CodeRequired -> {
                                 password = ""
                                 code = ""
