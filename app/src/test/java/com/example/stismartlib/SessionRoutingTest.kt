@@ -10,7 +10,6 @@ class SessionRoutingTest {
     @Test
     fun signedOutOnAnAccountScreenReturnsToSignIn() {
         assertTrue(shouldReturnToSignIn(false, Screen.Dashboard.route))
-        assertTrue(shouldReturnToSignIn(false, Screen.StaffHome.route))
     }
 
     @Test

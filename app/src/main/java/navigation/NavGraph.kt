@@ -13,7 +13,6 @@ import com.example.stismartlib.ui.auth.ForgotPasswordScreen
 import com.example.stismartlib.ui.auth.LoginScreen
 import com.example.stismartlib.ui.auth.UserType
 import com.example.stismartlib.ui.dashboard.DashboardScreen
-import com.example.stismartlib.ui.dashboard.staff.StaffHomeScreen
 
 /** True when the session has ended and the student is on a screen that needs one. */
 fun shouldReturnToSignIn(isAuthenticated: Boolean, route: String?): Boolean =
@@ -44,18 +43,6 @@ fun AppNavGraph(startDestination: String = Screen.Login.route) {
 
         composable(Screen.Login.route) {
             LoginScreen(navController)
-        }
-
-        composable(Screen.StaffHome.route) {
-            val repository = rememberLibraryRepository()
-            StaffHomeScreen(
-                onLogout = {
-                    repository.logout()
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                }
-            )
         }
 
         composable(Screen.ActivateAccount.route) {

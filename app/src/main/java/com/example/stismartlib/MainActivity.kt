@@ -46,7 +46,6 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val restored = repository.restoreSession()
             startDestination = when {
-                restored && repository.session.userType.isStaff -> Screen.StaffHome.route
                 restored -> Screen.Dashboard.create(repository.session.userType)
                 else -> Screen.Login.route
             }

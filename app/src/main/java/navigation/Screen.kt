@@ -7,8 +7,6 @@ sealed class Screen(val route: String) {
 
     object Login : Screen("login")
 
-    object StaffHome : Screen("staff_home")
-
     /** Student account activation (the website's roster sign-up). */
     object ActivateAccount : Screen("activate_account")
 

@@ -39,7 +39,6 @@ import com.example.stismartlib.ui.dashboard.research.ResearchCatalogScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchDetailScreen
 import com.example.stismartlib.ui.dashboard.reserve.ReserveBookScreen
 import com.example.stismartlib.ui.dashboard.search.GlobalSearchScreen
-import com.example.stismartlib.ui.dashboard.staff.StaffHomeScreen
 import com.example.stismartlib.ui.splash.SplashScreen
 
 private val NoOp: () -> Unit = {}
@@ -179,14 +178,6 @@ private fun ActivateAccountPasswordPreview() {
 private fun ActivateAccountClosedPreview() {
     PreviewApp(seedSampleData = false) {
         ActivateAccountScreen(navController = rememberNavController(), previewStage = ActivationStage.Closed)
-    }
-}
-
-@Preview(name = "Staff home", showBackground = true, showSystemUi = true)
-@Composable
-private fun StaffHomeScreenPreview() {
-    PreviewApp(userType = UserType.ADMIN, seedSampleData = false) {
-        StaffHomeScreen(onLogout = NoOp)
     }
 }
 

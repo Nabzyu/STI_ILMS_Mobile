@@ -103,12 +103,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
 
     fun goToWorkspace() {
         password = ""
-        val destination = if (repository.session.userType.isStaff) {
-            Screen.StaffHome.route
-        } else {
-            Screen.Dashboard.create(repository.session.userType)
-        }
-        navController.navigate(destination) {
+        navController.navigate(Screen.Dashboard.create(repository.session.userType)) {
             popUpTo(Screen.Login.route) { inclusive = true }
         }
     }
