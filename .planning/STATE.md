@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Dead Code Removal and Repository Split
 status: executing
-stopped_at: Completed 04-06-PLAN.md
-last_updated: "2026-11-15T11:51:44.391Z"
+stopped_at: Completed 04-07-PLAN.md
+last_updated: "2026-11-15T11:59:56.033Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 04 execution started
-state_head: 91f0f2ac160c5abe609ff747f2db5d06c6996bf6
+state_head: 67504d5ed6e9fa46dd30f2cbcbe2f7ceb5947625
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 25
-  completed_plans: 21
+  completed_plans: 22
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 04 (Dead Code Removal and Repository Split) — EXECUTING
-Plan: 7 of 10
+Plan: 8 of 10
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 04 execution started
 
@@ -74,6 +74,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P04-04 | 12 min | 2 tasks | 15 files |
 | Phase 04 P05 | 6 min | 1 tasks | 19 files |
 | Phase 04 P06 | 8 min | 2 tasks | 10 files |
+| Phase 04 P07 | 25 min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -101,6 +102,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-04: seven models (AddToCartResult plus six helper-file data classes) moved verbatim into data/models/LibraryModels.kt; screens, previews and tests changed import/qualifier lines only (SC3 met at facade level)
 - [Phase 04]: 04-05: UserType moved to data/models by git mv, package line only; 18 importers (CartFlowTest missed by plan)
 - [Phase 04]: 04-06: sign-in types moved verbatim to data/models/LibraryModels.kt; research A4 now covers only PageCursor and StoredSession
+- [Phase 04]: 04-07: auth and profile repositories extracted verbatim behind the facade; facade holds profileRepository (profile name taken), one session lock in AuthSessionRepository, one clearFeatureData() reset inside the lock
 
 ### Pending Todos
 
@@ -129,6 +131,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-15T11:51:43.977Z
-Stopped at: Completed 04-06-PLAN.md
+Last session: 2026-11-15T11:59:55.090Z
+Stopped at: Completed 04-07-PLAN.md
 Resume file: None
