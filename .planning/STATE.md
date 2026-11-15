@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Dead Code Removal and Repository Split
 status: executing
-stopped_at: Completed 04-05-PLAN.md
-last_updated: "2026-11-15T11:48:57.781Z"
+stopped_at: Completed 04-06-PLAN.md
+last_updated: "2026-11-15T11:51:44.391Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 04 execution started
-state_head: d23d02cd799e0efb5f042cbfdfc55cde5b0fdb6d
+state_head: 91f0f2ac160c5abe609ff747f2db5d06c6996bf6
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 25
-  completed_plans: 20
+  completed_plans: 21
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 04 (Dead Code Removal and Repository Split) — EXECUTING
-Plan: 6 of 10
+Plan: 7 of 10
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 04 execution started
 
@@ -73,6 +73,7 @@ Progress: [█████░░░░░] 50%
 | Phase 04 P03 | 20 min | 3 tasks | 14 files |
 | Phase 04 P04-04 | 12 min | 2 tasks | 15 files |
 | Phase 04 P05 | 6 min | 1 tasks | 19 files |
+| Phase 04 P06 | 8 min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -99,6 +100,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-03: route renamed to attendance (D-10); camera stack removed, release APK 35.96 MB to 14.33 MB
 - [Phase 04]: 04-04: seven models (AddToCartResult plus six helper-file data classes) moved verbatim into data/models/LibraryModels.kt; screens, previews and tests changed import/qualifier lines only (SC3 met at facade level)
 - [Phase 04]: 04-05: UserType moved to data/models by git mv, package line only; 18 importers (CartFlowTest missed by plan)
+- [Phase 04]: 04-06: sign-in types moved verbatim to data/models/LibraryModels.kt; research A4 now covers only PageCursor and StoredSession
 
 ### Pending Todos
 
@@ -127,6 +129,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-15T11:48:57.320Z
-Stopped at: Completed 04-05-PLAN.md
+Last session: 2026-11-15T11:51:43.977Z
+Stopped at: Completed 04-06-PLAN.md
 Resume file: None
