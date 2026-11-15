@@ -111,14 +111,14 @@ Plans:
   3. `LibraryRepository` is a facade over feature repositories (auth/session, catalog, dashboard lists, printing, profile). Screens compile against it unchanged, and every unit test passes, including the Phase 1-2 safety net
   4. On the emulator a student can sign in, browse the catalog, use the cart, view history, request a print and sign out, exactly as before the split
   5. No empty package directories remain, and each layer has one model home
-**Plans**: 1/10 plans executed
+**Plans**: 2/10 plans executed
 
 Plans:
 **Wave 1**
 - [x] 04-01-PLAN.md — Safety net on the monolith: CartFlowTest, ProfileSaveTest, PrintingGuardsTest, LibraryRepositoryFacadeTest; LogoutClearsStateTest scans an owner list (CLN-01)
 
 **Wave 2** *(blocked on Wave 1: one Gradle module and build dir)*
-- [ ] 04-02-PLAN.md — Staff removal: direct role-name check, D-06 reason and message at restore, one copy constant, staff notice rendered at 200%, staff home and librarian type deleted (CLN-03)
+- [x] 04-02-PLAN.md — Staff removal: direct role-name check, D-06 reason and message at restore, one copy constant, staff notice rendered at 200%, staff home and librarian type deleted (CLN-03)
 
 **Wave 3** *(blocked on Wave 2: shares ScreenPreviews.kt and wiki pages)*
 - [ ] 04-03-PLAN.md — Camera and QR removal: manifest, Gradle and catalog lines, release APK and classpath proven camera-free, camera-less emulator run, QR login screen deleted, route renamed to attendance (CLN-02)
@@ -175,6 +175,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Sign-in Contract and Session End | 4/4 | Complete    | 2026-11-14 |
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
 | 3. Security Hardening | 7/7 | Complete    | 2026-11-15 |
-| 4. Dead Code Removal and Repository Split | 1/10 | In Progress | - |
+| 4. Dead Code Removal and Repository Split | 2/10 | In Progress | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
 | 6. Signed Release APK | 0/TBD | Not started | - |

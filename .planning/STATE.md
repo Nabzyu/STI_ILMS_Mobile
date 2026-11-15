@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Dead Code Removal and Repository Split
 status: executing
-stopped_at: Completed 04-01-PLAN.md
-last_updated: "2026-11-15T11:24:05.375Z"
+stopped_at: Completed 04-02-PLAN.md
+last_updated: "2026-11-15T11:30:54.350Z"
 last_activity: 2026-11-15
 last_activity_desc: Phase 04 execution started
-state_head: 1937ffce47d2b3e982a371ac239afb86df6b7dcd
+state_head: 44f697dc4c4695847f5ed3c99b92f4b5b9d59010
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 25
-  completed_plans: 16
+  completed_plans: 17
   percent: 50
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 04 (Dead Code Removal and Repository Split) — EXECUTING
-Plan: 2 of 10
+Plan: 3 of 10
 Status: Ready to execute
 Last activity: 2026-11-15 — Phase 04 execution started
 
@@ -69,6 +69,7 @@ Progress: [█████░░░░░] 50%
 | Phase 03 P05 | 20min | 2 tasks | 0 files |
 | Phase 03 P06 | 25min | 2 tasks | 0 files |
 | Phase 04 P01 | 25 min | 3 tasks | 5 files |
+| Phase 04 P02 | 25min | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -91,6 +92,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-03: release network config has no cleartext and explicit localhost/127.0.0.1 off; debug override in src/debug; allowBackup=false with exclude-all rules (D-01/D-02/D-11/D-12)
 - [Phase 03]: D-14: Ethan approved the API 26 image download and SDK license; runs in 03-06
 - [Phase 04]: 04-01: LogoutClearsStateTest scans owners(repo); later plans append each new feature repository to that list in the same task
+- [Phase 04]: 04-02: D-06 staff reason set directly on sessionEndReason in restoreSession, kept out of SessionEndingCodes; isStaffAccountRole is a direct name match
 
 ### Pending Todos
 
@@ -119,6 +121,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-15T11:24:04.932Z
-Stopped at: Completed 04-01-PLAN.md
+Last session: 2026-11-15T11:30:53.754Z
+Stopped at: Completed 04-02-PLAN.md
 Resume file: None

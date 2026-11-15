@@ -36,7 +36,7 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 
 - [ ] **CLN-01**: `LibraryRepository` is split into feature repositories (auth/session, catalog, dashboard lists, printing, profile) behind the existing facade, with no screen behaviour change
 - [ ] **CLN-02**: CameraX, ML Kit, `QrLoginScreen`, the `CAMERA` permission and the required-camera feature are removed, so the app installs on devices without a camera
-- [ ] **CLN-03**: The stub staff home and the staff-only code paths are removed; staff accounts still get the "use the website" message at sign-in
+- [x] **CLN-03**: The stub staff home and the staff-only code paths are removed; staff accounts still get the "use the website" message at sign-in
 - [ ] **CLN-04**: Empty packages are deleted and each layer has one model home
 - [ ] **CLN-05**: The student's light/dark theme choice persists across app restarts
 - [ ] **CLN-06**: Messages and Notifications no longer show as two top-bar icons opening the same screen with the same count
@@ -98,7 +98,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TEST-05 | Phase 5 | Pending |
 | CLN-01 | Phase 4 | Pending |
 | CLN-02 | Phase 4 | Pending |
-| CLN-03 | Phase 4 | Pending |
+| CLN-03 | Phase 4 | Complete |
 | CLN-04 | Phase 4 | Pending |
 | CLN-05 | Phase 5 | Pending |
 | CLN-06 | Phase 5 | Pending |
