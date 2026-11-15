@@ -15,22 +15,36 @@ import org.junit.Test
 /**
  * TEST-01: a session end must leave no account data behind. The guard scans the repository's own
  * Compose state fields by reflection, so a newly added field that is not cleared fails by name.
+ * The guard scans every owner of session-scoped state, so state moved to another class is still checked.
  */
 class LogoutClearsStateTest {
     private val sentinel = Any()
 
     private fun repository() = LibraryRepository(FakeSessionStore(), clock = { 0L })
 
-    private fun stateFields(): List<Field> =
-        LibraryRepository::class.java.declaredFields
+    /** Every object that declares session-scoped Compose state; add each new feature repository here. */
+    private fun owners(repo: LibraryRepository): List<Any> = listOf(repo)
+
+    /** A Compose state field; [get] reads it from the one owner whose class declares it. */
+    private inner class StateField(val reflected: Field) {
+        val name: String
+            get() = reflected.name
+
+        fun get(repo: LibraryRepository): Any? =
+            reflected.get(owners(repo).single { it.javaClass == reflected.declaringClass })
+    }
+
+    private fun stateFields(): List<StateField> =
+        owners(repository()).flatMap { it.javaClass.declaredFields.asList() }
             .filter {
                 MutableState::class.java.isAssignableFrom(it.type) ||
                     SnapshotStateList::class.java.isAssignableFrom(it.type)
             }
             .onEach { it.isAccessible = true }
+            .map { StateField(it) }
             .sortedBy { it.name }
 
-    private fun isList(field: Field) = SnapshotStateList::class.java.isAssignableFrom(field.type)
+    private fun isList(field: StateField) = SnapshotStateList::class.java.isAssignableFrom(field.reflected.type)
 
     @Suppress("UNCHECKED_CAST")
     private fun seed(repo: LibraryRepository, except: Set<String> = emptySet()) {
@@ -48,12 +62,23 @@ class LogoutClearsStateTest {
             else (it.get(repo) as MutableState<Any?>).value === sentinel
         }.map { it.name }.sorted()
 
+    /** The owner that declares the plain field [name], wherever it lives. */
+    private fun plainOwner(repo: LibraryRepository, name: String): Any =
+        owners(repo).firstOrNull { owner -> owner.javaClass.declaredFields.any { it.name == name } }
+            ?: error("no owner declares $name")
+
+    private fun plainField(owner: Any, name: String): Field =
+        owner.javaClass.getDeclaredField(name).apply { isAccessible = true }
+
     private fun setPlain(repo: LibraryRepository, name: String, value: String?) {
-        LibraryRepository::class.java.getDeclaredField(name).apply { isAccessible = true }.set(repo, value)
+        val owner = plainOwner(repo, name)
+        plainField(owner, name).set(owner, value)
     }
 
-    private fun getPlain(repo: LibraryRepository, name: String): Any? =
-        LibraryRepository::class.java.getDeclaredField(name).apply { isAccessible = true }.get(repo)
+    private fun getPlain(repo: LibraryRepository, name: String): Any? {
+        val owner = plainOwner(repo, name)
+        return plainField(owner, name).get(owner)
+    }
 
     private fun signedIn(repo: LibraryRepository) {
         repo.session = LibrarySession(isAuthenticated = true)
