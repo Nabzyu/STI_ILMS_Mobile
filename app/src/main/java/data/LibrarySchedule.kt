@@ -1,27 +1,14 @@
 package com.example.stismartlib.data
 
+import com.example.stismartlib.data.models.DayHours
+import com.example.stismartlib.data.models.LibraryClosure
+import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.network.dto.LibraryScheduleDto
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeParseException
-
-/** Library opening hours and posted closures, in campus time (Asia/Manila). */
-data class LibrarySchedule(
-    val weekly: List<DayHours>,
-    val closures: List<LibraryClosure>,
-) {
-    fun hoursFor(day: DayOfWeek): DayHours? = weekly.firstOrNull { it.day == day }
-}
-
-data class DayHours(val day: DayOfWeek, val isOpen: Boolean, val opensAt: String?, val closesAt: String?) {
-    /** "08:00 – 17:00", or "Closed". */
-    val label: String
-        get() = if (isOpen && opensAt != null && closesAt != null) "${opensAt.take(5)} – ${closesAt.take(5)}" else "Closed"
-}
-
-data class LibraryClosure(val date: LocalDate, val reason: String)
 
 val CampusZone: ZoneId = ZoneId.of("Asia/Manila")
 

@@ -2,6 +2,8 @@ package com.example.stismartlib.data.models
 
 import android.graphics.Bitmap
 import com.example.stismartlib.ui.auth.UserType
+import java.time.DayOfWeek
+import java.time.LocalDate
 
 data class Book(
     val id: String,
@@ -309,3 +311,45 @@ data class InLibraryUse(
             status
         }
 }
+
+/** A title in the user's borrowed collection, with its most recent loan. Dates are yyyy-MM-dd. */
+data class MyBook(
+    val key: String,
+    val title: String,
+    val author: String,
+    val status: String,
+    val borrowedOn: String,
+    val dueOn: String?,
+    val returnedOn: String?,
+)
+
+/** The web dashboard's live library facts: who is inside now, and the current announcement. */
+data class DashboardSummary(
+    val occupancyCurrent: Int,
+    val occupancyCapacity: Int,
+    val announcement: LibraryAnnouncement?,
+)
+
+data class LibraryAnnouncement(
+    val title: String,
+    val message: String,
+    val priority: String,
+    /** Preformatted by the server, e.g. "2026-10-20 09:15 AM". */
+    val publishedAt: String,
+)
+
+/** Library opening hours and posted closures, in campus time (Asia/Manila). */
+data class LibrarySchedule(
+    val weekly: List<DayHours>,
+    val closures: List<LibraryClosure>,
+) {
+    fun hoursFor(day: DayOfWeek): DayHours? = weekly.firstOrNull { it.day == day }
+}
+
+data class DayHours(val day: DayOfWeek, val isOpen: Boolean, val opensAt: String?, val closesAt: String?) {
+    /** "08:00 – 17:00", or "Closed". */
+    val label: String
+        get() = if (isOpen && opensAt != null && closesAt != null) "${opensAt.take(5)} – ${closesAt.take(5)}" else "Closed"
+}
+
+data class LibraryClosure(val date: LocalDate, val reason: String)

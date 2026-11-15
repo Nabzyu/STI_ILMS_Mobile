@@ -22,8 +22,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.stismartlib.data.DashboardSummary
-import com.example.stismartlib.data.LibraryAnnouncement
+import com.example.stismartlib.data.models.DashboardSummary
+import com.example.stismartlib.data.models.LibraryAnnouncement
 import com.example.stismartlib.data.occupancyPercent
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.theme.EyebrowStyle

@@ -1,10 +1,10 @@
 package com.example.stismartlib
 
 import androidx.compose.runtime.snapshots.Snapshot
-import com.example.stismartlib.data.DashboardSummary
-import com.example.stismartlib.data.DayHours
+import com.example.stismartlib.data.models.DashboardSummary
+import com.example.stismartlib.data.models.DayHours
 import com.example.stismartlib.data.LibraryRepository
-import com.example.stismartlib.data.LibrarySchedule
+import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.PageCursor
 import com.example.stismartlib.data.models.ClearanceStanding
 import com.example.stismartlib.data.models.LibrarySession

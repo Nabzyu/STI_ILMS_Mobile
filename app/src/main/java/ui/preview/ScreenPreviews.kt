@@ -11,7 +11,7 @@ import com.example.stismartlib.ui.auth.LoginScreen
 import com.example.stismartlib.ui.auth.PasswordResetStage
 import com.example.stismartlib.ui.auth.ActivateAccountScreen
 import com.example.stismartlib.ui.auth.ActivationStage
-import com.example.stismartlib.data.MyBook
+import com.example.stismartlib.data.models.MyBook
 import com.example.stismartlib.network.dto.BookLocationDto
 import com.example.stismartlib.network.dto.FloorPlanImageDto
 import com.example.stismartlib.ui.dashboard.catalog.CopyDetailsContent

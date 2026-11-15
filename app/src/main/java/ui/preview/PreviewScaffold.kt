@@ -10,11 +10,11 @@ import com.example.stismartlib.data.models.AvatarApprovalStatus
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.BorrowStatus
 import com.example.stismartlib.data.models.BorrowingRecord
-import com.example.stismartlib.data.DashboardSummary
-import com.example.stismartlib.data.DayHours
-import com.example.stismartlib.data.LibraryAnnouncement
-import com.example.stismartlib.data.LibraryClosure
-import com.example.stismartlib.data.LibrarySchedule
+import com.example.stismartlib.data.models.DashboardSummary
+import com.example.stismartlib.data.models.DayHours
+import com.example.stismartlib.data.models.LibraryAnnouncement
+import com.example.stismartlib.data.models.LibraryClosure
+import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.campusToday
 import com.example.stismartlib.data.models.ClearanceStanding
 import com.example.stismartlib.data.models.FineReceipt

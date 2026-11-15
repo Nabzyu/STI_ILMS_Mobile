@@ -22,8 +22,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.stismartlib.data.DayHours
-import com.example.stismartlib.data.LibrarySchedule
+import com.example.stismartlib.data.models.DayHours
+import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.campusToday
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant

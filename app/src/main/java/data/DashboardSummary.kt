@@ -1,22 +1,9 @@
 package com.example.stismartlib.data
 
+import com.example.stismartlib.data.models.DashboardSummary
+import com.example.stismartlib.data.models.LibraryAnnouncement
 import com.example.stismartlib.network.dto.UserDashboardDto
 import kotlin.math.roundToInt
-
-/** The web dashboard's live library facts: who is inside now, and the current announcement. */
-data class DashboardSummary(
-    val occupancyCurrent: Int,
-    val occupancyCapacity: Int,
-    val announcement: LibraryAnnouncement?,
-)
-
-data class LibraryAnnouncement(
-    val title: String,
-    val message: String,
-    val priority: String,
-    /** Preformatted by the server, e.g. "2026-10-20 09:15 AM". */
-    val publishedAt: String,
-)
 
 fun UserDashboardDto.toSummary(): DashboardSummary? {
     val occupancy = occupancy ?: return null

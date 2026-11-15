@@ -37,8 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.stismartlib.data.DashboardSummary
-import com.example.stismartlib.data.LibrarySchedule
+import com.example.stismartlib.data.models.DashboardSummary
+import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.BorrowStatus
 import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.PrintStatus

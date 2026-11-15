@@ -1,6 +1,6 @@
 package com.example.stismartlib
 
-import com.example.stismartlib.data.LibraryAnnouncement
+import com.example.stismartlib.data.models.LibraryAnnouncement
 import com.example.stismartlib.data.occupancyPercent
 import com.example.stismartlib.data.toSummary
 import com.example.stismartlib.network.dto.ApiEnvelope
