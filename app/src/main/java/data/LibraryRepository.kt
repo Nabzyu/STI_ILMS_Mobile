@@ -66,6 +66,7 @@ import com.example.stismartlib.session.SessionActivityTracker
 import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.ui.auth.UserType
 import com.example.stismartlib.ui.auth.normalizeSchoolId
+import com.example.stismartlib.ui.feedback.STAFF_ACCOUNT_MESSAGE
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -206,6 +207,11 @@ class LibraryRepository(
     /** Preview / demo seed; not used by production API flows. */
     fun applyPreviewDashboardSummary(summary: DashboardSummary) {
         dashboardSummary = summary
+    }
+
+    /** Preview / demo seed; not used by production API flows. */
+    fun applyPreviewSessionEndReason(code: String) {
+        sessionEndReason = code
     }
 
     /** Preview / demo seed; not used by production API flows. */
@@ -485,8 +491,6 @@ class LibraryRepository(
 
     private companion object {
         const val MAX_PRINT_DOCUMENT_BYTES = 4 * 1024 * 1024
-        const val STAFF_ACCOUNT_MESSAGE =
-            "Librarian and library staff accounts can't use the app yet. Please use the library website."
     }
 
     /** Whether Student account activation is open this semester. */
@@ -531,9 +535,10 @@ class LibraryRepository(
             val accountId = me.accountId ?: me.id ?: stored.accountId
             val schoolId = me.schoolId ?: stored.schoolId
             val role = me.role ?: stored.role
-            // A librarian session saved by an earlier app version is dropped.
+            // A staff session saved by an earlier app version is dropped with the staff message.
             if (UserType.isStaffAccountRole(role)) {
                 endLocalSession()
+                sessionEndReason = "STAFF_ACCOUNT_NOT_SUPPORTED"
                 return@withContext false
             }
             val fullName = me.fullName?.takeIf { it.isNotBlank() } ?: stored.fullName

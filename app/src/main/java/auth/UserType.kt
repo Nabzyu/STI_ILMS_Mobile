@@ -31,11 +31,16 @@ enum class UserType(val displayName: String) {
                 normalized.equals("Library Staff", ignoreCase = true)
         }
 
+        private val staffAccountRoles =
+            listOf("Admin", "Librarian", "System Administrator", "Staff", "Library Staff")
+
         /**
-         * Librarian, Admin and desk Staff accounts. None of them can use the app yet: the staff side
-         * of the app is still placeholders, so they use the website. Librarian sign-in is parked on
-         * the `archive/librarian-sign-in` branch.
+         * Admin, Librarian, System Administrator, Staff and Library Staff use the library website.
+         * They are refused at sign-in and dropped at restore. Matched by name, trimmed and case-insensitive.
          */
-        fun isStaffAccountRole(role: String?): Boolean = fromServerRole(role).isStaff || isDeskStaffRole(role)
+        fun isStaffAccountRole(role: String?): Boolean {
+            val normalized = role?.trim().orEmpty()
+            return staffAccountRoles.any { normalized.equals(it, ignoreCase = true) }
+        }
     }
 }

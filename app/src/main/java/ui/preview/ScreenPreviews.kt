@@ -1,9 +1,11 @@
 package com.example.stismartlib.ui.preview
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.compose.rememberNavController
 import com.example.stismartlib.data.LoginChallenge
+import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.auth.ForgotPasswordScreen
 import com.example.stismartlib.ui.auth.LoginScreen
 import com.example.stismartlib.ui.auth.PasswordResetStage
@@ -69,6 +71,29 @@ private fun LoginScreenPreview() {
 private fun LoginScreenDarkPreview() {
     PreviewApp(seedSampleData = false, darkTheme = true) {
         LoginScreen(navController = rememberNavController())
+    }
+}
+
+@Composable
+private fun StaffNoticeLogin() {
+    val repository = rememberLibraryRepository()
+    remember { repository.applyPreviewSessionEndReason("STAFF_ACCOUNT_NOT_SUPPORTED") }
+    LoginScreen(navController = rememberNavController())
+}
+
+@Preview(name = "Login · Staff notice", showBackground = true, showSystemUi = true)
+@Composable
+private fun LoginScreenStaffNoticePreview() {
+    PreviewApp(seedSampleData = false) {
+        StaffNoticeLogin()
+    }
+}
+
+@Preview(name = "Login · Staff notice · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun LoginScreenStaffNoticeDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        StaffNoticeLogin()
     }
 }
 
