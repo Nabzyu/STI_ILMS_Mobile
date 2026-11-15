@@ -38,7 +38,7 @@ Logout from the dashboard calls `repository.logout()` and navigates to `login` w
 
 `DashboardScreen` owns its own `NavHost` (start: `overview`) plus the chrome: top bar, bottom bar, modal drawer, logout confirm dialog. Routes are in `dashboard/DashboardRoute.kt`:
 
-`overview`, `book_catalog`, `book_detail/{bookId}`, `book_cart`, `research_catalog`, `research_detail/{researchId}`, `borrowing_history`, `borrow_process`, `return_book`, `reserve_book`, `notifications`, `qr_login`, `printing_service`, `printing_history`, `fines`, `clearance`.
+`overview`, `book_catalog`, `book_detail/{bookId}`, `book_cart`, `research_catalog`, `research_detail/{researchId}`, `borrowing_history`, `borrow_process`, `return_book`, `reserve_book`, `notifications`, `attendance`, `printing_service`, `printing_history`, `fines`, `clearance`.
 
 **Bottom bar:** Home · Books · Research · Activity · More (More opens the drawer). Detail/sub-routes highlight their parent tab (e.g. `book_detail` and `book_cart` → Books; `reserve_book`, `borrow_process`, `return_book` → Activity).
 
@@ -46,7 +46,7 @@ Logout from the dashboard calls `repository.logout()` and navigates to `login` w
 - *My library* — Overview, Book catalog, Book cart, Research & thesis
 - *My activity* — Borrowing history, Reservations, Printing service (**students only**)
 - *My account* — Notifications, Fines, Clearance status
-- then "My QR attendance" (`qr_login` → `AttendanceScreen`), a light/dark toggle, Log out, and a profile chip.
+- then "My QR attendance" (`attendance` → `AttendanceScreen`), a light/dark toggle, Log out, and a profile chip.
 
 Top-level drawer and bottom-bar taps use `popUpTo(start) { saveState = true }`, `launchSingleTop`, `restoreState` so each tab keeps its scroll position.
 

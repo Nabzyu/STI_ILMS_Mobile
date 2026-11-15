@@ -38,15 +38,11 @@ All are hosted inside `DashboardScreen` (top bar, bottom bar, drawer).
 | `research_catalog` | `dashboard/research/ResearchCatalogScreen.kt` | `research` | Search (server), list. |
 | `research_detail/{researchId}` | `dashboard/research/ResearchDetailScreen.kt` | `research` (by id) | Abstract, metadata, APA citation. |
 | `notifications` | `dashboard/notifications/NotificationsScreen.kt` | `notifications` | List with unread highlight; **"Mark all as read" is local only** and is undone by the next refresh. |
-| `qr_login` | `dashboard/qr/AttendanceScreen.kt` | `attendancePass` | Loads the pass on open; shows the server-generated QR image, name, school ID, visits this month, today's check-in, common purpose. |
+| `attendance` | `dashboard/qr/AttendanceScreen.kt` | `attendancePass` | Loads the pass on open; shows the server-generated QR image, name, school ID, visits this month, today's check-in, common purpose. |
 | `printing_service` | `dashboard/printing/PrintingServiceScreen.kt` | `printHistory` | Students only (drawer). New-request form with cost estimate; **submit is local only** (shows a "Request submitted" card, no API call). Recent history below. |
 | `printing_history` | `dashboard/printing/PrintingHistoryScreen.kt` | `printHistory` | Full print request list. |
 | `fines` | `dashboard/account/FinesScreen.kt` | `fines` | Fine history and "digital receipts" for paid fines; payment is cash at the counter. |
 | `clearance` | `dashboard/account/ClearanceScreen.kt` | loans, fines | Cleared when there are no borrowed/overdue loans **and** zero unpaid fines; otherwise a red blocked banner listing what is outstanding. Computed on the device. |
-
-### Unwired screen
-
-`dashboard/qr/QrLoginScreen.kt` (check-in / check-out toggle with a scanner placeholder) is only used from previews. The `qr_login` route renders `AttendanceScreen`.
 
 ## Detail screens depend on the list
 

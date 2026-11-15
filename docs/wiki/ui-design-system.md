@@ -27,7 +27,7 @@ Back to [index](README.md). Detailed conventions live in the project skill `.cla
 
 `components/AppDialog.kt` — `AppDialog`, the app's styled dialog.
 `components/PortalScreen.kt` — `PortalScreen` wrapper and `Modifier.portalInsets()` (status + navigation bar padding).
-`dashboard/components/DashboardComponents.kt` — older dashboard pieces: `DashboardTopBar`, `InfoRow`, `StatusChip`, `BookCoverPlaceholder`, `QuickActionsSection` / tiles, `ProcessStepCard`, `QrScannerPlaceholder`, `NotificationListItem`.
+`dashboard/components/DashboardComponents.kt` — older dashboard pieces: `DashboardTopBar`, `InfoRow`, `StatusChip`, `BookCoverPlaceholder`, `QuickActionsSection` / tiles, `ProcessStepCard`, `NotificationListItem`.
 
 Icons come from Lucide (`com.composables:icons-lucide-cmp`) plus Material extended icons.
 

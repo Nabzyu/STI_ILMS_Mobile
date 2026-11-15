@@ -34,11 +34,10 @@ Back to [index](README.md).
 | Network | Retrofit 2.11 + Gson converter, OkHttp 4.12 + logging interceptor |
 | Async | kotlinx-coroutines-android 1.9 |
 | Storage | androidx.security:security-crypto 1.1.0 (stable; deprecated upstream, replacement deferred) |
-| Camera / scanning | CameraX 1.4 (core, camera2, lifecycle, view), ML Kit barcode-scanning 17.2 — **declared but not used in code yet** |
 
 ## Permissions
 
-`INTERNET`, `CAMERA`. The manifest marks `android.hardware.camera` as **required**, so the Play Store would hide the app from devices without a camera even though no screen uses the camera yet.
+`INTERNET` only. The manifest declares no camera permission or hardware feature, so the app installs on devices without a camera.
 
 ## Tests
 

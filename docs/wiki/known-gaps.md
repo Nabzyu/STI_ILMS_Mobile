@@ -20,7 +20,6 @@ Updated 2026-11-12 for branch `feat/october-features`: print submit, mark-as-rea
 - **Session cleared but UI stays** — when `unwrap` clears the stored session on a JWT/deactivation code, the in-memory session and current screen remain until navigation or restart.
 - **Theme choice is not persisted** across app restarts.
 - **Messages and Notifications top-bar icons** go to the same screen and show the same count.
-- `QrLoginScreen` exists but is only used by previews.
 
 ## Security notes
 
@@ -29,6 +28,5 @@ Updated 2026-11-12 for branch `feat/october-features`: print submit, mark-as-rea
 
 ## Build / dependency notes
 
-- CameraX and ML Kit barcode scanning are dependencies but unused; camera is declared as a required hardware feature.
 - No instrumented tests; repository and mapping logic are untested.
 - Source directories don't match package names (see [Architecture](architecture.md#source-layout)).
