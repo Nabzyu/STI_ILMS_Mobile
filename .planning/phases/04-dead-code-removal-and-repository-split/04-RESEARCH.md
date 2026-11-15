@@ -414,12 +414,12 @@ Not applicable beyond the project's own decisions: ViewModels are deliberately o
 | A4 | Leaving `LoginChallenge`/`PageCursor`/`StoredSession` out of the D-08 move is acceptable ("flow/helper types are not domain models") | Pitfall 8 | User may want them in `data/models/`; adds ~10 import edits |
 | A5 | Leaving the empty `androidTest` directory is acceptable | Pitfall 9 | Trivial: one `rmdir` |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **D-03 "unchanged" vs the reflection test.** `LogoutClearsStateTest` needs its field-discovery helper rewritten (not just imports). What we know: assertions and thresholds can stay identical. Unclear: whether Ethan treats this as within D-03. Recommendation: do it, state it in the plan, keep every assertion and threshold.
-2. **`AddToCartResult` placement** (Pitfall 7): one screen edit or a facade-nested enum. Recommendation: move to `data/models/` and edit `BookDetailScreen`.
-3. **Does lists or catalog own borrowing history?** Recommendation in Couplings: lists, with `catalog -> lists` edge only for `submitBorrowCart`.
-4. **Untested guard gaps** (`loadMyBooks`, `loadProfile`, notification mutators lack `tracked`) are real but out of scope. Recommend logging as a backlog item, not fixing here.
+1. **D-03 "unchanged" vs the reflection test.** `LogoutClearsStateTest` needs its field-discovery helper rewritten (not just imports). What we know: assertions and thresholds can stay identical. Unclear: whether Ethan treats this as within D-03. Recommendation: do it, state it in the plan, keep every assertion and threshold. RESOLVED by the D-03 amendment (a) of 2026-11-15 (CONTEXT.md): only the field-discovery helpers change; every assertion, the six named fields and the `>= 30` floor stay (plan 04-01 Task 3).
+2. **`AddToCartResult` placement** (Pitfall 7): one screen edit or a facade-nested enum. Recommendation: move to `data/models/` and edit `BookDetailScreen`. RESOLVED by D-08 (clarified 2026-11-15) and the SC3 acknowledgement: the enum moves to `data/models/`, and the three qualifiers in `BookDetailScreen.kt` change (plan 04-04 Task 1).
+3. **Does lists or catalog own borrowing history?** Recommendation in Couplings: lists, with `catalog -> lists` edge only for `submitBorrowCart`. RESOLVED by D-02: borrowing history belongs to dashboard lists, and catalog reaches it only through the `catalog -> lists` edge in `submitBorrowCart` (plans 04-08 and 04-09).
+4. **Untested guard gaps** (`loadMyBooks`, `loadProfile`, notification mutators lack `tracked`) are real but out of scope. Recommend logging as a backlog item, not fixing here. RESOLVED: deferred to the backlog; this phase moves those loaders verbatim and adds no guard (extraction rules in plan 04-07).
 
 ## Environment Availability
 

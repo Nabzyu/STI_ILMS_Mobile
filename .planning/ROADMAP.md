@@ -111,7 +111,38 @@ Plans:
   3. `LibraryRepository` is a facade over feature repositories (auth/session, catalog, dashboard lists, printing, profile). Screens compile against it unchanged, and every unit test passes, including the Phase 1-2 safety net
   4. On the emulator a student can sign in, browse the catalog, use the cart, view history, request a print and sign out, exactly as before the split
   5. No empty package directories remain, and each layer has one model home
-**Plans**: TBD
+**Plans**: 10 plans
+
+Plans:
+**Wave 1**
+- [ ] 04-01-PLAN.md — Safety net on the monolith: CartFlowTest, ProfileSaveTest, PrintingGuardsTest, LibraryRepositoryFacadeTest; LogoutClearsStateTest scans an owner list (CLN-01)
+
+**Wave 2** *(blocked on Wave 1: one Gradle module and build dir)*
+- [ ] 04-02-PLAN.md — Staff removal: direct role-name check, D-06 reason and message at restore, one copy constant, staff notice rendered at 200%, staff home and librarian type deleted (CLN-03)
+
+**Wave 3** *(blocked on Wave 2: shares ScreenPreviews.kt and wiki pages)*
+- [ ] 04-03-PLAN.md — Camera and QR removal: manifest, Gradle and catalog lines, release APK and classpath proven camera-free, camera-less emulator run, QR login screen deleted, route renamed to attendance (CLN-02)
+
+**Wave 4** *(blocked on Wave 3)*
+- [ ] 04-04-PLAN.md — One model home, part 1: AddToCartResult and the six helper-file domain types moved to data/models, import and qualifier-only screen edits (CLN-04)
+
+**Wave 5** *(blocked on Wave 4; shares LibraryModels.kt, LibraryRepository.kt and the preview files)*
+- [ ] 04-05-PLAN.md — One model home, part 2: UserType moved to data/models by git mv (package line only), its 17 importers swapped in one change (CLN-04)
+
+**Wave 6** *(blocked on Wave 5; shares LibraryModels.kt, LibraryRepository.kt and ScreenPreviews.kt)*
+- [ ] 04-06-PLAN.md — One model home, part 3: the five sign-in types moved to data/models, wiki lines, empty package directories deleted, thirteen-declaration gate (CLN-04)
+
+**Wave 7** *(blocked on Wave 6; every split plan rewrites LibraryRepository.kt)*
+- [ ] 04-07-PLAN.md — AuthSessionRepository (session, one lock, tracked, load epoch, sign-out reset through one facade call) and ProfileRepository (CLN-01)
+
+**Wave 8** *(blocked on Wave 7)*
+- [ ] 04-08-PLAN.md — PrintingRepository with shared RepositoryHelpers.kt, then DashboardListsRepository (CLN-01)
+
+**Wave 9** *(blocked on Wave 8)*
+- [ ] 04-09-PLAN.md — CatalogRepository; facade left with forwarders, refreshStudentData and clearFeatureData; facade invariant tests; wiki (CLN-01)
+
+**Wave 10** *(blocked on Wave 9; needs a human to sign in)*
+- [ ] 04-10-PLAN.md — Phase gate: every build and static gate, camera-less emulator, student smoke (catalog, cart, history, print quote, sign out) (CLN-01, CLN-02, CLN-03, CLN-04)
 
 ### Phase 5: Theme, Top Bar and UI Tests
 **Goal**: The theme and top bar behave the way students expect, and automated UI tests guard sign-in and session-end routing on the final screens
@@ -144,6 +175,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Sign-in Contract and Session End | 4/4 | Complete    | 2026-11-14 |
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
 | 3. Security Hardening | 7/7 | Complete    | 2026-11-15 |
-| 4. Dead Code Removal and Repository Split | 0/TBD | Not started | - |
+| 4. Dead Code Removal and Repository Split | 0/10 | Planned | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
 | 6. Signed Release APK | 0/TBD | Not started | - |
