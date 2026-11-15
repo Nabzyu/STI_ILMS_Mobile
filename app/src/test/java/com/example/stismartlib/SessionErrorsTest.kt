@@ -3,6 +3,9 @@ package com.example.stismartlib
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.SESSION_IDLE_CODE
 import com.example.stismartlib.network.endsSession
+import com.example.stismartlib.network.accessTokenFromSetCookie
+import com.example.stismartlib.network.deviceCookieFromSetCookie
+import com.example.stismartlib.network.deviceSessionIdOf
 import com.example.stismartlib.network.isAuthHandshakePath
 import com.example.stismartlib.network.resolveErrorCode
 import com.example.stismartlib.ui.feedback.sessionEndedMessage
@@ -10,6 +13,7 @@ import com.example.stismartlib.ui.feedback.userFacingMessage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SessionErrorsTest {
@@ -90,5 +94,36 @@ class SessionErrorsTest {
         assertTrue(sessionEndedMessage(SESSION_IDLE_CODE).contains("10 minutes"))
         assertEquals("Your session has ended. Please sign in again.", sessionEndedMessage("SESSION_EXPIRED"))
         assertEquals("Please sign in again to continue.", sessionEndedMessage("JWT_INVALID"))
+    }
+
+    @Test
+    fun readsTheAccessTokenFromSetCookie() {
+        val headers = listOf(
+            "__Host-library-device-abc=dev; Path=/; HttpOnly; Secure",
+            "__Host-library-token=eyJ.a.b; Max-Age=600; Path=/; HttpOnly; Secure; SameSite=Lax",
+        )
+        assertEquals("eyJ.a.b", accessTokenFromSetCookie(headers))
+        assertEquals("eyJ.c.d", accessTokenFromSetCookie(listOf("library-token=eyJ.c.d; Path=/")))
+    }
+
+    @Test
+    fun aClearedOrMissingAccessCookieGivesNoToken() {
+        assertNull(accessTokenFromSetCookie(listOf("__Host-library-token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT")))
+        assertNull(accessTokenFromSetCookie(listOf("__Host-library-device-abc=dev; Path=/")))
+        assertNull(accessTokenFromSetCookie(emptyList()))
+    }
+
+    @Test
+    fun keepsTheNewDeviceCookieAndItsSessionId() {
+        val id = "0f8e7c1a-2b3d-4e5f-8a9b-0c1d2e3f4a5b"
+        val headers = listOf(
+            "__Host-library-device-old=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT",
+            "__Host-library-token=eyJ.a.b; Path=/; HttpOnly",
+            "__Host-library-device-$id=tok_43chars; Path=/; HttpOnly; Secure; SameSite=Strict",
+        )
+        val cookie = deviceCookieFromSetCookie(headers)
+        assertEquals("__Host-library-device-$id=tok_43chars", cookie)
+        assertEquals(id, deviceSessionIdOf(cookie!!))
+        assertNull(deviceCookieFromSetCookie(listOf("__Host-library-token=eyJ.a.b; Path=/")))
     }
 }

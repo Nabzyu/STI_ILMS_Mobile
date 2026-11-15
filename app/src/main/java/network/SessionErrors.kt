@@ -36,3 +36,28 @@ fun endsSession(code: String, isAuthHandshake: Boolean): Boolean =
 
 /** Client-side reason: the app saw no interaction for 10 minutes and signed the user out itself. */
 const val SESSION_IDLE_CODE = "SESSION_IDLE"
+
+private val DEVICE_COOKIE_PREFIXES = listOf("__Host-library-device-", "library-device-")
+
+/** The device cookie (`name=value`) a sign-in reply sets; a cleared (empty) one is skipped. */
+fun deviceCookieFromSetCookie(setCookieHeaders: List<String>): String? =
+    setCookieHeaders.firstNotNullOfOrNull { header ->
+        header.substringBefore(';').trim().takeIf { pair ->
+            DEVICE_COOKIE_PREFIXES.any { pair.startsWith(it) } && pair.substringAfter('=', "").isNotBlank()
+        }
+    }
+
+/** The `device_session_id` the server pairs with a device [cookie]: the part of its name after the prefix. */
+fun deviceSessionIdOf(cookie: String): String = cookie.substringBefore('=').substringAfter("library-device-")
+
+private val ACCESS_TOKEN_COOKIES = setOf("__Host-library-token", "library-token")
+
+/**
+ * The server now sends the JWT only as an httpOnly `Set-Cookie` and still accepts it as a bearer
+ * token. Returns that JWT from the reply's `Set-Cookie` values; a cleared (empty) cookie gives null.
+ */
+fun accessTokenFromSetCookie(setCookieHeaders: List<String>): String? =
+    setCookieHeaders.firstNotNullOfOrNull { header ->
+        val pair = header.substringBefore(';').trim()
+        pair.substringAfter('=', "").takeIf { pair.substringBefore('=') in ACCESS_TOKEN_COOKIES && it.isNotBlank() }
+    }

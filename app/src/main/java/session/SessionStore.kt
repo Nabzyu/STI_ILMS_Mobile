@@ -24,6 +24,10 @@ interface SessionStorage {
     fun updateToken(token: String)
     fun clear()
     fun userType(): UserType
+
+    /** Device cookie `name=value` from the last sign-in; kept across sign-outs so the server can tell this device. */
+    fun deviceCookie(): String? = null
+    fun saveDeviceCookie(cookie: String) {}
 }
 
 private const val TAG = "SessionStore"
@@ -32,6 +36,7 @@ private const val KEY_ACCOUNT_ID = "account_id"
 private const val KEY_SCHOOL_ID = "school_id"
 private const val KEY_FULL_NAME = "full_name"
 private const val KEY_ROLE = "role"
+private const val KEY_DEVICE_COOKIE = "device_cookie"
 private const val PREFS_ENCRYPTED = "smartlib_session"
 private const val PREFS_FALLBACK = "smartlib_session_fallback"
 
@@ -171,7 +176,20 @@ internal class PrefsSessionStorage(
     }
 
     override fun clear() {
-        write({ it.clear() }) { prefs.edit().clear().commit() }
+        // Keeps KEY_DEVICE_COOKIE: it names this device, not the signed-in session.
+        write({ it.clear() }) {
+            prefs.edit().apply {
+                listOf(KEY_TOKEN, KEY_ACCOUNT_ID, KEY_SCHOOL_ID, KEY_FULL_NAME, KEY_ROLE).forEach(::remove)
+            }.commit()
+        }
+    }
+
+    override fun deviceCookie(): String? =
+        if (memory != null) null else readOrNull { prefs.getString(KEY_DEVICE_COOKIE, null) }
+
+    override fun saveDeviceCookie(cookie: String) {
+        // Best effort: without it the server only asks to switch devices again.
+        if (memory == null) readOrNull { prefs.edit().putString(KEY_DEVICE_COOKIE, cookie).commit() }
     }
 
     override fun userType(): UserType = UserType.fromServerRole(getSession()?.role)

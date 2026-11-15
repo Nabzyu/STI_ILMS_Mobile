@@ -72,7 +72,10 @@ interface LibraryApi {
     suspend fun login(@Body body: LoginRequest): Response<ApiEnvelope<LoginData>>
 
     @POST("api/v1/auth/login/verify")
-    suspend fun loginVerify(@Body body: LoginVerifyRequest): Response<ApiEnvelope<LoginData>>
+    suspend fun loginVerify(
+        @Body body: LoginVerifyRequest,
+        @Header("Cookie") deviceCookie: String? = null,
+    ): Response<ApiEnvelope<LoginData>>
 
     @POST("api/v1/auth/login/resend")
     suspend fun loginResend(@Body body: LoginResendRequest): Response<ApiEnvelope<LoginResendData>>

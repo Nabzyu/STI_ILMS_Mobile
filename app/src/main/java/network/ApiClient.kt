@@ -4,6 +4,7 @@ import com.example.stismartlib.BuildConfig
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.PaginationDto
 import com.example.stismartlib.session.SessionStorage
+import com.example.stismartlib.network.dto.LoginData
 import com.google.gson.Gson
 import com.google.gson.JsonSyntaxException
 import com.google.gson.reflect.TypeToken
@@ -139,6 +140,20 @@ object ApiClient {
         val sent = response.raw().request.header("Authorization")?.removePrefix("Bearer ")
         val current = if (::sessionStore.isInitialized) sessionStore.getToken() else null
         return sent != null && sent == current
+    }
+
+    /** The JWT from this reply's `Set-Cookie`, for servers that no longer put it in the body. */
+    fun accessTokenCookie(response: Response<*>): String? =
+        accessTokenFromSetCookie(response.headers().values("Set-Cookie"))
+
+    /** The stored device cookie, sent back on the code check so the server knows this device. */
+    fun deviceCookie(): String? = if (::sessionStore.isInitialized) sessionStore.deviceCookie() else null
+
+    /** [unwrap] for sign-in replies: fills `token` from the `Set-Cookie` header when the body has none. */
+    fun unwrapSignIn(response: Response<ApiEnvelope<LoginData>>): LoginData {
+        val data = unwrap(response)
+        deviceCookieFromSetCookie(response.headers().values("Set-Cookie"))?.let { sessionStore.saveDeviceCookie(it) }
+        return if (data.token.isNullOrBlank()) data.copy(token = accessTokenCookie(response)) else data
     }
 
     /** Like [unwrap], and also returns `meta.pagination` (catalog and research lists). */

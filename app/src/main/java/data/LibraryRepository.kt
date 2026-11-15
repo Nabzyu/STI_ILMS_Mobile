@@ -37,6 +37,7 @@ import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.SESSION_IDLE_CODE
 import com.example.stismartlib.network.SessionEndingCodes
+import com.example.stismartlib.network.deviceSessionIdOf
 import com.example.stismartlib.network.dto.BookCatalogItemDto
 import com.example.stismartlib.network.dto.BorrowSubmitRequest
 import com.example.stismartlib.network.dto.BorrowingItemDto
@@ -275,9 +276,7 @@ class LibraryRepository(
             val normalizedSchoolId = normalizeSchoolId(schoolId)
             // Drop any previous token so login is not sent with a stale Authorization header.
             endLocalSession()
-            val data = ApiClient.unwrap(
-                ApiClient.api.login(loginRequestFor(normalizedSchoolId, password)),
-            )
+            val data = ApiClient.unwrapSignIn(ApiClient.api.login(loginRequestFor(normalizedSchoolId, password)))
             when (val step = interpretLoginData(data, normalizedSchoolId)) {
                 is LoginStep.CodeRequired -> LoginOutcome.CodeRequired(step.challenge)
                 is LoginStep.Authenticated -> {
@@ -296,14 +295,21 @@ class LibraryRepository(
     suspend fun verifyLoginCode(schoolId: String, challengeId: String, code: String): LoginOutcome =
         withContext(Dispatchers.IO) {
             lastError = null
-            val data = ApiClient.unwrap(ApiClient.api.loginVerify(LoginVerifyRequest(challengeId, code.trim())))
+            val data = ApiClient.deviceCookie().let { cookie ->
+                ApiClient.unwrapSignIn(
+                    ApiClient.api.loginVerify(
+                        LoginVerifyRequest(challengeId, code.trim(), cookie?.let(::deviceSessionIdOf)),
+                        cookie,
+                    ),
+                )
+            }
             finishSignIn(interpretLoginData(data, normalizeSchoolId(schoolId)))
         }
 
     /** Ends the other live session on the server and signs in on this device. */
     suspend fun switchDevice(schoolId: String, switchToken: String) = withContext(Dispatchers.IO) {
         lastError = null
-        val data = ApiClient.unwrap(ApiClient.api.deviceSwitch(DeviceSwitchRequest(switchToken)))
+        val data = ApiClient.unwrapSignIn(ApiClient.api.deviceSwitch(DeviceSwitchRequest(switchToken)))
         // A second switch prompt here would loop; the server only sends one when a new session appeared.
         if (finishSignIn(interpretLoginData(data, normalizeSchoolId(schoolId))) != LoginOutcome.SignedIn) {
             throw deviceSwitchError()
@@ -446,9 +452,11 @@ class LibraryRepository(
         if (!session.isAuthenticated) return
         val accountId = session.accountId
         try {
-            val data = ApiClient.unwrap(ApiClient.api.sessionActivity())
+            val response = ApiClient.api.sessionActivity()
+            val data = ApiClient.unwrap(response)
             if (session.isStillSignedInAs(accountId)) {
-                data.token?.takeIf { it.isNotBlank() }?.let(sessionStore::updateToken)
+                (data.token?.takeIf { it.isNotBlank() } ?: ApiClient.accessTokenCookie(response))
+                    ?.let(sessionStore::updateToken)
                 activityTracker.markPinged(clock())
             }
         } catch (_: ApiException) {

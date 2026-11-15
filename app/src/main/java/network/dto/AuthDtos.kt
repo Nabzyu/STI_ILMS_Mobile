@@ -63,6 +63,8 @@ data class DeviceSwitchRequest(
 data class LoginVerifyRequest(
     @SerializedName("challenge_id") val challengeId: String,
     val code: String,
+    /** Pairs with the device cookie; Gson leaves it out when null. */
+    @SerializedName("device_session_id") val deviceSessionId: String? = null,
 )
 
 data class LoginResendRequest(
