@@ -27,9 +27,7 @@ import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.InLibraryUse
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.LibrarySession
-import com.example.stismartlib.data.models.LoginChallenge
 import com.example.stismartlib.data.models.LoginOutcome
-import com.example.stismartlib.data.models.LoginStep
 import com.example.stismartlib.data.models.MyBook
 import com.example.stismartlib.data.models.NotificationCategory
 import com.example.stismartlib.data.models.NotificationItem
@@ -44,9 +42,6 @@ import com.example.stismartlib.data.models.Reservation
 import com.example.stismartlib.data.models.UserProfile
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
-import com.example.stismartlib.network.SESSION_IDLE_CODE
-import com.example.stismartlib.network.SessionEndingCodes
-import com.example.stismartlib.network.deviceSessionIdOf
 import com.example.stismartlib.network.dto.BookCatalogItemDto
 import com.example.stismartlib.network.dto.BorrowSubmitRequest
 import com.example.stismartlib.network.dto.BorrowingItemDto
@@ -55,12 +50,6 @@ import com.example.stismartlib.network.dto.CatalogViewerDto
 import com.example.stismartlib.network.dto.ClearanceRecordDto
 import com.example.stismartlib.network.dto.FineReceiptDto
 import com.example.stismartlib.network.dto.InLibraryUseDto
-import com.example.stismartlib.network.dto.LoginResendRequest
-import com.example.stismartlib.network.dto.DeviceSwitchRequest
-import com.example.stismartlib.network.dto.LoginVerifyRequest
-import com.example.stismartlib.network.dto.PasswordRecoveryRequest
-import com.example.stismartlib.network.dto.PasswordRecoveryVerifyRequest
-import com.example.stismartlib.network.dto.PasswordResetRequest
 import com.example.stismartlib.network.dto.PrintReceiptDto
 import com.example.stismartlib.network.dto.PrintRequestDto
 import com.example.stismartlib.network.dto.ProfileAvatarDto
@@ -68,27 +57,15 @@ import com.example.stismartlib.network.dto.ProfileMeDto
 import com.example.stismartlib.network.dto.ProfileUpdateRequest
 import com.example.stismartlib.network.dto.ResearchCatalogItemDto
 import com.example.stismartlib.network.dto.ReserveRequestDto
-import com.example.stismartlib.network.dto.RosterBeginRequest
-import com.example.stismartlib.network.dto.RosterCompleteRequest
-import com.example.stismartlib.network.dto.RosterVerifyRequest
-import com.example.stismartlib.session.SessionActivityTracker
 import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.data.models.UserType
-import com.example.stismartlib.ui.auth.normalizeSchoolId
-import com.example.stismartlib.ui.feedback.STAFF_ACCOUNT_MESSAGE
 import com.example.stismartlib.ui.feedback.userFacingMessage
-import kotlinx.coroutines.CoroutineExceptionHandler
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
@@ -101,38 +78,66 @@ class LibraryRepository(
     private val sessionStore: SessionStorage,
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
 ) {
-    var session by mutableStateOf(LibrarySession())
+    internal val auth = AuthSessionRepository(sessionStore, clock) { clearFeatureData() }
 
-    /** Why the last session ended without a sign-out (server code or [SESSION_IDLE_CODE]). */
-    var sessionEndReason by mutableStateOf<String?>(null)
-        private set
+    var session: LibrarySession
+        get() = auth.session
+        set(value) {
+            auth.session = value
+        }
+    val sessionEndReason: String? get() = auth.sessionEndReason
+    val isLoading: Boolean get() = auth.isLoading
+    val lastError: String? get() = auth.lastError
+    val lastRefreshFailures: Int get() = auth.lastRefreshFailures
+    val pendingResetToken: String? get() = auth.pendingResetToken
+    val pendingActivationGrant: String? get() = auth.pendingActivationGrant
 
-    private val activityTracker = SessionActivityTracker()
-    private val backgroundScope =
-        CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
+    fun setUserType(userType: UserType) = auth.setUserType(userType)
 
-    /** Held while a load writes its result and while a session ends, so a reply cannot land between the account check and its write. */
-    private val sessionWriteLock = Any()
-    private var activityJob: Job? = null
-        private set
+    /** Preview / demo seed; not used by production API flows. */
+    fun applyPreviewSessionEndReason(code: String) = auth.applyPreviewSessionEndReason(code)
 
-    var isLoading by mutableStateOf(false)
-        private set
+    suspend fun login(schoolId: String, password: String): LoginOutcome = auth.login(schoolId, password)
 
-    // Both guarded by sessionWriteLock: overlapping loads share isLoading, and a sign-out starts a new epoch.
-    private var activeLoads = 0
-    private var loadEpoch = 0
+    suspend fun verifyLoginCode(schoolId: String, challengeId: String, code: String): LoginOutcome =
+        auth.verifyLoginCode(schoolId, challengeId, code)
 
-    var lastError by mutableStateOf<String?>(null)
-        private set
+    suspend fun switchDevice(schoolId: String, switchToken: String) = auth.switchDevice(schoolId, switchToken)
 
-    /**
-     * How many startup loads failed in the last [refreshStudentData], not counting 404s; the overview
-     * warns when above zero. A 404 is a route the hosted API does not mount, which a retry cannot fix,
-     * so counting it would show the banner on every launch. List screens still show their own errors.
-     */
-    var lastRefreshFailures by mutableStateOf(0)
-        private set
+    suspend fun resendLoginCode(challengeId: String): Int = auth.resendLoginCode(challengeId)
+
+    suspend fun requestPasswordReset(identifier: String): PasswordResetChallenge =
+        auth.requestPasswordReset(identifier)
+
+    fun clearPendingRecovery() = auth.clearPendingRecovery()
+
+    suspend fun verifyPasswordResetCode(challengeId: String, code: String): String =
+        auth.verifyPasswordResetCode(challengeId, code)
+
+    suspend fun resetPassword(challengeId: String, resetToken: String, password: String, confirmation: String) =
+        auth.resetPassword(challengeId, resetToken, password, confirmation)
+
+    fun onServerSessionEnded(code: String) = auth.onServerSessionEnded(code)
+
+    fun consumeSessionEndReason(): String? = auth.consumeSessionEndReason()
+
+    fun onUserInteraction() = auth.onUserInteraction()
+
+    fun checkIdleTimeout() = auth.checkIdleTimeout()
+
+    suspend fun activationAvailability(): ActivationAvailability = auth.activationAvailability()
+
+    suspend fun beginActivation(schoolId: String): String = auth.beginActivation(schoolId)
+
+    suspend fun verifyActivationCode(challengeId: String, code: String): String =
+        auth.verifyActivationCode(challengeId, code)
+
+    suspend fun completeActivation(challengeId: String, grant: String, password: String, confirmation: String): String? =
+        auth.completeActivation(challengeId, grant, password, confirmation)
+
+    suspend fun restoreSession(): Boolean = auth.restoreSession()
+
+    fun logout(): Job? = auth.logout()
 
     val cart = mutableStateListOf<CartItem>()
     val books = mutableStateListOf<Book>()
@@ -209,18 +214,9 @@ class LibraryRepository(
     var clearanceError by mutableStateOf<String?>(null)
         private set
 
-    fun setUserType(userType: UserType) {
-        session = session.copy(userType = userType)
-    }
-
     /** Preview / demo seed; not used by production API flows. */
     fun applyPreviewDashboardSummary(summary: DashboardSummary) {
         dashboardSummary = summary
-    }
-
-    /** Preview / demo seed; not used by production API flows. */
-    fun applyPreviewSessionEndReason(code: String) {
-        sessionEndReason = code
     }
 
     /** Preview / demo seed; not used by production API flows. */
@@ -280,326 +276,8 @@ class LibraryRepository(
     fun allCartItemsAvailable(): Boolean =
         cart.isNotEmpty() && cart.all { it.isAvailable }
 
-    /**
-     * Student and Faculty sign-in through the server's `user` portal; they get
-     * [LoginOutcome.CodeRequired] and finish with [verifyLoginCode]. Librarian and staff accounts
-     * use the website for now (the server's separate `staff` portal isn't offered in the app).
-     */
-    suspend fun login(schoolId: String, password: String): LoginOutcome =
-        withContext(Dispatchers.IO) {
-            lastError = null
-            val normalizedSchoolId = normalizeSchoolId(schoolId)
-            // Drop any previous token so login is not sent with a stale Authorization header.
-            endLocalSession()
-            val data = ApiClient.unwrapSignIn(ApiClient.api.login(loginRequestFor(normalizedSchoolId, password)))
-            when (val step = interpretLoginData(data, normalizedSchoolId)) {
-                is LoginStep.CodeRequired -> LoginOutcome.CodeRequired(step.challenge)
-                is LoginStep.Authenticated -> {
-                    completeSignIn(step)
-                    LoginOutcome.SignedIn
-                }
-                // Student/Faculty always get a code first; staff sign-in is website-only.
-                is LoginStep.DeviceSwitchRequired -> throw deviceSwitchError()
-            }
-        }
-
-    /**
-     * Second step for Student/Faculty: exchange the emailed 6-digit code for a session.
-     * Returns [LoginOutcome.DeviceSwitchRequired] when another session is live; finish with [switchDevice].
-     */
-    suspend fun verifyLoginCode(schoolId: String, challengeId: String, code: String): LoginOutcome =
-        withContext(Dispatchers.IO) {
-            lastError = null
-            val data = ApiClient.deviceCookie().let { cookie ->
-                ApiClient.unwrapSignIn(
-                    ApiClient.api.loginVerify(
-                        LoginVerifyRequest(challengeId, code.trim(), cookie?.let(::deviceSessionIdOf)),
-                        cookie,
-                    ),
-                )
-            }
-            finishSignIn(interpretLoginData(data, normalizeSchoolId(schoolId)))
-        }
-
-    /** Ends the other live session on the server and signs in on this device. */
-    suspend fun switchDevice(schoolId: String, switchToken: String) = withContext(Dispatchers.IO) {
-        lastError = null
-        val data = ApiClient.unwrapSignIn(ApiClient.api.deviceSwitch(DeviceSwitchRequest(switchToken)))
-        // A second switch prompt here would loop; the server only sends one when a new session appeared.
-        if (finishSignIn(interpretLoginData(data, normalizeSchoolId(schoolId))) != LoginOutcome.SignedIn) {
-            throw deviceSwitchError()
-        }
-    }
-
-    private fun finishSignIn(step: LoginStep): LoginOutcome = when (step) {
-        is LoginStep.Authenticated -> {
-            completeSignIn(step)
-            LoginOutcome.SignedIn
-        }
-        is LoginStep.DeviceSwitchRequired -> LoginOutcome.DeviceSwitchRequired(step.switchToken)
-        is LoginStep.CodeRequired ->
-            throw ApiException("The server returned an incomplete login response.", "INVALID_LOGIN_RESPONSE")
-    }
-
-    private fun deviceSwitchError() = ApiException(
-        "This account is signed in on another device. Sign out there, or switch devices from the library website.",
-        DEVICE_SWITCH_REQUIRED,
-    )
-
-    /** Sends a new code (the previous one stops working). Returns seconds until the next resend. */
-    suspend fun resendLoginCode(challengeId: String): Int = withContext(Dispatchers.IO) {
-        ApiClient.unwrap(ApiClient.api.loginResend(LoginResendRequest(challengeId))).resendAfter ?: 60
-    }
-
-    /**
-     * Step 1 of password recovery (Student accounts only; the server's staff option is for desk staff,
-     * who are not supported in the app yet). The server always answers with a challenge and a
-     * neutral message, even when no account matches.
-     */
-    suspend fun requestPasswordReset(identifier: String): PasswordResetChallenge =
-        withContext(Dispatchers.IO) {
-            val data = ApiClient.unwrap(
-                ApiClient.api.passwordRecoveryRequest(
-                    PasswordRecoveryRequest(identifier = identifier.trim()),
-                ),
-            )
-            val challengeId = data.challengeId?.takeIf { it.isNotBlank() }
-                ?: throw ApiException("Password reset is unavailable right now. Please try again.", "INVALID_RECOVERY_RESPONSE")
-            PasswordResetChallenge(challengeId, data.message?.takeIf { it.isNotBlank() })
-        }
-
-    /**
-     * Short-lived reset token and activation grant. Held in memory only: they survive screen rotation
-     * but not the app being closed, and are never written to disk or saved instance state.
-     */
-    var pendingResetToken: String? = null
-        private set
-    var pendingActivationGrant: String? = null
-        private set
-
-    fun clearPendingRecovery() {
-        pendingResetToken = null
-        pendingActivationGrant = null
-    }
-
-    /** Step 2: exchange the emailed code for a short-lived reset token (kept in memory only). */
-    suspend fun verifyPasswordResetCode(challengeId: String, code: String): String = withContext(Dispatchers.IO) {
-        val token = ApiClient.unwrap(ApiClient.api.passwordRecoveryVerify(PasswordRecoveryVerifyRequest(challengeId, code.trim())))
-            .resetToken?.takeIf { it.isNotBlank() }
-            ?: throw ApiException("Password reset is unavailable right now. Please try again.", "INVALID_RECOVERY_RESPONSE")
-        pendingResetToken = token
-        token
-    }
-
-    /** Step 3: set the new password. The server signs the account out everywhere. */
-    suspend fun resetPassword(challengeId: String, resetToken: String, password: String, confirmation: String) =
-        withContext(Dispatchers.IO) {
-            ApiClient.unwrap(
-                ApiClient.api.passwordReset(PasswordResetRequest(challengeId, resetToken, password, confirmation)),
-            )
-            pendingResetToken = null
-            Unit
-        }
-
-    private fun completeSignIn(step: LoginStep.Authenticated) {
-        // The user portal never returns these roles today; this guards against a server change.
-        if (UserType.isStaffAccountRole(step.role)) {
-            sessionStore.clear()
-            throw ApiException(STAFF_ACCOUNT_MESSAGE, "STAFF_ACCOUNT_NOT_SUPPORTED")
-        }
-        val userType = UserType.fromServerRole(step.role)
-        sessionStore.save(
-            token = step.token,
-            accountId = step.accountId,
-            schoolId = step.schoolId,
-            fullName = step.fullName,
-            role = step.role.ifBlank { userType.displayName },
-        )
-        session = LibrarySession(
-            userType = userType,
-            userName = step.fullName,
-            schoolId = step.schoolId,
-            accountId = step.accountId,
-            isAuthenticated = true,
-        )
-        sessionEndReason = null
-        activityTracker.start(clock())
-    }
-
-    /** Called by [ApiClient] after a session-ending error code (stored token already cleared). */
-    fun onServerSessionEnded(code: String) {
-        synchronized(sessionWriteLock) {
-            if (!session.isAuthenticated) return
-            endLocalSession()
-            sessionEndReason = code
-        }
-    }
-
-    /** Hands the reason the last session ended to the login screen, once. */
-    fun consumeSessionEndReason(): String? = sessionEndReason.also { sessionEndReason = null }
-
-    /**
-     * Any touch or key press counts as activity (like the web app's pointer/key listeners).
-     * Pings `/auth/activity` at most every 30 s, always following the latest interaction.
-     */
-    fun onUserInteraction() {
-        if (!session.isAuthenticated || !activityTracker.isActive) return
-        val now = clock()
-        if (activityTracker.isIdleExpired(now)) {
-            endIdleSession()
-            return
-        }
-        activityTracker.recordInteraction(now)
-        if (activityJob?.isActive == true) return
-        val wait = activityTracker.delayUntilNextPing(now)
-        activityJob = backgroundScope.launch {
-            delay(wait)
-            sendActivity()
-        }
-    }
-
-    /** Call when the app returns to the foreground: ends a session idle for 10 minutes or more. */
-    fun checkIdleTimeout() {
-        if (session.isAuthenticated && activityTracker.isIdleExpired(clock())) endIdleSession()
-    }
-
-    private suspend fun sendActivity() {
-        if (!session.isAuthenticated) return
-        val accountId = session.accountId
-        try {
-            val response = ApiClient.api.sessionActivity()
-            val data = ApiClient.unwrap(response)
-            if (session.isStillSignedInAs(accountId)) {
-                (data.token?.takeIf { it.isNotBlank() } ?: ApiClient.accessTokenCookie(response))
-                    ?.let(sessionStore::updateToken)
-                activityTracker.markPinged(clock())
-            }
-        } catch (_: ApiException) {
-            // Session-ending codes are handled through ApiClient.onSessionEnded; others retry on next touch.
-        } catch (_: IOException) {
-            // Offline: the next interaction retries.
-        }
-    }
-
-    private fun endIdleSession() {
-        endLocalSession()
-        sessionEndReason = SESSION_IDLE_CODE
-    }
-
-    private fun endLocalSession() {
-        synchronized(sessionWriteLock) {
-            activityJob?.cancel()
-            activityJob = null
-            activityTracker.stop()
-            sessionStore.clear()
-            clearLocalData()
-            clearPendingRecovery()
-            session = LibrarySession()
-        }
-    }
-
     private companion object {
         const val MAX_PRINT_DOCUMENT_BYTES = 4 * 1024 * 1024
-    }
-
-    /** Whether Student account activation is open this semester. */
-    suspend fun activationAvailability(): ActivationAvailability = withContext(Dispatchers.IO) {
-        val data = ApiClient.unwrap(ApiClient.api.rosterStatus())
-        activationAvailability(data.enabled, data.open)
-    }
-
-    /**
-     * Step 1 of activation: the server emails a code to the roster's school email when the Student ID is
-     * eligible. It answers the same either way, so the app can't tell whether an email was sent.
-     */
-    suspend fun beginActivation(schoolId: String): String = withContext(Dispatchers.IO) {
-        ApiClient.unwrap(ApiClient.api.rosterBegin(RosterBeginRequest(normalizeSchoolId(schoolId))))
-            .challengeId?.takeIf { it.isNotBlank() }
-            ?: throw ApiException("Account activation is unavailable right now. Please try again.", "INVALID_ROSTER_RESPONSE")
-    }
-
-    /** Step 2: exchange the emailed code for a short-lived grant (kept in memory only). */
-    suspend fun verifyActivationCode(challengeId: String, code: String): String = withContext(Dispatchers.IO) {
-        val grant = ApiClient.unwrap(ApiClient.api.rosterVerify(RosterVerifyRequest(challengeId, code.trim())))
-            .grant?.takeIf { it.isNotBlank() }
-            ?: throw ApiException("Account activation is unavailable right now. Please try again.", "INVALID_ROSTER_RESPONSE")
-        pendingActivationGrant = grant
-        grant
-    }
-
-    /** Step 3: set the password. The account is created and active; returns its school ID for sign-in. */
-    suspend fun completeActivation(challengeId: String, grant: String, password: String, confirmation: String): String? =
-        withContext(Dispatchers.IO) {
-            val activated = ApiClient.unwrap(
-                ApiClient.api.rosterComplete(RosterCompleteRequest(challengeId, grant, password, confirmation)),
-            ).schoolId?.takeIf { it.isNotBlank() }
-            pendingActivationGrant = null
-            activated
-        }
-
-    suspend fun restoreSession(): Boolean = withContext(Dispatchers.IO) {
-        val stored = sessionStore.getSession() ?: return@withContext false
-        try {
-            val me = ApiClient.unwrap(ApiClient.api.me())
-            val accountId = me.accountId ?: me.id ?: stored.accountId
-            val schoolId = me.schoolId ?: stored.schoolId
-            val role = me.role ?: stored.role
-            // A staff session saved by an earlier app version is dropped with the staff message.
-            if (UserType.isStaffAccountRole(role)) {
-                endLocalSession()
-                sessionEndReason = "STAFF_ACCOUNT_NOT_SUPPORTED"
-                return@withContext false
-            }
-            val fullName = me.fullName?.takeIf { it.isNotBlank() } ?: stored.fullName
-            sessionStore.save(
-                token = stored.token,
-                accountId = accountId,
-                schoolId = schoolId,
-                fullName = fullName,
-                role = role,
-            )
-            session = LibrarySession(
-                userType = UserType.fromServerRole(role),
-                userName = fullName,
-                schoolId = schoolId,
-                accountId = accountId,
-                isAuthenticated = true,
-            )
-            activityTracker.start(clock())
-            // `/auth/me` does not count as activity on the server; renew the idle window now.
-            sendActivity()
-            session.isAuthenticated
-        } catch (error: ApiException) {
-            endLocalSession()
-            lastError = error.message
-            if (error.code in SessionEndingCodes) sessionEndReason = error.code
-            false
-        }
-    }
-
-    /**
-     * Clears everything locally first, then asks the server to end the signed-out session. Without that,
-     * the server's device sign-in gate refuses the next sign-in for up to 10 minutes. The returned Job is
-     * that background request, which tests join; it is null when there was no token to revoke.
-     */
-    fun logout(): Job? = synchronized(sessionWriteLock) {
-        val token = sessionStore.getToken()?.takeIf { it.isNotBlank() }
-        endLocalSession()
-        sessionEndReason = null
-        token?.let(::revokeServerSession)
-    }
-
-    private fun revokeServerSession(token: String): Job {
-        val api = ApiClient.api
-        return backgroundScope.launch {
-            // shortcut: best effort; if the request never lands (offline, app killed) the server keeps the session live up to 10 minutes and a re-sign-in in that window still shows the other-device message; upgrade to the /auth/device/switch flow if that is reported
-            try {
-                // The reply is never unwrapped, so it cannot end a session or reach onSessionEnded.
-                api.deviceLogout("Bearer $token")
-            } catch (_: IOException) {
-                // Offline: nothing to retry; local state is already cleared.
-            }
-        }
     }
 
     /**
@@ -609,7 +287,7 @@ class LibraryRepository(
     suspend fun refreshStudentData() = withContext(Dispatchers.IO) {
         if (!session.isAuthenticated) return@withContext
         val accountId = session.accountId
-        val epoch = beginLoad()
+        val epoch = auth.beginLoad()
         try {
             val loads = listOf<suspend () -> Unit>(
                 { loadBooks() },
@@ -624,66 +302,16 @@ class LibraryRepository(
                 { loadDashboardSummary() },
                 { loadAttendancePass() },
             )
-            val failures = coroutineScope { loads.map { load -> async { failureOf(load) } }.awaitAll() }.filterNotNull()
-            synchronized(sessionWriteLock) { if (session.isStillSignedInAs(accountId)) lastRefreshFailures = failures.count { (it as? ApiException)?.httpStatus != 404 } }
+            val failures = coroutineScope { loads.map { load -> async { auth.failureOf(load) } }.awaitAll() }.filterNotNull()
+            synchronized(auth.sessionWriteLock) { if (session.isStillSignedInAs(accountId)) auth.lastRefreshFailures = failures.count { (it as? ApiException)?.httpStatus != 404 } }
             if (failures.size == loads.size) throw failures.first()
         } finally {
-            endLoad(epoch)
-        }
-    }
-
-    /** Marks a load as running; hand the returned epoch to [endLoad]. */
-    private fun beginLoad(): Int = synchronized(sessionWriteLock) {
-        activeLoads++
-        isLoading = true
-        loadEpoch
-    }
-
-    /** Clears [isLoading] when the last load finishes; a load that outlived its sign-in changes nothing. */
-    private fun endLoad(epoch: Int) = synchronized(sessionWriteLock) {
-        if (epoch == loadEpoch && --activeLoads == 0) isLoading = false
-    }
-
-    private suspend fun failureOf(load: suspend () -> Unit): Exception? = try {
-        load()
-        null
-    } catch (cancelled: kotlinx.coroutines.CancellationException) {
-        throw cancelled
-    } catch (error: Exception) {
-        error
-    }
-
-    /**
-     * Fetches, then writes the result (or the list's error) only if the account that asked is still
-     * signed in. A failure is rethrown for the caller; [apply] and [setError] only assign state.
-     */
-    private suspend fun <T> tracked(
-        fetch: suspend () -> T,
-        setError: (String?) -> Unit = {},
-        fallback: String = "",
-        apply: (T) -> Unit,
-    ) {
-        val accountId = session.accountId
-        // A retry starts clean: the old error must not sit beside the loading block.
-        synchronized(sessionWriteLock) { if (session.isStillSignedInAs(accountId)) setError(null) }
-        val value = try {
-            fetch()
-        } catch (error: Exception) {
-            if (error is kotlinx.coroutines.CancellationException) throw error
-            synchronized(sessionWriteLock) {
-                if (session.isStillSignedInAs(accountId)) setError(userFacingMessage(error, fallback))
-            }
-            throw error
-        }
-        synchronized(sessionWriteLock) {
-            if (!session.isStillSignedInAs(accountId)) return
-            apply(value)
-            setError(null)
+            auth.endLoad(epoch)
         }
     }
 
     suspend fun loadBooks(query: String? = null, categoryId: Int? = null) = withContext(Dispatchers.IO) {
-        tracked(
+        auth.tracked(
             fetch = {
                 val response = ApiClient.api.books(query = query, categoryId = categoryId)
                 val (items, pagination) = ApiClient.unwrapPage(response)
@@ -775,7 +403,7 @@ class LibraryRepository(
     )
 
     suspend fun loadResearch(query: String? = null) = withContext(Dispatchers.IO) {
-        tracked(
+        auth.tracked(
             fetch = {
                 val (items, pagination) = ApiClient.unwrapPage(ApiClient.api.research(query = query))
                 items.map { it.toResearch() } to (pagination?.totalPages ?: 1)
@@ -809,7 +437,7 @@ class LibraryRepository(
 
     /** Loads borrowing history pages 1..[pages], so a refresh after an action keeps the user's place. */
     suspend fun loadBorrowingHistory(pages: Int = 1) = withContext(Dispatchers.IO) {
-        tracked(
+        auth.tracked(
             fetch = {
                 fetchPages(upTo = pages, key = { record: BorrowingRecord -> record.id }) { page ->
                     val data = ApiClient.unwrap(ApiClient.api.borrowingHistory(page = page))
@@ -893,7 +521,7 @@ class LibraryRepository(
     }
 
     suspend fun loadReservations() = withContext(Dispatchers.IO) {
-        tracked(
+        auth.tracked(
             fetch = {
                 ApiClient.unwrap(ApiClient.api.reservations()).map { item ->
                     Reservation(
@@ -927,7 +555,7 @@ class LibraryRepository(
     }
 
     suspend fun loadFines() = withContext(Dispatchers.IO) {
-        tracked(
+        auth.tracked(
             fetch = {
                 (ApiClient.unwrap(ApiClient.api.fines()).items ?: emptyList()).map { item ->
                     val unpaid = (item.balance ?: 0.0) > 0.0 ||
@@ -956,7 +584,7 @@ class LibraryRepository(
     /** Receipts are secondary to the fine list, so a failure here is shown in their own section. */
     private suspend fun loadFineReceipts() {
         orNullOnFailure {
-            tracked(
+            auth.tracked(
                 fetch = { ApiClient.unwrap(ApiClient.api.fineReceipts()).mapNotNull { it.toFineReceipt() } },
                 setError = { fineReceiptsError = it },
                 fallback = "Receipts could not be loaded.",
@@ -974,7 +602,7 @@ class LibraryRepository(
     }
 
     suspend fun loadNotifications() = withContext(Dispatchers.IO) {
-        tracked(
+        auth.tracked(
             fetch = {
                 (ApiClient.unwrap(ApiClient.api.notifications()).items ?: emptyList()).map { item ->
                     val category = when {
@@ -1003,12 +631,12 @@ class LibraryRepository(
 
     /** Occupancy and the current announcement; the dashboard hides them while this is null. */
     suspend fun loadDashboardSummary() = withContext(Dispatchers.IO) {
-        tracked(fetch = { ApiClient.unwrap(ApiClient.api.userDashboard()).toSummary() }) { dashboardSummary = it }
+        auth.tracked(fetch = { ApiClient.unwrap(ApiClient.api.userDashboard()).toSummary() }) { dashboardSummary = it }
     }
 
     /** Opening hours and closures; screens hide the schedule while this is null. */
     suspend fun loadLibrarySchedule() = withContext(Dispatchers.IO) {
-        tracked(fetch = { ApiClient.unwrap(ApiClient.api.librarySchedule()).toSchedule() }) { librarySchedule = it }
+        auth.tracked(fetch = { ApiClient.unwrap(ApiClient.api.librarySchedule()).toSchedule() }) { librarySchedule = it }
     }
 
     suspend fun markNotificationRead(notificationId: String) = withContext(Dispatchers.IO) {
@@ -1021,7 +649,7 @@ class LibraryRepository(
                 notifications[index] = notifications[index].copy(isRead = true)
             }
         } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to mark the notification as read.")
+            auth.lastError = userFacingMessage(error, "Unable to mark the notification as read.")
             throw error
         }
     }
@@ -1035,7 +663,7 @@ class LibraryRepository(
                 }
             }
         } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to mark notifications as read.")
+            auth.lastError = userFacingMessage(error, "Unable to mark notifications as read.")
             throw error
         }
     }
@@ -1047,7 +675,7 @@ class LibraryRepository(
             ApiClient.unwrap(ApiClient.api.deleteNotification(id))
             notifications.removeAll { it.id == notificationId }
         } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to delete the notification.")
+            auth.lastError = userFacingMessage(error, "Unable to delete the notification.")
             throw error
         }
     }
@@ -1057,7 +685,7 @@ class LibraryRepository(
             ApiClient.unwrap(ApiClient.api.deleteAllNotifications())
             notifications.clear()
         } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to clear notifications.")
+            auth.lastError = userFacingMessage(error, "Unable to clear notifications.")
             throw error
         }
     }
@@ -1075,7 +703,7 @@ class LibraryRepository(
                 )
                 loadBorrowingHistory(pages = historyCursor.page)
             } catch (error: ApiException) {
-                lastError = userFacingMessage(error, "Unable to cancel the borrow request.")
+                auth.lastError = userFacingMessage(error, "Unable to cancel the borrow request.")
                 throw error
             }
         }
@@ -1088,7 +716,7 @@ class LibraryRepository(
             loadBorrowingHistory(pages = historyCursor.page)
             runCatching { loadClearance() }
         } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to report the lost book.")
+            auth.lastError = userFacingMessage(error, "Unable to report the lost book.")
             throw error
         }
     }
@@ -1101,7 +729,7 @@ class LibraryRepository(
     }
 
     suspend fun loadPrintHistory() = withContext(Dispatchers.IO) {
-        tracked(
+        auth.tracked(
             fetch = { ApiClient.unwrap(ApiClient.api.printRequests()).map { it.toPrintRequest() } },
             setError = { printHistoryError = it },
             fallback = "Your print requests could not be loaded.",
@@ -1112,7 +740,7 @@ class LibraryRepository(
     }
 
     suspend fun loadPrintReceipts() = withContext(Dispatchers.IO) {
-        tracked(fetch = { ApiClient.unwrap(ApiClient.api.printReceipts()).map { it.toPrintReceipt() } }) { rows ->
+        auth.tracked(fetch = { ApiClient.unwrap(ApiClient.api.printReceipts()).map { it.toPrintReceipt() } }) { rows ->
             printReceipts.clear()
             printReceipts.addAll(rows)
         }
@@ -1246,7 +874,7 @@ class LibraryRepository(
     }
 
     suspend fun loadAttendancePass() = withContext(Dispatchers.IO) {
-        tracked(
+        auth.tracked(
             fetch = {
                 val pass = ApiClient.unwrap(ApiClient.api.attendancePass())
                 // The PNG reply may end the session; tracked then skips the write.
@@ -1315,16 +943,16 @@ class LibraryRepository(
     }
 
     suspend fun refreshProfileScreen() = withContext(Dispatchers.IO) {
-        val epoch = beginLoad()
-        lastError = null
+        val epoch = auth.beginLoad()
+        auth.lastError = null
         try {
             loadProfile()
             loadProfileAvatar()
         } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to load your profile.")
+            auth.lastError = userFacingMessage(error, "Unable to load your profile.")
             throw error
         } finally {
-            endLoad(epoch)
+            auth.endLoad(epoch)
         }
     }
 
@@ -1432,7 +1060,7 @@ class LibraryRepository(
         )
     }
 
-    private fun clearLocalData() {
+    private fun clearFeatureData() {
         cart.clear()
         books.clear()
         research.clear()
@@ -1471,16 +1099,9 @@ class LibraryRepository(
         printUnavailableReason = null
         clearance = null
         clearanceError = null
-        synchronized(sessionWriteLock) {
-            loadEpoch++
-            activeLoads = 0
-            isLoading = false
-        }
-        lastRefreshFailures = 0
         printDocxAutoCountAvailable = true
         isPrintSubmitting = false
         isClearanceLoading = false
-        lastError = null
     }
 
     private fun PrintReceiptDto.toPrintReceipt(): PrintReceipt {
