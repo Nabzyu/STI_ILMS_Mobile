@@ -1,7 +1,7 @@
 package com.example.stismartlib
 
-import com.example.stismartlib.data.ActivationAvailability
-import com.example.stismartlib.data.LoginStep
+import com.example.stismartlib.data.models.ActivationAvailability
+import com.example.stismartlib.data.models.LoginStep
 import com.example.stismartlib.data.activationAvailability
 import com.example.stismartlib.data.interpretLoginData
 import com.example.stismartlib.network.ApiException

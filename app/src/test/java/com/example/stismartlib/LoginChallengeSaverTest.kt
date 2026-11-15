@@ -1,7 +1,7 @@
 package com.example.stismartlib
 
 import androidx.compose.runtime.saveable.SaverScope
-import com.example.stismartlib.data.LoginChallenge
+import com.example.stismartlib.data.models.LoginChallenge
 import com.example.stismartlib.ui.auth.LoginChallengeSaver
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

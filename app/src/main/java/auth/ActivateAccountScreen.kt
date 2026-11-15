@@ -32,7 +32,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.example.stismartlib.data.ActivationAvailability
+import com.example.stismartlib.data.models.ActivationAvailability
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.ElmsBanner

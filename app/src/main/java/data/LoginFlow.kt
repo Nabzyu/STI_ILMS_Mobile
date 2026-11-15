@@ -1,39 +1,12 @@
 package com.example.stismartlib.data
 
+import com.example.stismartlib.data.models.ActivationAvailability
+import com.example.stismartlib.data.models.LoginChallenge
+import com.example.stismartlib.data.models.LoginStep
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.LoginData
 import com.example.stismartlib.network.dto.LoginRequest
 import com.example.stismartlib.ui.auth.normalizeSchoolId
-
-/** Emailed-code challenge returned by `/auth/login` for Student and Faculty accounts. */
-data class LoginChallenge(
-    val challengeId: String,
-    val emailHint: String,
-    val expiresInSeconds: Int,
-    val resendAfterSeconds: Int,
-)
-
-/** What a sign-in step produced: either a code to enter, or a usable session. */
-sealed interface LoginStep {
-    data class CodeRequired(val challenge: LoginChallenge) : LoginStep
-    data class Authenticated(
-        val token: String,
-        val accountId: Int,
-        val schoolId: String,
-        val fullName: String,
-        val role: String,
-    ) : LoginStep
-
-    /** Another session for this account is still live; [switchToken] ends it and signs in here. */
-    data class DeviceSwitchRequired(val switchToken: String) : LoginStep
-}
-
-/** Result the login screen acts on. */
-sealed interface LoginOutcome {
-    data object SignedIn : LoginOutcome
-    data class CodeRequired(val challenge: LoginChallenge) : LoginOutcome
-    data class DeviceSwitchRequired(val switchToken: String) : LoginOutcome
-}
 
 const val DEVICE_SWITCH_REQUIRED = "DEVICE_SWITCH_REQUIRED"
 
@@ -75,15 +48,6 @@ fun interpretLoginData(data: LoginData, requestedSchoolId: String): LoginStep {
         role = user.role.orEmpty(),
     )
 }
-
-/** Password recovery in progress; `message` is the server's neutral "if an account matches…" text. */
-data class PasswordResetChallenge(
-    val challengeId: String,
-    val message: String?,
-)
-
-/** Student account activation state, from `GET /auth/roster-registration`. */
-enum class ActivationAvailability { Open, Closed, Unavailable }
 
 /** Mirrors the web `RegistrationPage`: disabled → unavailable; enabled but no open semester → closed. */
 fun activationAvailability(enabled: Boolean?, open: Boolean?): ActivationAvailability = when {

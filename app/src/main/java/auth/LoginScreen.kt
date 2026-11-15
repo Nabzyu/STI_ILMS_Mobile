@@ -39,8 +39,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.example.stismartlib.data.LoginChallenge
-import com.example.stismartlib.data.LoginOutcome
+import com.example.stismartlib.data.models.LoginChallenge
+import com.example.stismartlib.data.models.LoginOutcome
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.navigation.Screen
 import com.example.stismartlib.network.ApiException
