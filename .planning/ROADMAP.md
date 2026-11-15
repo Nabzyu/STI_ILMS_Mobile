@@ -111,7 +111,7 @@ Plans:
   3. `LibraryRepository` is a facade over feature repositories (auth/session, catalog, dashboard lists, printing, profile). Screens compile against it unchanged, and every unit test passes, including the Phase 1-2 safety net
   4. On the emulator a student can sign in, browse the catalog, use the cart, view history, request a print and sign out, exactly as before the split
   5. No empty package directories remain, and each layer has one model home
-**Plans**: 8/10 plans executed
+**Plans**: 9/10 plans executed
 
 Plans:
 **Wave 1**
@@ -139,7 +139,7 @@ Plans:
 - [x] 04-08-PLAN.md — PrintingRepository with shared RepositoryHelpers.kt, then DashboardListsRepository (CLN-01)
 
 **Wave 9** *(blocked on Wave 8)*
-- [ ] 04-09-PLAN.md — CatalogRepository; facade left with forwarders, refreshStudentData and clearFeatureData; facade invariant tests; wiki (CLN-01)
+- [x] 04-09-PLAN.md — CatalogRepository; facade left with forwarders, refreshStudentData and clearFeatureData; facade invariant tests; wiki (CLN-01)
 
 **Wave 10** *(blocked on Wave 9; needs a human to sign in)*
 - [ ] 04-10-PLAN.md — Phase gate: every build and static gate, camera-less emulator, student smoke (catalog, cart, history, print quote, sign out) (CLN-01, CLN-02, CLN-03, CLN-04)
@@ -175,6 +175,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Sign-in Contract and Session End | 4/4 | Complete    | 2026-11-14 |
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
 | 3. Security Hardening | 7/7 | Complete    | 2026-11-15 |
-| 4. Dead Code Removal and Repository Split | 8/10 | In Progress | - |
+| 4. Dead Code Removal and Repository Split | 9/10 | In Progress | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
 | 6. Signed Release APK | 0/TBD | Not started | - |
