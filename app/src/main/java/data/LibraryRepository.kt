@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.AttendancePass
 import com.example.stismartlib.data.models.AvatarApprovalStatus
 import com.example.stismartlib.data.models.Book
@@ -1592,10 +1593,6 @@ class LibraryRepository(
     private fun formatDate(value: String?): String? {
         if (value.isNullOrBlank()) return null
         return value.take(10)
-    }
-
-    enum class AddToCartResult {
-        Success, AlreadyInCart, LimitReached
     }
 
 }

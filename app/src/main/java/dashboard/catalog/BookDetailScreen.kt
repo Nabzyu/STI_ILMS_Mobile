@@ -27,7 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.apaCitation
 import com.example.stismartlib.data.models.availabilityLabel
 import com.example.stismartlib.data.rememberLibraryRepository
@@ -125,11 +125,11 @@ fun BookDetailScreen(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     when (repository.addToCart(book)) {
-                        LibraryRepository.AddToCartResult.Success ->
+                        AddToCartResult.Success ->
                             Toast.makeText(context, "Added to cart", Toast.LENGTH_SHORT).show()
-                        LibraryRepository.AddToCartResult.AlreadyInCart ->
+                        AddToCartResult.AlreadyInCart ->
                             Toast.makeText(context, "Book is already in cart", Toast.LENGTH_SHORT).show()
-                        LibraryRepository.AddToCartResult.LimitReached ->
+                        AddToCartResult.LimitReached ->
                             Toast.makeText(
                                 context,
                                 "Your cart can hold ${repository.cartLimit()} books. Remove one before adding another.",

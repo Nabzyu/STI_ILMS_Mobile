@@ -1,6 +1,7 @@
 package com.example.stismartlib
 
 import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.network.ApiClient
@@ -90,10 +91,10 @@ class CartFlowTest {
     fun addToCartReportsSuccessAlreadyInCartAndLimitReached() {
         val first = book("1")
 
-        assertEquals(LibraryRepository.AddToCartResult.Success, repository.addToCart(first))
-        assertEquals(LibraryRepository.AddToCartResult.AlreadyInCart, repository.addToCart(first))
-        assertEquals(LibraryRepository.AddToCartResult.Success, repository.addToCart(book("2")))
-        assertEquals(LibraryRepository.AddToCartResult.LimitReached, repository.addToCart(book("3")))
+        assertEquals(AddToCartResult.Success, repository.addToCart(first))
+        assertEquals(AddToCartResult.AlreadyInCart, repository.addToCart(first))
+        assertEquals(AddToCartResult.Success, repository.addToCart(book("2")))
+        assertEquals(AddToCartResult.LimitReached, repository.addToCart(book("3")))
 
         assertEquals(2, repository.cart.size)
         assertFalse(repository.canAddToCart())
@@ -106,7 +107,7 @@ class CartFlowTest {
 
         assertNull(repository.cartLimit())
         for (id in listOf("1", "2", "3")) {
-            assertEquals(LibraryRepository.AddToCartResult.Success, repository.addToCart(book(id)))
+            assertEquals(AddToCartResult.Success, repository.addToCart(book(id)))
         }
     }
 

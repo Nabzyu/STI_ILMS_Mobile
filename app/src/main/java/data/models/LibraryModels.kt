@@ -217,6 +217,10 @@ data class CartItem(
     val isAvailable: Boolean,
 )
 
+enum class AddToCartResult {
+    Success, AlreadyInCart, LimitReached
+}
+
 data class LibrarySession(
     val userType: UserType = UserType.STUDENT,
     val userName: String = "Student User",
