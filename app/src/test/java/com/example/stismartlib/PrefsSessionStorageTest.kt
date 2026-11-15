@@ -2,7 +2,7 @@ package com.example.stismartlib
 
 import android.content.SharedPreferences
 import com.example.stismartlib.session.PrefsSessionStorage
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

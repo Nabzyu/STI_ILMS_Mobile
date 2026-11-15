@@ -1,7 +1,7 @@
 package com.example.stismartlib.data
 
 import com.example.stismartlib.data.models.CatalogViewer
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 
 /**
  * How many books the cart may hold, or null for no limit. Uses the borrowing policy the catalog

@@ -4,7 +4,7 @@ import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.LibraryApi
 import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.session.StoredSession
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient

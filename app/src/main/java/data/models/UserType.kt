@@ -1,4 +1,4 @@
-package com.example.stismartlib.ui.auth
+package com.example.stismartlib.data.models
 
 enum class UserType(val displayName: String) {
     STUDENT("Student"),

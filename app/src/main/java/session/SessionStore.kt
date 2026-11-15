@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import java.security.KeyStore
 
 data class StoredSession(

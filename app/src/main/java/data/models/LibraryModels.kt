@@ -1,7 +1,6 @@
 package com.example.stismartlib.data.models
 
 import android.graphics.Bitmap
-import com.example.stismartlib.ui.auth.UserType
 import java.time.DayOfWeek
 import java.time.LocalDate
 

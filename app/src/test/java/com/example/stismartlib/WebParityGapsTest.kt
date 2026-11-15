@@ -9,7 +9,7 @@ import com.example.stismartlib.data.models.InLibraryUse
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.BookCatalogItemDto
 import com.example.stismartlib.network.dto.InLibraryUseDto
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.format.formatDateTime
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken

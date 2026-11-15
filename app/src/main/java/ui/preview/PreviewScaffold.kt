@@ -30,7 +30,7 @@ import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.data.models.Reservation
 import com.example.stismartlib.data.models.UserProfile
 import com.example.stismartlib.session.SessionStore
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.theme.LocalThemeController
 import com.example.stismartlib.ui.theme.STIOrmocLibraryTheme
 import com.example.stismartlib.ui.theme.ThemeController

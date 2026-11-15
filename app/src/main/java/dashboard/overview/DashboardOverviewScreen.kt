@@ -44,7 +44,7 @@ import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.dashboard.schedule.LibraryHoursCard
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.ElmsListRow

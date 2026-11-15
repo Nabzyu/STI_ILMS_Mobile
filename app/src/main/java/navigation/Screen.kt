@@ -1,6 +1,6 @@
 package com.example.stismartlib.navigation
 
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import java.net.URLEncoder
 
 sealed class Screen(val route: String) {

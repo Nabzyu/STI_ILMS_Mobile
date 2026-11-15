@@ -63,7 +63,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.stismartlib.R
 import com.example.stismartlib.data.rememberLibraryRepository
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.components.ElmsCountBadge
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StiMarkTile

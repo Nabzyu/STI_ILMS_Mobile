@@ -3,7 +3,7 @@ package com.example.stismartlib
 import com.example.stismartlib.session.InMemorySessionStorage
 import com.example.stismartlib.session.openWithRetry
 import com.example.stismartlib.support.signedInSession
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import java.security.GeneralSecurityException
 import java.security.KeyStoreException
 import org.junit.Assert.assertEquals

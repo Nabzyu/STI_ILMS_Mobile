@@ -18,7 +18,7 @@ import com.example.stismartlib.ui.dashboard.catalog.CopyDetailsContent
 import com.example.stismartlib.network.dto.CatalogCopyDto
 import com.example.stismartlib.ui.dashboard.floorplan.FloorPlanContent
 import com.example.stismartlib.ui.dashboard.mybooks.MyBooksContent
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.dashboard.DashboardScreen
 import com.example.stismartlib.ui.dashboard.account.ClearanceScreen

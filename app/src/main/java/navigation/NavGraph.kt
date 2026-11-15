@@ -11,7 +11,7 @@ import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.auth.ActivateAccountScreen
 import com.example.stismartlib.ui.auth.ForgotPasswordScreen
 import com.example.stismartlib.ui.auth.LoginScreen
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.dashboard.DashboardScreen
 
 /** True when the session has ended and the student is on a screen that needs one. */

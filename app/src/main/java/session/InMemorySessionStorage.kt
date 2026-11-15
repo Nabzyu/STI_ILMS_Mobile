@@ -1,6 +1,6 @@
 package com.example.stismartlib.session
 
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 
 /** Session held only in process memory: used when encrypted storage cannot be opened, so nothing is persisted. */
 class InMemorySessionStorage : SessionStorage {

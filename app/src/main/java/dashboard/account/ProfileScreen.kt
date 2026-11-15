@@ -39,7 +39,7 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.example.stismartlib.data.models.AvatarApprovalStatus
 import com.example.stismartlib.data.rememberLibraryRepository
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.ElmsLoadingBlock

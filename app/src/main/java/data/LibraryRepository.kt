@@ -68,7 +68,7 @@ import com.example.stismartlib.network.dto.RosterCompleteRequest
 import com.example.stismartlib.network.dto.RosterVerifyRequest
 import com.example.stismartlib.session.SessionActivityTracker
 import com.example.stismartlib.session.SessionStorage
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.auth.normalizeSchoolId
 import com.example.stismartlib.ui.feedback.STAFF_ACCOUNT_MESSAGE
 import com.example.stismartlib.ui.feedback.userFacingMessage
