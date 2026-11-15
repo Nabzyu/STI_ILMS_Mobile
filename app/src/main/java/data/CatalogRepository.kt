@@ -1,0 +1,263 @@
+package com.example.stismartlib.data
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.example.stismartlib.data.models.AddToCartResult
+import com.example.stismartlib.data.models.Book
+import com.example.stismartlib.data.models.BookCategory
+import com.example.stismartlib.data.models.CartItem
+import com.example.stismartlib.data.models.CatalogViewer
+import com.example.stismartlib.data.models.Research
+import com.example.stismartlib.data.models.Reservation
+import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.network.dto.BookCatalogItemDto
+import com.example.stismartlib.network.dto.BorrowSubmitRequest
+import com.example.stismartlib.network.dto.CatalogViewerDto
+import com.example.stismartlib.network.dto.ResearchCatalogItemDto
+import com.example.stismartlib.network.dto.ReserveRequestDto
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** The catalog, the borrow cart and the signed-in account's reservations. */
+class CatalogRepository(
+    private val auth: AuthSessionRepository,
+    private val lists: DashboardListsRepository,
+) {
+    val cart = mutableStateListOf<CartItem>()
+    val books = mutableStateListOf<Book>()
+    val research = mutableStateListOf<Research>()
+    var booksCursor by mutableStateOf(PageCursor())
+        private set
+    var researchCursor by mutableStateOf(PageCursor())
+        private set
+    /** From `meta.viewer` on the last catalog page; null until the catalog has loaded. */
+    var catalogViewer by mutableStateOf<CatalogViewer?>(null)
+        private set
+    val bookCategories = mutableStateListOf<BookCategory>()
+    val reservations = mutableStateListOf<Reservation>()
+    var reservationsError by mutableStateOf<String?>(null)
+        private set
+
+    /** Preview / demo seed: pretend both catalogs have a second page. */
+    internal fun applyPreviewCatalogPaging() {
+        booksCursor = PageCursor(1, 2)
+        researchCursor = PageCursor(1, 2)
+    }
+
+    fun cartLimit(): Int? = cartLimitFor(auth.session.userType, catalogViewer)
+
+    fun canAddToCart(): Boolean {
+        val limit = cartLimit() ?: return true
+        return cart.size < limit
+    }
+
+    fun isInCart(bookId: String): Boolean = cart.any { it.book.id == bookId }
+
+    fun addToCart(book: Book): AddToCartResult {
+        if (isInCart(book.id)) return AddToCartResult.AlreadyInCart
+        if (!canAddToCart()) return AddToCartResult.LimitReached
+        cart.add(CartItem(book = book, isAvailable = book.availableCopies > 0))
+        return AddToCartResult.Success
+    }
+
+    fun removeFromCart(bookId: String) {
+        cart.removeAll { it.book.id == bookId }
+    }
+
+    fun clearCart() {
+        cart.clear()
+    }
+
+    fun allCartItemsAvailable(): Boolean =
+        cart.isNotEmpty() && cart.all { it.isAvailable }
+
+    suspend fun loadBooks(query: String? = null, categoryId: Int? = null) = withContext(Dispatchers.IO) {
+        auth.tracked(
+            fetch = {
+                val response = ApiClient.api.books(query = query, categoryId = categoryId)
+                val (items, pagination) = ApiClient.unwrapPage(response)
+                Triple(items.map { it.toBook() }, pagination?.totalPages ?: 1, response.body()?.meta?.viewer)
+            },
+        ) { (rows, totalPages, viewer) ->
+            books.clear()
+            books.addAll(rows)
+            booksCursor = PageCursor(1, totalPages, query, categoryId)
+            viewer?.let { catalogViewer = it.toCatalogViewer() }
+        }
+    }
+
+    /** Appends the next catalog page of the current search; no-op on the last page. */
+    suspend fun loadMoreBooks() = withContext(Dispatchers.IO) {
+        val from = booksCursor
+        val next = from.takeIf { it.hasMore }?.next() ?: return@withContext
+        val response = ApiClient.api.books(query = next.query, page = next.page, categoryId = next.categoryId)
+        val (items, pagination) = ApiClient.unwrapPage(response)
+        if (booksCursor != from) return@withContext // a new search replaced the list meanwhile
+        books.addAll(newItems(books, items.map { it.toBook() }) { it.id })
+        booksCursor = next.copy(totalPages = pagination?.totalPages ?: next.totalPages)
+        response.body()?.meta?.viewer?.let { catalogViewer = it.toCatalogViewer() }
+    }
+
+    /** Server category list for the catalog filter; keeps the old list if the call fails. */
+    suspend fun loadBookCategories() = withContext(Dispatchers.IO) {
+        val items = ApiClient.unwrap(ApiClient.api.bookCategories()).mapNotNull { dto ->
+            val id = dto.categoryId ?: return@mapNotNull null
+            BookCategory(id, dto.categoryName.orEmpty().ifBlank { return@mapNotNull null })
+        }
+        bookCategories.clear()
+        bookCategories.addAll(items)
+    }
+
+    /** The loaded book, or the server's copy when it is on a page not loaded yet. */
+    suspend fun findOrFetchBook(bookId: String): Book? = withContext(Dispatchers.IO) {
+        books.find { it.id == bookId }?.let { return@withContext it }
+        val titleId = bookId.toIntOrNull() ?: return@withContext null
+        ApiClient.unwrap(ApiClient.api.bookOverview(titleId)).toBook()
+    }
+
+    /** The loaded research record, or the server's copy when it is on a page not loaded yet. */
+    suspend fun findOrFetchResearch(researchId: String): Research? = withContext(Dispatchers.IO) {
+        research.find { it.id == researchId }?.let { return@withContext it }
+        val id = researchId.toIntOrNull() ?: return@withContext null
+        ApiClient.unwrap(ApiClient.api.researchOverview(id)).toResearch()
+    }
+
+    private fun CatalogViewerDto.toCatalogViewer() = CatalogViewer(
+        activeBookCount = activeBookCount ?: 0,
+        bookLimit = bookLimit,
+    )
+
+    private fun BookCatalogItemDto.toBook(): Book = Book(
+        id = (titleId ?: 0).toString(),
+        title = title.orEmpty(),
+        author = author.orEmpty(),
+        isbn = isbn.orEmpty(),
+        category = categoryName.orEmpty().ifBlank { "General" },
+        yearPublished = publicationYear ?: 0,
+        publisher = publisher.orEmpty().ifBlank { "—" },
+        shelfLocation = shelfLocation.orEmpty().ifBlank { "—" },
+        availableCopies = availableCopiesCount ?: 0,
+        totalCopies = totalCopiesCount ?: 0,
+        description = currentAvailabilityStatus.orEmpty(),
+        callNumber = callNumber.orEmpty(),
+        previewBarcode = previewBarcode?.takeIf { it.isNotBlank() },
+    )
+
+    suspend fun loadResearch(query: String? = null) = withContext(Dispatchers.IO) {
+        auth.tracked(
+            fetch = {
+                val (items, pagination) = ApiClient.unwrapPage(ApiClient.api.research(query = query))
+                items.map { it.toResearch() } to (pagination?.totalPages ?: 1)
+            },
+        ) { (rows, totalPages) ->
+            research.clear()
+            research.addAll(rows)
+            researchCursor = PageCursor(1, totalPages, query)
+        }
+    }
+
+    /** Appends the next research page of the current search; no-op on the last page. */
+    suspend fun loadMoreResearch() = withContext(Dispatchers.IO) {
+        val from = researchCursor
+        val next = from.takeIf { it.hasMore }?.next() ?: return@withContext
+        val (items, pagination) = ApiClient.unwrapPage(ApiClient.api.research(query = next.query, page = next.page))
+        if (researchCursor != from) return@withContext
+        research.addAll(newItems(research, items.map { it.toResearch() }) { it.id })
+        researchCursor = next.copy(totalPages = pagination?.totalPages ?: next.totalPages)
+    }
+
+    private fun ResearchCatalogItemDto.toResearch(): Research = Research(
+        id = (titleId ?: 0).toString(),
+        title = title.orEmpty(),
+        author = authors.orEmpty(),
+        category = department.orEmpty().ifBlank { "Research" },
+        yearPublished = publicationYear ?: 0,
+        abstract = abstractText.orEmpty(),
+        shelfLocation = shelfLocation.orEmpty().ifBlank { "—" },
+    )
+
+    /**
+     * Drops cart titles the server already has an active loan or request for; returns how many.
+     * If the check fails for any reason (route not deployed, offline, bad reply) the cart is left as it is.
+     */
+    suspend fun syncCartWithServer(): Int = withContext(Dispatchers.IO) {
+        val active = orNullOnFailure { ApiClient.unwrap(ApiClient.api.cartState()).activeTitleIds }
+        val drop = cartAfterSync(cart.map { it.book.id }, active)
+        if (drop.isNotEmpty()) cart.removeAll { it.book.id in drop }
+        drop.size
+    }
+
+    suspend fun loadReservations() = withContext(Dispatchers.IO) {
+        auth.tracked(
+            fetch = {
+                ApiClient.unwrap(ApiClient.api.reservations()).map { item ->
+                    Reservation(
+                        id = (item.reservationId ?: 0).toString(),
+                        book = Book(
+                            id = (item.titleId ?: 0).toString(),
+                            title = item.title.orEmpty(),
+                            author = item.author.orEmpty(),
+                            isbn = "",
+                            category = "",
+                            yearPublished = 0,
+                            publisher = "",
+                            shelfLocation = "",
+                            availableCopies = 0,
+                            totalCopies = 0,
+                            description = item.status.orEmpty(),
+                        ),
+                        queuePosition = item.queuePosition ?: 0,
+                        dateReserved = formatDate(item.reservedAt) ?: "—",
+                        status = item.status.orEmpty(),
+                        pickupDeadline = formatDate(item.pickupDeadline),
+                    )
+                }
+            },
+            setError = { reservationsError = it },
+            fallback = "Your reservations could not be loaded.",
+        ) { rows ->
+            reservations.clear()
+            reservations.addAll(rows)
+        }
+    }
+
+    suspend fun submitBorrowCart(): String = withContext(Dispatchers.IO) {
+        val titleIds = cart.mapNotNull { it.book.id.toIntOrNull() }
+        if (titleIds.isEmpty()) throw ApiException("Your cart is empty.")
+        val receipt = ApiClient.unwrap(ApiClient.api.submitBorrowRequest(BorrowSubmitRequest(titleIds)))
+        clearCart()
+        lists.loadBorrowingHistory()
+        receipt.instructions
+            ?: "Your borrow request was submitted. Claim the books at the library desk."
+    }
+
+    suspend fun reserveBook(book: Book) =
+        withContext(Dispatchers.IO) {
+            val titleId = book.id.toIntOrNull()
+                ?: throw ApiException("This book could not be reserved.")
+            ApiClient.unwrap(ApiClient.api.reserveBook(ReserveRequestDto(bookTitleId = titleId)))
+            loadReservations()
+        }
+
+    suspend fun cancelReservation(reservationId: String) = withContext(Dispatchers.IO) {
+        val id = reservationId.toIntOrNull()
+            ?: throw ApiException("This reservation could not be updated.")
+        ApiClient.unwrap(ApiClient.api.cancelReservation(id))
+        loadReservations()
+    }
+
+    internal fun clear() {
+        cart.clear()
+        books.clear()
+        research.clear()
+        catalogViewer = null
+        bookCategories.clear()
+        booksCursor = PageCursor()
+        researchCursor = PageCursor()
+        reservations.clear()
+        reservationsError = null
+    }
+}
