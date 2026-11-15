@@ -12,8 +12,6 @@ activityKtx = "1.9.3"
 composeBom = "2024.09.00"
 navigationCompose = "2.8.9"
 kotlin = "2.0.21"
-camerax = "1.4.0"
-mlkitBarcode = "17.2.0"
 lucideIcons = "2.2.1"
 retrofit = "2.11.0"
 okhttp = "4.12.0"
@@ -42,11 +40,6 @@ androidx-compose-material3 = { group = "androidx.compose.material3", name = "mat
 androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
 androidx-compose-runtime-saveable = { group = "androidx.compose.runtime", name = "runtime-saveable" }
 androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
-androidx-camerax-core = { group = "androidx.camera", name = "camera-core", version.ref = "camerax" }
-androidx-camerax-camera2 = { group = "androidx.camera", name = "camera-camera2", version.ref = "camerax" }
-androidx-camerax-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", version.ref = "camerax" }
-androidx-camerax-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
-mlkit-barcode-scanning = { group = "com.google.mlkit", name = "barcode-scanning", version.ref = "mlkitBarcode" }
 compose-icons-lucide = { group = "com.composables", name = "icons-lucide-cmp", version.ref = "lucideIcons" }
 retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
 retrofit-converter-gson = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "retrofit" }
