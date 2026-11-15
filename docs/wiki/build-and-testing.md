@@ -50,7 +50,9 @@ Unit tests only (`app/src/test/java/com/example/stismartlib/`):
 - `LoginChallengeSaverTest` — the code step survives rotation; nothing else is saved.
 - `SessionActivityTrackerTest` — 10-minute idle limit and 30-second ping throttle.
 
-No instrumented tests exist, though the Espresso / Compose UI test dependencies are declared. `LibraryRepository` itself (network calls, storage) has no tests; there is no MockWebServer or Robolectric in the project.
+The repositories are covered by `LogoutClearsStateTest`, `RefreshStudentDataTest`, `SignOutRevokeTest`, `SessionEndMappingTest`, `StaffAccountTest`, `CartFlowTest`, `ProfileSaveTest`, `PrintingGuardsTest` and `LibraryRepositoryFacadeTest`, all on the `routedLibraryApi` stub; there is still no MockWebServer or Robolectric in the project.
+
+No instrumented tests exist, though the Espresso / Compose UI test dependencies are declared.
 
 ## Device checks against production
 

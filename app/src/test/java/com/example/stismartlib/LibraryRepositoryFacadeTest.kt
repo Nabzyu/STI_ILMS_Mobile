@@ -1,6 +1,8 @@
 package com.example.stismartlib
 
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.example.stismartlib.data.models.DashboardSummary
 import com.example.stismartlib.data.models.DayHours
 import com.example.stismartlib.data.LibraryRepository
@@ -100,5 +102,27 @@ class LibraryRepositoryFacadeTest {
         }
 
         assertTrue("saw ${seen.size} state objects", seen.size >= 10)
+    }
+
+    private fun declaresComposeState(type: Class<*>) = type.declaredFields.any {
+        MutableState::class.java.isAssignableFrom(it.type) || SnapshotStateList::class.java.isAssignableFrom(it.type)
+    }
+
+    @Test
+    fun facadeDeclaresNoComposeState() {
+        assertTrue(!declaresComposeState(LibraryRepository::class.java))
+    }
+
+    @Test
+    fun featureRepositoriesShareOneAuth() {
+        fun field(owner: Any, name: String) =
+            owner.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(owner)
+
+        listOf(repository.catalog, repository.lists, repository.printing, repository.profileRepository).forEach {
+            assertSame("${it.javaClass.simpleName} auth", repository.auth, field(it, "auth"))
+        }
+        assertSame(repository.lists, field(repository.catalog, "lists"))
+        listOf(repository.auth, repository.catalog, repository.lists, repository.printing, repository.profileRepository)
+            .forEach { assertTrue("${it.javaClass.simpleName} owns Compose state", declaresComposeState(it.javaClass)) }
     }
 }

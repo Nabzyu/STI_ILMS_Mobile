@@ -7,29 +7,26 @@ tags: [data, state]
 
 Back to [index](README.md). Related: [Networking and API](networking-and-api.md), [Screens](screens.md).
 
-## `LibraryRepository` (`data/LibraryRepository.kt`)
+## `LibraryRepository` facade (`data/LibraryRepository.kt`)
 
-One instance per process (see [Architecture](architecture.md#object-lifetime-and-wiring)). It is the app's state holder: screens read its fields directly and recompose when they change.
+One instance per process (see [Architecture](architecture.md#object-lifetime-and-wiring)). It is still the one object screens read (`rememberLibraryRepository()`), but it is now a thin facade: it declares no Compose state and makes no API call. Every public member forwards to one of five feature repositories in `data/`, each of which owns its state and its `load*` functions. Screens read the facade's properties and recompose when the owner's state changes.
 
-| State | Type | Filled by |
-|---|---|---|
-| `session` | `LibrarySession` | login, restore, logout |
-| `isLoading`, `lastError` | `Boolean`, `String?` | `refreshStudentData()` |
-| `books` | list of `Book` | `loadBooks(query)` |
-| `research` | list of `Research` | `loadResearch(query)` |
-| `borrowingHistory` | list of `BorrowingRecord` | `loadBorrowingHistory()` |
-| `reservations` | list of `Reservation` | `loadReservations()` |
-| `fines` | list of `FineRecord` | `loadFines()` |
-| `notifications` | list of `NotificationItem` | `loadNotifications()` |
-| `printHistory` | list of `PrintRequest` | `loadPrintHistory()` |
-| `attendancePass` | `AttendancePass?` | `loadAttendancePass()` |
-| `cart` | list of `CartItem` | local only |
+| Repository | Owns |
+|---|---|
+| `AuthSessionRepository` | `session`, `isLoading`, `lastError`, sign-in, activation and password reset, restore, logout, the idle timer, the session lock (declared once) |
+| `CatalogRepository` | `books`, `research`, `bookCategories`, their cursors, `catalogViewer`, `cart`, `reservations`; borrow submit, reserve and cancel |
+| `DashboardListsRepository` | borrowing history, fines and receipts, my books, notifications, in-library uses, clearance, attendance pass, dashboard summary, library schedule |
+| `PrintingRepository` | print history, receipts, service status, quote, submit and cancel |
+| `ProfileRepository` | profile, avatar, save and upload state |
+
+The four non-auth repositories and the facade share one `AuthSessionRepository` instance (and so one session lock); `CatalogRepository` also holds the facade's `DashboardListsRepository` so a borrow submit can reload history. `refreshStudentData()` stays on the facade and fans out across them. Sign-out, idle sign-out and a server-ended session run one facade call, `clearFeatureData()`, inside the session lock; it calls `clear()` on the catalog, lists, printing and profile repositories, so no account's data survives into the next. Shared helpers (`downloadPdf`, `formatDate`) live in `RepositoryHelpers.kt`. `LibraryRepositoryFacadeTest` pins the shape: no state on the facade, one shared auth.
+
 
 Every `load*` runs on `Dispatchers.IO`, calls the API, then **clears and replaces** the list. State is written from the IO thread; Compose snapshot state tolerates this, but it is not formally main-thread confined.
 
 ### Refresh
 
-`refreshStudentData()` runs the eight loaders **one after another** (books → research → history → reservations → fines → notifications → print history → attendance pass). The first failure stops the chain, sets `lastError` and rethrows, so later lists stay empty. `DashboardScreen` wraps the call in `runCatching`. Screens show "loading" when `isLoading && list.isEmpty()` and an error banner when `lastError != null && list.isEmpty()`.
+`refreshStudentData()` runs the startup loaders **in parallel** (books, research, history, reservations, fines, notifications, print history and receipts, schedule, dashboard summary, attendance pass). A failing list records its own error and never stops the others; the call throws only when every load failed. `DashboardScreen` wraps the call in `runCatching`. Screens show "loading" when `isLoading && list.isEmpty()` and an error banner when `lastError != null && list.isEmpty()`.
 
 ### Actions
 
@@ -46,9 +43,9 @@ Every `load*` runs on `Dispatchers.IO`, calls the API, then **clears and replace
 - An item records `isAvailable = availableCopies > 0` at the time it was added; checkout is enabled only when every item is available (`allCartItemsAvailable()`).
 - The cart is in memory only — it is lost on process death and on logout.
 
-## Domain models (`data/models/LibraryModels.kt`)
+## Domain models
 
-`Book`, `Research`, `BorrowingRecord`, `Reservation`, `FineRecord`, `NotificationItem`, `PrintRequest`, `CartItem`, `LibrarySession`, `AttendancePass`, plus enums:
+Domain models live in `data/models/LibraryModels.kt`: `Book`, `Research`, `BorrowingRecord`, `Reservation`, `FineRecord`, `NotificationItem`, `PrintRequest`, `CartItem`, `LibrarySession`, `AttendancePass`, plus enums:
 
 - `BorrowStatus`: Pending, Borrowed, Returned, Overdue, Cancelled
 - `FineStatus`: No Fine, Unpaid, Paid

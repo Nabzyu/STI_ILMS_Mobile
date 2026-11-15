@@ -16,7 +16,8 @@ MainActivity ──► AppNavGraph (top level)          navigation/
                                 │
                  rememberLibraryRepository()        data/RepositoryProvider.kt
                                 │
-                        LibraryRepository           data/LibraryRepository.kt
+                        LibraryRepository (facade) data/LibraryRepository.kt
+                  Auth / Catalog / Lists / Printing / Profile  data/*Repository.kt
                          │             │
                  ApiClient.api     SessionStore     network/ , session/
                  (Retrofit)        (EncryptedSharedPreferences)
@@ -25,7 +26,7 @@ MainActivity ──► AppNavGraph (top level)          navigation/
 ```
 
 - **UI** — Compose screens. They hold only local UI state (`remember { mutableStateOf(...) }`) and call suspend functions on the repository from `rememberCoroutineScope()` or `LaunchedEffect`.
-- **State + data** — `LibraryRepository` is both the data source and the state holder. It exposes `mutableStateOf` / `mutableStateListOf` fields (`session`, `books`, `cart`, `fines`, …) so any screen that reads them recomposes when they change. See [Data layer](data-layer.md).
+- **State + data** — `LibraryRepository` is a facade over five feature repositories (auth/session, catalog, dashboard lists, printing, profile), which own the `mutableStateOf` / `mutableStateListOf` fields (`session`, `books`, `cart`, `fines`, …); screens read them through the facade and recompose when they change. See [Data layer](data-layer.md).
 - **Network** — `ApiClient` singleton (Retrofit + OkHttp + Gson) and the `LibraryApi` interface. See [Networking and API](networking-and-api.md).
 - **Persistence** — `SessionStore` keeps the JWT and basic identity in encrypted shared preferences. Nothing else is cached on disk; all lists are re-fetched. See [Authentication and session](authentication-and-session.md).
 
