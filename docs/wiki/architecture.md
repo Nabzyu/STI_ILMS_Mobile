@@ -12,7 +12,6 @@ Back to [index](README.md).
 ```
 MainActivity ──► AppNavGraph (top level)          navigation/
                    ├─ LoginScreen / ActivateAccountScreen  auth/
-                   ├─ StaffHomeScreen               dashboard/staff/
                    └─ DashboardScreen ──► inner NavHost ──► feature screens  dashboard/**
                                 │
                  rememberLibraryRepository()        data/RepositoryProvider.kt
@@ -61,4 +60,4 @@ Directories do **not** match package names — e.g. `app/src/main/java/auth/Logi
 
 - **Single shared repository, no ViewModels.** Simple, but state survives only as long as the process and is shared by every screen. Configuration changes are fine because the repository lives in the `Application`.
 - **Server-driven data, no offline cache.** Every list is replaced wholesale on load.
-- **Role decides the shell.** Staff go to `StaffHomeScreen`; everyone else to `DashboardScreen` with a role-specific overview and drawer.
+- **Role decides the overview.** Everyone who can sign in goes to `DashboardScreen` with a role-specific overview and drawer.

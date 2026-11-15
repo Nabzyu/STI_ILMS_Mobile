@@ -5,7 +5,7 @@ tags: [index]
 
 # STI ILMS Mobile — Wiki
 
-Android client for the **STI College Ormoc Integrated Library Management System**. Students, faculty and librarians sign in with their school ID; students and faculty get a library portal (catalogue, borrowing, reservations, fines, attendance QR, printing), librarians get a placeholder staff home. All data comes from the hosted web API at `https://sti-ormoc-smart-library.vercel.app/`.
+Android client for the **STI College Ormoc Integrated Library Management System**. Students and faculty sign in with their school ID and get a library portal (catalogue, borrowing, reservations, fines, attendance QR, printing); librarians and library staff use the website. All data comes from the hosted web API at `https://sti-ormoc-smart-library.vercel.app/`.
 
 Written from the source on branch `claude/trusting-carson-rryhyc` (Nov 2026). Links are relative markdown so the pages work in Obsidian, on GitHub and in an IDE.
 
@@ -31,5 +31,5 @@ Written from the source on branch `claude/trusting-carson-rryhyc` (Nov 2026). Li
 - **Module:** single `:app` module, `applicationId` / namespace `com.example.stismartlib`.
 - **SDK:** minSdk 26, target/compile 36, Java 11 bytecode.
 - **No DI framework, no ViewModels.** One `LibraryRepository` instance, created in the `Application`, exposed to Compose through a `CompositionLocal`. Screens read Compose state on the repository directly.
-- **Roles:** `UserType.STUDENT`, `FACULTY`, `ADMIN` (shown as "Librarian").
+- **Roles:** `UserType.STUDENT` and `FACULTY`. Staff server roles are refused at sign-in and told to use the library website.
 - **Other docs:** [UI/UX improvement plan](../plans/2026-10-12-ui-ux-improvements.md).

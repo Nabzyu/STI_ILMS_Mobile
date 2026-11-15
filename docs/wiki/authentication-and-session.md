@@ -11,13 +11,12 @@ Back to [index](README.md). Related: [Networking and API](networking-and-api.md)
 
 `auth/UserType.kt` maps the server's role string:
 
-| Server role | `UserType` | Label | `isStaff` |
-|---|---|---|---|
-| `Admin`, `Librarian`, `System Administrator` | `ADMIN` | Librarian | yes |
-| `Faculty` | `FACULTY` | Faculty | no |
-| anything else / null | `STUDENT` | Student | no |
+| Server role | `UserType` | Label |
+|---|---|---|
+| `Faculty` | `FACULTY` | Faculty |
+| anything else / null | `STUDENT` | Student |
 
-**Librarian, Admin and desk Staff accounts can't use the app yet** (web team decision): the staff side of the app is still placeholders, so they use the website. The sign-in screen says "Librarians and library staff: please use the library website." `UserType.isStaffAccountRole` guards sign-in (`STAFF_ACCOUNT_NOT_SUPPORTED`) and drops a staff session saved by an earlier app version. The staff home screen and `ADMIN` type stay in the code for later. Parked work: librarian sign-in on `archive/librarian-sign-in`, desk staff on `archive/desk-staff-support`. Covered by `UserTypeTest`.
+**Librarian, Admin and desk Staff accounts can't use the app** (web team decision); they use the website. `Admin`, `Librarian`, `System Administrator`, `Staff` and `Library Staff` are matched by name in `UserType.isStaffAccountRole` (trimmed, case-insensitive). Sign-in refuses them with `STAFF_ACCOUNT_NOT_SUPPORTED` and the message "Librarian and library staff accounts can't use the app yet. Please use the library website." (one constant, `STAFF_ACCOUNT_MESSAGE`). A staff session saved by an earlier app version is dropped at launch and the sign-in screen shows the same message. The staff home screen and the librarian user type were removed in Phase 4; parked work stays on `archive/librarian-sign-in` and `archive/desk-staff-support`. Covered by `StaffAccountTest` and `UserTypeTest`.
 
 ## Sign in — students and faculty only
 

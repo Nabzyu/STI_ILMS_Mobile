@@ -20,7 +20,6 @@ Back to [index](README.md). Related: [Startup and navigation](startup-and-naviga
 
 | Screen | File | Does |
 |---|---|---|
-| Staff home | `dashboard/staff/StaffHomeScreen.kt` | "Admin session active" card, three **"Soon"** tiles (inventory barcode scan, borrow/return confirm, attendance scan), sign-out with confirm. No librarian features are implemented yet. |
 
 ## Student / Faculty dashboard
 

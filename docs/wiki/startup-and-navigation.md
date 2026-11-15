@@ -14,7 +14,6 @@ Back to [index](README.md). Related: [Authentication and session](authentication
 1. `installSplashScreen()` and keeps the system splash visible while `keepSplashVisible` is true.
 2. Launches `repository.restoreSession()` on `lifecycleScope`. That reads the stored token and calls `GET api/v1/auth/me` to confirm it is still valid.
 3. Picks the start destination:
-   - session restored and role is staff → `staff_home`
    - session restored otherwise → `dashboard/{STUDENT|FACULTY}`
    - no session or `/me` failed → `login`
 4. Hides the splash and composes `AppNavGraph(startDestination)` inside the theme and `ProvideLibraryRepository`.
@@ -31,10 +30,9 @@ Nothing is drawn until the start destination is known, so there is no flash of t
 |---|---|---|
 | `login` | `LoginScreen` | default start |
 | `activate_account` | `ActivateAccountScreen` | students only |
-| `staff_home` | `StaffHomeScreen` | librarian / admin |
 | `dashboard/{userType}` | `DashboardScreen` | `userType` = enum name, defaults to `STUDENT` |
 
-Logout from either shell calls `repository.logout()` and navigates to `login` with `popUpTo(0) { inclusive = true }`, wiping the back stack.
+Logout from the dashboard calls `repository.logout()` and navigates to `login` with `popUpTo(0) { inclusive = true }`, wiping the back stack.
 
 ### Inside the dashboard — `dashboard/DashboardScreen.kt`
 
