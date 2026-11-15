@@ -111,7 +111,7 @@ Plans:
   3. `LibraryRepository` is a facade over feature repositories (auth/session, catalog, dashboard lists, printing, profile). Screens compile against it unchanged, and every unit test passes, including the Phase 1-2 safety net
   4. On the emulator a student can sign in, browse the catalog, use the cart, view history, request a print and sign out, exactly as before the split
   5. No empty package directories remain, and each layer has one model home
-**Plans**: 4/10 plans executed
+**Plans**: 5/10 plans executed
 
 Plans:
 **Wave 1**
@@ -127,7 +127,7 @@ Plans:
 - [x] 04-04-PLAN.md — One model home, part 1: AddToCartResult and the six helper-file domain types moved to data/models, import and qualifier-only screen edits (CLN-04)
 
 **Wave 5** *(blocked on Wave 4; shares LibraryModels.kt, LibraryRepository.kt and the preview files)*
-- [ ] 04-05-PLAN.md — One model home, part 2: UserType moved to data/models by git mv (package line only), its 17 importers swapped in one change (CLN-04)
+- [x] 04-05-PLAN.md — One model home, part 2: UserType moved to data/models by git mv (package line only), its 17 importers swapped in one change (CLN-04)
 
 **Wave 6** *(blocked on Wave 5; shares LibraryModels.kt, LibraryRepository.kt and ScreenPreviews.kt)*
 - [ ] 04-06-PLAN.md — One model home, part 3: the five sign-in types moved to data/models, wiki lines, empty package directories deleted, thirteen-declaration gate (CLN-04)
@@ -175,6 +175,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Sign-in Contract and Session End | 4/4 | Complete    | 2026-11-14 |
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
 | 3. Security Hardening | 7/7 | Complete    | 2026-11-15 |
-| 4. Dead Code Removal and Repository Split | 4/10 | In Progress | - |
+| 4. Dead Code Removal and Repository Split | 5/10 | In Progress | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
 | 6. Signed Release APK | 0/TBD | Not started | - |
