@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 04
 current_phase_name: Dead Code Removal and Repository Split
 status: executing
-stopped_at: Phase 4 UI-SPEC approved
-last_updated: "2026-11-15T11:12:42.834Z"
+stopped_at: Completed 04-01-PLAN.md
+last_updated: "2026-11-15T11:24:05.375Z"
 last_activity: 2026-11-15
-last_activity_desc: Phase 03 complete, transitioned to Phase 4
-state_head: 14fbf32c136db50b02cd34f999599df13589d654
+last_activity_desc: Phase 04 execution started
+state_head: 1937ffce47d2b3e982a371ac239afb86df6b7dcd
 progress:
   total_phases: 6
   completed_phases: 3
   total_plans: 25
-  completed_plans: 15
+  completed_plans: 16
   percent: 50
 ---
 
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A student can sign in, see their own library data and borrow books reliably, with one account's data never leaking to another and the session token never left unprotected.
-**Current focus:** Phase 03 — Security Hardening
+**Current focus:** Phase 04 — Dead Code Removal and Repository Split
 
 ## Current Position
 
-Phase: 04 (Dead Code Removal and Repository Split) — READY TO EXECUTE
-Plan: Not started
+Phase: 04 (Dead Code Removal and Repository Split) — EXECUTING
+Plan: 2 of 10
 Status: Ready to execute
-Last activity: 2026-11-15 — Phase 03 complete, transitioned to Phase 4
+Last activity: 2026-11-15 — Phase 04 execution started
 
 Progress: [█████░░░░░] 50%
 
@@ -68,6 +68,7 @@ Progress: [█████░░░░░] 50%
 | Phase 03 P04 | 20min | 3 tasks | 0 files |
 | Phase 03 P05 | 20min | 2 tasks | 0 files |
 | Phase 03 P06 | 25min | 2 tasks | 0 files |
+| Phase 04 P01 | 25 min | 3 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -89,6 +90,7 @@ Recent decisions affecting current work:
 - [Phase 03]: 03-02: debug API_BASE_URL from optional local.properties api.baseUrl, release hardcoded production; HTTP logger debug-only at BASIC; release host unit tests enabled via androidComponents hostTests (AGP 9)
 - [Phase 03]: 03-03: release network config has no cleartext and explicit localhost/127.0.0.1 off; debug override in src/debug; allowBackup=false with exclude-all rules (D-01/D-02/D-11/D-12)
 - [Phase 03]: D-14: Ethan approved the API 26 image download and SDK license; runs in 03-06
+- [Phase 04]: 04-01: LogoutClearsStateTest scans owners(repo); later plans append each new feature repository to that list in the same task
 
 ### Pending Todos
 
@@ -117,6 +119,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-15T04:46:06.506Z
-Stopped at: Phase 4 UI-SPEC approved
-Resume file: .planning/phases/04-dead-code-removal-and-repository-split/04-UI-SPEC.md
+Last session: 2026-11-15T11:24:04.932Z
+Stopped at: Completed 04-01-PLAN.md
+Resume file: None
