@@ -36,9 +36,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import kotlin.coroutines.coroutineContext
 
 /**
  * Session, sign-in, recovery, activation, idle timeout and sign-out, plus the one session lock and the
@@ -406,6 +408,23 @@ class AuthSessionRepository(
             lastError = error.message
             if (error.code in SessionEndingCodes) sessionEndReason = error.code
             false
+        } catch (_: IOException) {
+            // Offline launch stays signed in on the stored identity; the next online call the server rejects ends it. A cancelled restore must not sign in.
+            coroutineContext.ensureActive()
+            if (UserType.isStaffAccountRole(stored.role)) {
+                endLocalSession()
+                sessionEndReason = "STAFF_ACCOUNT_NOT_SUPPORTED"
+                return@withContext false
+            }
+            session = LibrarySession(
+                userType = UserType.fromServerRole(stored.role),
+                userName = stored.fullName,
+                schoolId = stored.schoolId,
+                accountId = stored.accountId,
+                isAuthenticated = true,
+            )
+            startIdleTrackerIfLegacy()
+            true
         }
     }
 
