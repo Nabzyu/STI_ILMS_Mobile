@@ -46,6 +46,22 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 - [ ] **REL-06**: A minified (R8) signed release APK builds from documented steps; the keystore and passwords stay out of git
 - [ ] **REL-07**: The release APK passes a smoke test on the emulator against production: sign-in, catalog, cart, history, print request and sign-out all work with R8 on
 
+### Session (added 2026-11-16, Phase 7)
+
+- [ ] **SES-01**: Sign-in stores a refresh token (encrypted only) and a persisted access-token expiry; the refresh token is cleared on sign-out and session end, the device cookie is not
+- [ ] **SES-02**: The app refreshes before expiry and once on a 401 (`JWT_INVALID`), one refresh at a time; late replies never write for another account
+- [ ] **SES-03**: A rejected refresh ends the session through the Phase 1 path; offline or a transient failure keeps the student signed in
+- [ ] **SES-04**: Sign-out revokes the refresh token in the background, even when the access token already expired
+- [ ] **SES-05**: No idle sign-out and no `/auth/activity` pings once a session has a refresh token
+- [ ] **SES-06**: A known device signs in with the password only; a new device, a reinstall or a password reset needs the emailed code
+- [ ] **SES-07**: Phone and web sessions coexist; a second phone replaces the first
+
+### Server (StiOrmocLibrary, draft PR for JohnBazty, added 2026-11-16, Phase 7)
+
+- [ ] **SRV-01**: Migration, `POST /api/v1/auth/refresh`, rotation, family revoke on reuse, `auth_version` kill and a fixed 30-day expiry
+- [ ] **SRV-02**: Every Student/Faculty `/api/v1` route works with only a Bearer token (S3)
+- [ ] **SRV-03**: A refresh-endpoint limit, and sign-in limits per account and per IP (S4)
+
 ## v2 Requirements
 
 Deferred to a later milestone. Tracked, not in this roadmap.
@@ -104,10 +120,20 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CLN-06 | Phase 5 | Pending |
 | REL-06 | Phase 6 | Pending |
 | REL-07 | Phase 6 | Pending |
+| SES-01 | Phase 7 | Built, awaiting server deploy |
+| SES-02 | Phase 7 | Built, awaiting server deploy |
+| SES-03 | Phase 7 | Built, awaiting server deploy |
+| SES-04 | Phase 7 | Built, awaiting server deploy |
+| SES-05 | Phase 7 | Built; legacy path removed in 07-11 after deploy |
+| SES-06 | Phase 7 | Built, awaiting server deploy |
+| SES-07 | Phase 7 | Built, awaiting server deploy |
+| SRV-01 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
+| SRV-02 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
+| SRV-03 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
 
 **Coverage:**
-- v1 requirements: 24 total
-- Mapped to phases: 24
+- v1 requirements: 34 total (10 added 2026-11-16 for Phase 7)
+- Mapped to phases: 34
 - Unmapped: 0 ✓
 
 ---
