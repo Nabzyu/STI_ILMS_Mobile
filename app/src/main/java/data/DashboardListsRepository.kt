@@ -89,14 +89,13 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     }
 
     suspend fun loadInLibraryUses() = withContext(Dispatchers.IO) {
-        try {
-            val rows = ApiClient.unwrap(ApiClient.api.inLibraryUses())
+        auth.tracked(
+            fetch = { ApiClient.unwrap(ApiClient.api.inLibraryUses()).map { it.toInLibraryUse() } },
+            setError = { inLibraryError = it },
+            fallback = "In-library history is unavailable.",
+        ) { rows ->
             inLibraryUses.clear()
-            inLibraryUses.addAll(rows.map { it.toInLibraryUse() })
-            inLibraryError = null
-        } catch (error: ApiException) {
-            inLibraryError = userFacingMessage(error, "In-library history is unavailable.")
-            throw error
+            inLibraryUses.addAll(rows)
         }
     }
 
@@ -130,11 +129,12 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     suspend fun loadMoreBorrowingHistory() = withContext(Dispatchers.IO) {
         val from = historyCursor
         val next = from.takeIf { it.hasMore }?.next() ?: return@withContext
-        val data = ApiClient.unwrap(ApiClient.api.borrowingHistory(page = next.page))
-        if (historyCursor != from) return@withContext
-        val rows = (data.items ?: emptyList()).map { it.toBorrowingRecord() }
-        borrowingHistory.addAll(newItems(borrowingHistory, rows) { it.id })
-        historyCursor = next.copy(totalPages = data.pagination?.totalPages ?: next.totalPages)
+        auth.tracked(fetch = { ApiClient.unwrap(ApiClient.api.borrowingHistory(page = next.page)) }) { data ->
+            if (historyCursor != from) return@tracked
+            val rows = (data.items ?: emptyList()).map { it.toBorrowingRecord() }
+            borrowingHistory.addAll(newItems(borrowingHistory, rows) { it.id })
+            historyCursor = next.copy(totalPages = data.pagination?.totalPages ?: next.totalPages)
+        }
     }
 
     private fun BorrowingItemDto.toBorrowingRecord(): BorrowingRecord {
@@ -170,15 +170,13 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
 
     /** The borrowed collection; the endpoint is new, so a missing route shows as an error state. */
     suspend fun loadMyBooks() = withContext(Dispatchers.IO) {
-        try {
-            val rows = ApiClient.unwrap(ApiClient.api.myBooks()).items.orEmpty()
+        auth.tracked(
+            fetch = { myBooksCollection(ApiClient.unwrap(ApiClient.api.myBooks()).items.orEmpty()) },
+            setError = { myBooksError = it },
+            fallback = "Your book collection could not be loaded.",
+        ) { rows ->
             myBooks.clear()
-            myBooks.addAll(myBooksCollection(rows))
-            myBooksError = null
-        } catch (error: Exception) {
-            if (error is kotlinx.coroutines.CancellationException) throw error
-            myBooksError = userFacingMessage(error, "Your book collection could not be loaded.")
-            throw error
+            myBooks.addAll(rows)
         }
     }
 
@@ -329,7 +327,7 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
                         CancelBorrowRequestDto(reason = reason?.trim()?.takeIf { it.isNotEmpty() }),
                     ),
                 )
-                loadBorrowingHistory(pages = historyCursor.page)
+                reloadAfterWrite { loadBorrowingHistory(pages = historyCursor.page) }
             } catch (error: ApiException) {
                 auth.lastError = userFacingMessage(error, "Unable to cancel the borrow request.")
                 throw error
@@ -341,8 +339,8 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
             ?: throw ApiException("This loan could not be reported as lost.")
         try {
             ApiClient.unwrap(ApiClient.api.reportLostBook(id))
-            loadBorrowingHistory(pages = historyCursor.page)
-            runCatching { loadClearance() }
+            reloadAfterWrite { loadBorrowingHistory(pages = historyCursor.page) }
+            reloadAfterWrite { loadClearance() }
         } catch (error: ApiException) {
             auth.lastError = userFacingMessage(error, "Unable to report the lost book.")
             throw error
@@ -351,13 +349,12 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
 
     suspend fun loadClearance() = withContext(Dispatchers.IO) {
         isClearanceLoading = true
-        clearanceError = null
         try {
-            val dto = ApiClient.unwrap(ApiClient.api.clearanceMe())
-            clearance = dto.toClearanceStanding()
-        } catch (error: ApiException) {
-            clearanceError = userFacingMessage(error, "Unable to load your clearance status.")
-            throw error
+            auth.tracked(
+                fetch = { ApiClient.unwrap(ApiClient.api.clearanceMe()).toClearanceStanding() },
+                setError = { clearanceError = it },
+                fallback = "Unable to load your clearance status.",
+            ) { clearance = it }
         } finally {
             isClearanceLoading = false
         }

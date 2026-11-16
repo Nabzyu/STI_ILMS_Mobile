@@ -51,13 +51,13 @@ class ProfileRepository(
     }
 
     suspend fun loadProfile() = withContext(Dispatchers.IO) {
-        val dto = ApiClient.unwrap(ApiClient.api.profileMe())
-        profile = dto.toUserProfile()
+        auth.tracked(fetch = { ApiClient.unwrap(ApiClient.api.profileMe()).toUserProfile() }) { profile = it }
     }
 
     suspend fun loadProfileAvatar() = withContext(Dispatchers.IO) {
-        val dto = ApiClient.unwrap(ApiClient.api.profileAvatarMe())
-        profileAvatar = dto.toProfileAvatar()
+        auth.tracked(fetch = { ApiClient.unwrap(ApiClient.api.profileAvatarMe()).toProfileAvatar() }) {
+            profileAvatar = it
+        }
     }
 
     suspend fun refreshProfileScreen() = withContext(Dispatchers.IO) {
@@ -82,6 +82,7 @@ class ProfileRepository(
     ) = withContext(Dispatchers.IO) {
         isProfileSaving = true
         profileActionError = null
+        val accountId = auth.session.accountId
         try {
             ApiClient.unwrap(
                 ApiClient.api.updateProfileMe(
@@ -95,9 +96,12 @@ class ProfileRepository(
             )
             // PATCH /profile/me returns { id, changed_fields }, not the full profile.
             loadProfile()
-            val updated = profile ?: throw ApiException("Profile saved, but the updated details could not be loaded.")
-            val stored = sessionStore.getSession()
-            if (stored != null) {
+            // A sign-out (or another account's sign-in) during the save must not get this account's name.
+            synchronized(auth.sessionWriteLock) {
+                if (!auth.session.isStillSignedInAs(accountId)) return@withContext
+                val updated = profile
+                    ?: throw ApiException("Profile saved, but the updated details could not be loaded.")
+                val stored = sessionStore.getSession() ?: return@withContext
                 val displayName = updated.fullName.ifBlank {
                     listOf(updated.firstName, updated.lastName)
                         .filter { it.isNotBlank() }

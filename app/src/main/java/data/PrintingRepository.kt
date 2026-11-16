@@ -154,10 +154,9 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
                     optionalNotes = notesBody,
                 ),
             )
-            loadPrintHistory()
-        } catch (error: ApiException) {
-            printActionError = userFacingMessage(error, "Unable to submit the print request.")
-            throw error
+            reloadAfterWrite { loadPrintHistory() }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
         } catch (error: Exception) {
             printActionError = userFacingMessage(error, "Unable to submit the print request.")
             throw error
@@ -172,7 +171,7 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             ?: throw ApiException("This print request could not be cancelled.")
         try {
             ApiClient.unwrap(ApiClient.api.cancelPrintRequest(id))
-            loadPrintHistory()
+            reloadAfterWrite { loadPrintHistory() }
         } catch (error: ApiException) {
             printActionError = userFacingMessage(error, "Unable to cancel the print request.")
             throw error

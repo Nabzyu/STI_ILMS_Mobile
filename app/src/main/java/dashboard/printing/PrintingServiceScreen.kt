@@ -117,6 +117,9 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                 printType = printType,
                 paperSize = paperSize,
             )
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            // A changed input restarts this effect; the cancelled run must not leave an error behind.
+            throw cancelled
         } catch (error: Exception) {
             quoteError = userFacingMessage(error, "Unable to read the document.")
         } finally {

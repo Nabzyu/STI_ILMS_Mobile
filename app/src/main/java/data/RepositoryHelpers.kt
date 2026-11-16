@@ -24,6 +24,20 @@ internal suspend fun downloadPdf(call: suspend () -> Response<ResponseBody>): By
         ?: throw ApiException("The receipt PDF was empty.")
 }
 
+/**
+ * Reloads a list after a write the server already accepted. A failed reload must not report the write
+ * as failed (the user would retry and create a duplicate); the list's own error state shows it instead.
+ */
+internal suspend fun reloadAfterWrite(load: suspend () -> Unit) {
+    try {
+        load()
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        // Swallowed on purpose: see the KDoc.
+    }
+}
+
 internal fun formatDate(value: String?): String? {
     if (value.isNullOrBlank()) return null
     return value.take(10)

@@ -223,6 +223,13 @@ class AuthSessionRepository(
         // The user portal never returns these roles today; this guards against a server change.
         if (UserType.isStaffAccountRole(step.role)) {
             sessionStore.clear()
+            // The server already opened a live session; left open, its device gate blocks the website sign-in.
+            val refresh = step.refreshToken?.takeIf { it.isNotBlank() }
+            if (refresh != null) {
+                revokeServerSession { it.revokeRefresh(RefreshRequest(refresh)) }
+            } else {
+                revokeServerSession { it.deviceLogout("Bearer ${step.token}") }
+            }
             throw ApiException(STAFF_ACCOUNT_MESSAGE, "STAFF_ACCOUNT_NOT_SUPPORTED")
         }
         val userType = UserType.fromServerRole(step.role)
@@ -381,7 +388,7 @@ class AuthSessionRepository(
             val role = me.role ?: stored.role
             // A staff session saved by an earlier app version is dropped with the staff message.
             if (UserType.isStaffAccountRole(role)) {
-                endLocalSession()
+                logout() // also revokes the server session, so the website sign-in is not blocked
                 sessionEndReason = "STAFF_ACCOUNT_NOT_SUPPORTED"
                 return@withContext false
             }
@@ -412,7 +419,7 @@ class AuthSessionRepository(
             // Offline launch stays signed in on the stored identity; the next online call the server rejects ends it. A cancelled restore must not sign in.
             coroutineContext.ensureActive()
             if (UserType.isStaffAccountRole(stored.role)) {
-                endLocalSession()
+                logout() // also revokes the server session, so the website sign-in is not blocked
                 sessionEndReason = "STAFF_ACCOUNT_NOT_SUPPORTED"
                 return@withContext false
             }

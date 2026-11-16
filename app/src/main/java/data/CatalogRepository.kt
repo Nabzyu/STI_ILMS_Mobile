@@ -93,22 +93,29 @@ class CatalogRepository(
     suspend fun loadMoreBooks() = withContext(Dispatchers.IO) {
         val from = booksCursor
         val next = from.takeIf { it.hasMore }?.next() ?: return@withContext
-        val response = ApiClient.api.books(query = next.query, page = next.page, categoryId = next.categoryId)
-        val (items, pagination) = ApiClient.unwrapPage(response)
-        if (booksCursor != from) return@withContext // a new search replaced the list meanwhile
-        books.addAll(newItems(books, items.map { it.toBook() }) { it.id })
-        booksCursor = next.copy(totalPages = pagination?.totalPages ?: next.totalPages)
-        response.body()?.meta?.viewer?.let { catalogViewer = it.toCatalogViewer() }
+        auth.tracked(fetch = {
+            val response = ApiClient.api.books(query = next.query, page = next.page, categoryId = next.categoryId)
+            ApiClient.unwrapPage(response) to response.body()?.meta?.viewer
+        }) { (page, viewer) ->
+            if (booksCursor != from) return@tracked // a new search replaced the list meanwhile
+            val (items, pagination) = page
+            books.addAll(newItems(books, items.map { it.toBook() }) { it.id })
+            booksCursor = next.copy(totalPages = pagination?.totalPages ?: next.totalPages)
+            viewer?.let { catalogViewer = it.toCatalogViewer() }
+        }
     }
 
     /** Server category list for the catalog filter; keeps the old list if the call fails. */
     suspend fun loadBookCategories() = withContext(Dispatchers.IO) {
-        val items = ApiClient.unwrap(ApiClient.api.bookCategories()).mapNotNull { dto ->
-            val id = dto.categoryId ?: return@mapNotNull null
-            BookCategory(id, dto.categoryName.orEmpty().ifBlank { return@mapNotNull null })
+        auth.tracked(fetch = {
+            ApiClient.unwrap(ApiClient.api.bookCategories()).mapNotNull { dto ->
+                val id = dto.categoryId ?: return@mapNotNull null
+                BookCategory(id, dto.categoryName.orEmpty().ifBlank { return@mapNotNull null })
+            }
+        }) { items ->
+            bookCategories.clear()
+            bookCategories.addAll(items)
         }
-        bookCategories.clear()
-        bookCategories.addAll(items)
     }
 
     /** The loaded book, or the server's copy when it is on a page not loaded yet. */
@@ -163,10 +170,13 @@ class CatalogRepository(
     suspend fun loadMoreResearch() = withContext(Dispatchers.IO) {
         val from = researchCursor
         val next = from.takeIf { it.hasMore }?.next() ?: return@withContext
-        val (items, pagination) = ApiClient.unwrapPage(ApiClient.api.research(query = next.query, page = next.page))
-        if (researchCursor != from) return@withContext
-        research.addAll(newItems(research, items.map { it.toResearch() }) { it.id })
-        researchCursor = next.copy(totalPages = pagination?.totalPages ?: next.totalPages)
+        auth.tracked(
+            fetch = { ApiClient.unwrapPage(ApiClient.api.research(query = next.query, page = next.page)) },
+        ) { (items, pagination) ->
+            if (researchCursor != from) return@tracked
+            research.addAll(newItems(research, items.map { it.toResearch() }) { it.id })
+            researchCursor = next.copy(totalPages = pagination?.totalPages ?: next.totalPages)
+        }
     }
 
     private fun ResearchCatalogItemDto.toResearch(): Research = Research(
@@ -229,7 +239,7 @@ class CatalogRepository(
         if (titleIds.isEmpty()) throw ApiException("Your cart is empty.")
         val receipt = ApiClient.unwrap(ApiClient.api.submitBorrowRequest(BorrowSubmitRequest(titleIds)))
         clearCart()
-        lists.loadBorrowingHistory()
+        reloadAfterWrite { lists.loadBorrowingHistory() }
         receipt.instructions
             ?: "Your borrow request was submitted. Claim the books at the library desk."
     }
@@ -239,14 +249,14 @@ class CatalogRepository(
             val titleId = book.id.toIntOrNull()
                 ?: throw ApiException("This book could not be reserved.")
             ApiClient.unwrap(ApiClient.api.reserveBook(ReserveRequestDto(bookTitleId = titleId)))
-            loadReservations()
+            reloadAfterWrite { loadReservations() }
         }
 
     suspend fun cancelReservation(reservationId: String) = withContext(Dispatchers.IO) {
         val id = reservationId.toIntOrNull()
             ?: throw ApiException("This reservation could not be updated.")
         ApiClient.unwrap(ApiClient.api.cancelReservation(id))
-        loadReservations()
+        reloadAfterWrite { loadReservations() }
     }
 
     internal fun clear() {
