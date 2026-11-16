@@ -99,3 +99,11 @@ None new. T-07-25 (resume with a phone cookie), T-07-27 (flag-off path never nam
 ## Self-Check: PASSED
 
 - Commit 287f734 is on feat/mobile-refresh-token (1 commit over 618c9a1); 4 files exist; 7 new tests and the full suite (497) pass; tsc clean; clone still on feat/stocktake-sessions.
+
+## Follow-up: web logout (A3 item 6)
+
+2026-11-16, decided by Ethan. With `MOBILE_REFRESH_ENABLED` on, a Student/Faculty web logout through `/api/auth/logout` (bearer token) now ends only that session's `library_login_sessions` row and does not bump `auth_version`, so the same account's phone refresh family survives (D-14). Staff and flag-off logouts are unchanged (still `revokeCurrentVersion`). New `revokeSession` on `auth-session.repository.ts`; the branch is in `authController.js`.
+
+- Server commit: `fe61ca1` on feat/mobile-refresh-token (local only, not pushed).
+- Tests: three new cases in `session-coexistence.test.ts` (flag on: phone survives a web logout and web session ends; staff logout still bumps; flag off still bumps). The first failed before the change (version 4, expected 3). `npm test` in apps/api 513 pass, `tsc --noEmit` clean.
+- Other bump sites with the flag on: only legacy sign-in paths (`jwt-auth.service.ts` non-verifyOnly login, `authController.login`), unreachable as in item 7, plus the security events (password reset, status change, consolidation, semester end), which stay by design. No other logout path bumps.
