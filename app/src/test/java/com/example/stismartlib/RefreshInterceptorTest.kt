@@ -3,6 +3,9 @@ package com.example.stismartlib
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.ui.feedback.sessionEndedMessage
+import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
@@ -43,6 +46,7 @@ class RefreshInterceptorTest {
     @Before
     fun setUp() {
         ApiClient.initialize(store)
+        ApiClient.refreshInterceptor.forgetRejectedRefresh()
         ApiClient.onSessionEnded = { ended.add(it) }
     }
 
@@ -210,5 +214,121 @@ class RefreshInterceptorTest {
         assertEquals("token-a", store.getToken())
         assertEquals("refresh-a", store.refreshToken())
         assertTrue(ended.isEmpty())
+    }
+
+    /** A signed-in repository over a fresh session (token-a, refresh-a, unknown expiry); ending a session reaches it. */
+    private fun freshSession(refreshReply: (Request) -> Pair<Int, String>): LibraryRepository {
+        requests.clear()
+        ended.clear()
+        store.clear()
+        ApiClient.refreshInterceptor.forgetRejectedRefresh()
+        storedSession(null, refreshReply)
+        val repository = LibraryRepository(store, clock = { 0L })
+        repository.session = LibrarySession(isAuthenticated = true, accountId = 1, schoolId = "TEST0001")
+        ApiClient.onSessionEnded = { code ->
+            ended.add(code)
+            repository.onServerSessionEnded(code)
+        }
+        return repository
+    }
+
+    private fun meCall() = runBlocking { ApiClient.unwrap(ApiClient.api.me()) }
+
+    private fun refreshCount() = paths().count { it == REFRESH_PATH }
+
+    private fun assertStillSignedIn(case: String) {
+        assertEquals(case, "token-a", store.getToken())
+        assertEquals(case, "refresh-a", store.refreshToken())
+        assertTrue(case, ended.isEmpty())
+    }
+
+    @Test
+    fun aRefreshWithNoNetworkKeepsTheStudentSignedIn() {
+        freshSession { throw IOException("offline") }
+
+        val error = assertThrows(IOException::class.java) { meCall() }
+
+        assertStillSignedIn("offline")
+        assertEquals(userFacingMessage(IOException()), userFacingMessage(error))
+        assertTrue(userFacingMessage(error).startsWith("Unable to reach the library service"))
+    }
+
+    @Test
+    fun aRefreshTheServerCannotAnswerKeepsTheSessionAndIsTriedAgainLater() {
+        val replies = mapOf(
+            "500" to (500 to """{"success":false,"message":"Server error"}"""),
+            "503" to (503 to """{"success":false}"""),
+            "408" to (408 to """{"success":false}"""),
+            "429" to (429 to """{"success":false}"""),
+            "404 REFRESH_DISABLED" to (404 to """{"success":false,"code":"REFRESH_DISABLED"}"""),
+            "404 route missing" to (404 to """{"success":false,"message":"Route not found."}"""),
+        )
+        for ((case, reply) in replies) {
+            freshSession { reply }
+
+            assertThrows(case, IOException::class.java) { meCall() }
+            assertStillSignedIn(case)
+            assertThrows(case, IOException::class.java) { meCall() }
+
+            assertEquals("$case: not remembered as rejected", 2, refreshCount())
+            assertStillSignedIn(case)
+        }
+    }
+
+    @Test
+    fun aRefreshTheServerRejectsEndsTheSessionOnceThroughTheSignInAgainPath() {
+        val codes = listOf("REFRESH_TOKEN_INVALID", "REFRESH_TOKEN_REUSED", "JWT_REQUIRED", "ACCOUNT_ACCESS_REVOKED")
+        for (code in codes) {
+            val repository = freshSession { 401 to """{"success":false,"code":"$code"}""" }
+
+            val error = assertThrows(code, ApiException::class.java) { meCall() }
+
+            assertEquals(code, "JWT_INVALID", error.code)
+            assertNull(code, store.getToken())
+            assertNull(code, store.refreshToken())
+            assertEquals(code, listOf("JWT_INVALID"), ended)
+            assertEquals(code, "JWT_INVALID", repository.sessionEndReason)
+            assertEquals(code, "Please sign in again to continue.", sessionEndedMessage("JWT_INVALID"))
+            assertEquals(code, 1, refreshCount())
+        }
+    }
+
+    @Test
+    fun aRejectedRefreshTokenIsNeverSentAgain() {
+        freshSession { 401 to """{"success":false,"code":"REFRESH_TOKEN_INVALID"}""" }
+        assertThrows(ApiException::class.java) { meCall() }
+        // The same dead pair comes back (a stale copy): no second refresh request.
+        store.save("token-a", 1, "TEST0001", "Test Student", "Student")
+        store.saveRefresh("refresh-a", null)
+
+        assertThrows(ApiException::class.java) { meCall() }
+
+        assertEquals(1, refreshCount())
+    }
+
+    @Test
+    fun aRefreshAnswerWithoutARefreshTokenCountsAsUnavailable() {
+        freshSession { ok("""{"token":"token-b","expiresIn":$ACCESS_SECONDS}""") }
+
+        assertThrows(IOException::class.java) { meCall() }
+
+        assertStillSignedIn("no refreshToken")
+    }
+
+    @Test
+    fun aSessionEndingCodeOtherThanJwtInvalidIsNeverRefreshed() {
+        for (code in listOf("ACCOUNT_ACCESS_REVOKED", "SESSION_EXPIRED")) {
+            freshSession(::refreshOk)
+            ApiClient.apiOverride = routedLibraryApi(onRequest = { requests.add(it to bodyOf(it)) }) { request ->
+                if (request.url.encodedPath == ME_PATH) 401 to """{"success":false,"code":"$code"}""" else refreshOk(request)
+            }
+
+            val error = assertThrows(code, ApiException::class.java) { meCall() }
+
+            assertEquals(code, code, error.code)
+            assertEquals(code, 0, refreshCount())
+            assertEquals(code, listOf(code), ended)
+            assertNull(code, store.getToken())
+        }
     }
 }

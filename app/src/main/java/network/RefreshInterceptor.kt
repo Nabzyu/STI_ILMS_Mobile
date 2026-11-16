@@ -35,6 +35,9 @@ internal class RefreshInterceptor(private val store: () -> SessionStorage?) : In
     /** The last refresh token the server rejected; never sent again. Read and written under [lock]. */
     @Volatile
     private var rejectedRefresh: String? = null
+
+    /** Test seam: the interceptor is a process-wide singleton, so unit tests start each case with no memory. */
+    internal fun forgetRejectedRefresh() = synchronized(lock) { rejectedRefresh = null }
     private val gson = Gson()
 
     override fun intercept(chain: Interceptor.Chain): Response {
