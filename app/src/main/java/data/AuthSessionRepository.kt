@@ -11,6 +11,7 @@ import com.example.stismartlib.data.models.PasswordResetChallenge
 import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.network.LibraryApi
 import com.example.stismartlib.network.SESSION_IDLE_CODE
 import com.example.stismartlib.network.SessionEndingCodes
 import com.example.stismartlib.network.deviceSessionIdOf
@@ -20,6 +21,7 @@ import com.example.stismartlib.network.dto.LoginVerifyRequest
 import com.example.stismartlib.network.dto.PasswordRecoveryRequest
 import com.example.stismartlib.network.dto.PasswordRecoveryVerifyRequest
 import com.example.stismartlib.network.dto.PasswordResetRequest
+import com.example.stismartlib.network.dto.RefreshRequest
 import com.example.stismartlib.network.dto.RosterBeginRequest
 import com.example.stismartlib.network.dto.RosterCompleteRequest
 import com.example.stismartlib.network.dto.RosterVerifyRequest
@@ -404,22 +406,28 @@ class AuthSessionRepository(
     /**
      * Clears everything locally first, then asks the server to end the signed-out session. Without that,
      * the server's device sign-in gate refuses the next sign-in for up to 10 minutes. The returned Job is
-     * that background request, which tests join; it is null when there was no token to revoke.
+     * that background request, which tests join; it is null when there was no token to revoke. A session with a
+     * refresh token is revoked by that token (works after the access token expired); a legacy one by its bearer.
      */
     fun logout(): Job? = synchronized(sessionWriteLock) {
         val token = sessionStore.getToken()?.takeIf { it.isNotBlank() }
+        val refresh = sessionStore.refreshToken()?.takeIf { it.isNotBlank() }
         endLocalSession()
         sessionEndReason = null
-        token?.let(::revokeServerSession)
+        when {
+            refresh != null -> revokeServerSession { it.revokeRefresh(RefreshRequest(refresh)) }
+            token != null -> revokeServerSession { it.deviceLogout("Bearer $token") }
+            else -> null
+        }
     }
 
-    private fun revokeServerSession(token: String): Job {
+    private fun revokeServerSession(call: suspend (LibraryApi) -> Unit): Job {
         val api = ApiClient.api
         return backgroundScope.launch {
-            // shortcut: best effort; if the request never lands (offline, app killed) the server keeps the session live up to 10 minutes and a re-sign-in in that window still shows the other-device message; upgrade to the /auth/device/switch flow if that is reported
+            // shortcut: best effort; if the request never lands (offline, app killed) the server keeps the session live (up to 10 minutes for the legacy call, 30 days for a refresh token) and a re-sign-in may still show the other-device message; upgrade to the /auth/device/switch flow if that is reported
             try {
                 // The reply is never unwrapped, so it cannot end a session or reach onSessionEnded.
-                api.deviceLogout("Bearer $token")
+                call(api)
             } catch (_: IOException) {
                 // Offline: nothing to retry; local state is already cleared.
             }

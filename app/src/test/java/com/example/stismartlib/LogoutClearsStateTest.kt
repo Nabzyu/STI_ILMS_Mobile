@@ -4,7 +4,12 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
+import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.support.FakeSessionStore
+import com.example.stismartlib.support.routedLibraryApi
+import com.example.stismartlib.support.signedInSession
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.lang.reflect.Field
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -156,5 +161,26 @@ class LogoutClearsStateTest {
         afterLogout.logout()
         afterLogout.onServerSessionEnded("JWT_INVALID")
         assertNull(afterLogout.sessionEndReason)
+    }
+
+    @Test
+    fun logoutClearsTheRefreshTokenAndKeepsTheDeviceCookie() {
+        val cookie = "__Host-library-device-11111111-2222-3333-4444-555555555555=TESTDEVICETOKEN"
+        val store = FakeSessionStore(signedInSession("token-a"))
+        store.saveRefresh("refresh-a", 1_000L)
+        store.saveDeviceCookie(cookie)
+        ApiClient.initialize(store)
+        ApiClient.apiOverride = routedLibraryApi(reply = { 200 to """{"success":true,"data":{"signedOut":true}}""" })
+        try {
+            val job = LibraryRepository(store, clock = { 0L }).logout()
+
+            runBlocking { withTimeout(5_000) { job?.join() } }
+            assertNull(store.getToken())
+            assertNull(store.refreshToken())
+            assertNull(store.accessExpiresAt())
+            assertEquals(cookie, store.deviceCookie())
+        } finally {
+            ApiClient.apiOverride = null
+        }
     }
 }

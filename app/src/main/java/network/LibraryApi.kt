@@ -30,6 +30,7 @@ import com.example.stismartlib.network.dto.PasswordRecoveryTokenData
 import com.example.stismartlib.network.dto.PasswordRecoveryVerifyRequest
 import com.example.stismartlib.network.dto.PasswordResetData
 import com.example.stismartlib.network.dto.PasswordResetRequest
+import com.example.stismartlib.network.dto.RefreshRequest
 import com.example.stismartlib.network.dto.PrintQuoteDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
 import com.example.stismartlib.network.dto.PrintRequestDto
@@ -99,6 +100,10 @@ interface LibraryApi {
         @Header("Authorization") bearer: String,
         @Body body: Map<String, String> = emptyMap(),
     ): Response<Unit>
+
+    /** Ends the session of a refresh token; works with an expired access token. The reply is never unwrapped. */
+    @POST("api/v1/auth/refresh/revoke")
+    suspend fun revokeRefresh(@Body body: RefreshRequest): Response<Unit>
 
     @POST("api/v1/auth/password-recovery/request")
     suspend fun passwordRecoveryRequest(@Body body: PasswordRecoveryRequest): Response<ApiEnvelope<PasswordRecoveryChallengeData>>
