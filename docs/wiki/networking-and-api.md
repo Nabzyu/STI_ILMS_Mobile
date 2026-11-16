@@ -17,7 +17,8 @@ To point a debug build at another server, add `api.baseUrl=http://10.0.2.2:3000`
 
 Singleton `object`, built lazily:
 - **OkHttp** with 30 s connect/read/write timeouts.
-- **Auth interceptor:** adds `Accept: application/json` to every request and `Authorization: Bearer <token>` when a token exists — except for sign-in paths (`isAuthHandshakePath`: login, code verify/resend, password recovery, roster registration), where any `Authorization` header is removed.
+- **Refresh interceptor** (`RefreshInterceptor`, an application interceptor). Chain order: `RefreshInterceptor`, then the auth interceptor, then the BASIC logger (debug only). It renews the access token through `POST /api/v1/auth/refresh` 60 seconds before it expires and once on a 401 `JWT_INVALID`, one refresh at a time. Sessions without a refresh token pass through untouched. See [Authentication and session](authentication-and-session.md#refresh-token-and-the-30-day-phone-session).
+- **Auth interceptor:** adds `Accept: application/json` to every request and `Authorization: Bearer <token>` when a token exists — except for sign-in paths (`isAuthHandshakePath`: login, code verify/resend, device switch, refresh and refresh/revoke, password recovery, roster registration), where any `Authorization` header is removed.
 - **Logging interceptor** at `BASIC` in debug builds only (method, URL, status, timing — no bodies or headers). Debug builds only; release registers no logging interceptor (`ApiClient.networkInterceptors`).
 - **Retrofit** with the Gson converter. Gson uses default field naming, so response DTOs expect **camelCase** keys unless a field has `@SerializedName`; request bodies use explicit `snake_case` names.
 
@@ -39,7 +40,9 @@ All paths are relative to the base URL.
 
 | Method | Path | Used by | Returns (`data`) |
 |---|---|---|---|
-| POST | `api/v1/auth/login` | login | `LoginData` (token, user) |
+| POST | `api/v1/auth/login` | login (`client: "mobile"`, `device_session_id` when the phone has a device cookie) | `LoginData` (token, user; `refreshToken` and `expiresIn` on the new server) |
+| POST | `api/v1/auth/refresh` | `RefreshInterceptor`; body `{refresh_token}` | `RefreshData` (`token`, `expiresIn`, rotated `refreshToken`). 401 `REFRESH_TOKEN_INVALID` ends the session; 404 `REFRESH_DISABLED`, 408, 429 and 5xx keep it. Handshake path: no bearer, its errors never end a session |
+| POST | `api/v1/auth/refresh/revoke` | sign-out of a refresh session; body `{refresh_token}` | reply ignored. Handshake path |
 | GET | `api/v1/auth/roster-registration` | activation open? | `RosterStatusData` |
 | POST | `api/v1/auth/roster-registration/{begin,verify,complete}` | account activation | `RosterChallengeData` / `RosterGrantData` / `RosterCompleteData` |
 | GET | `api/v1/auth/me` | session restore | `MeUser` |
