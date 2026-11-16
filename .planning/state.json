@@ -32,12 +32,27 @@
       "number": "6",
       "name": "Signed Release APK",
       "status": "pending"
+    },
+    {
+      "number": "7",
+      "name": "Mobile Session Refresh Token",
+      "status": "in_progress"
+    },
+    {
+      "number": "8",
+      "name": "App Update Check",
+      "status": "pending"
+    },
+    {
+      "number": "9",
+      "name": "Offline Attendance QR",
+      "status": "pending"
     }
   ],
   "next": {
     "command": "/gsd-progress --next",
     "label": "Advance to the next step",
-    "reason": "Phase 4 of 9 · 50% · executing"
+    "reason": "Phase 7 of 9 · 33% · executing"
   },
-  "updated_at": "2026-11-16T07:13:39.259Z"
+  "updated_at": "2026-11-16T13:42:08.004Z"
 }

@@ -181,7 +181,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 4. Dead Code Removal and Repository Split | 9/10 | In Progress | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
 | 6. Signed Release APK | 0/TBD | Not started | - |
-| 7. Mobile Session Refresh Token | 0/11 | Planned | - |
+| 7. Mobile Session Refresh Token | 10/11 | In Progress | - |
 | 8. App Update Check | 0/TBD | Not started | - |
 | 9. Offline Attendance QR | 0/TBD | Not started | - |
 
@@ -190,30 +190,30 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 **Goal:** A student stays signed in on the phone for up to 30 days: 15-min access token plus a 30-day refresh token kept in encrypted storage, refreshed before expiry, revoked on sign-out; emailed code (Gmail SMTP) only on a new device. Server side (StiOrmocLibrary, draft PR for JohnBazty, migration only after his approval): refresh endpoint + migration, S3 tests that every Student/Faculty endpoint works with only a Bearer token, S4 per-account sign-in limits plus a refresh-endpoint limit. S2 (OpenAPI spec) optional. Lifts the "app can't change server contracts" constraint for this phase only. Decisions: PROJECT.md Key Decisions, 2026-11-16.
 **Requirements**: SES-01, SES-02, SES-03, SES-04, SES-05, SES-06, SES-07, SRV-01, SRV-02, SRV-03
 **Depends on:** Phase 6
-**Plans:** 11 plans
+**Plans:** 10/11 plans executed
 
 Plans:
 **Wave 1** *(server; needs Ethan at the design checkpoint and to create the worktree)*
-- [ ] 07-01-PLAN.md — Server: approve contract, table and D-14 mechanism; worktree; tracer POST /auth/refresh rotates one token on PGlite (SRV-01)
+- [x] 07-01-PLAN.md — Server: approve contract, table and D-14 mechanism; worktree; tracer POST /auth/refresh rotates one token on PGlite (SRV-01)
 
 **Wave 2** *(blocked on Wave 1; app and server run in parallel)*
-- [ ] 07-02-PLAN.md — App tracer: sign-in stores the refresh token, a 401 refreshes once and retries; encrypted storage rotate/clear (SES-01, SES-02)
-- [ ] 07-03-PLAN.md — Server: grace and trust-cap checkpoint; reuse revokes the family; fixed 30-day deadline; account checks (SRV-01)
+- [x] 07-02-PLAN.md — App tracer: sign-in stores the refresh token, a 401 refreshes once and retries; encrypted storage rotate/clear (SES-01, SES-02)
+- [x] 07-03-PLAN.md — Server: grace and trust-cap checkpoint; reuse revokes the family; fixed 30-day deadline; account checks (SRV-01)
 
 **Wave 3** *(blocked on Wave 2)*
-- [ ] 07-04-PLAN.md — App: proactive refresh, single flight, stale-reply guard, failure matrix (SES-02, SES-03)
-- [ ] 07-05-PLAN.md — Server: /auth/refresh/revoke, migration safety test, flag-gated readiness, S4 failure-only limits (SRV-01, SRV-03, SES-04)
+- [x] 07-04-PLAN.md — App: proactive refresh, single flight, stale-reply guard, failure matrix (SES-02, SES-03)
+- [x] 07-05-PLAN.md — Server: /auth/refresh/revoke, migration safety test, flag-gated readiness, S4 failure-only limits (SRV-01, SRV-03, SES-04)
 
 **Wave 4** *(blocked on Wave 3)*
-- [ ] 07-06-PLAN.md — App: sign-in sends client and device cookie (known phone, no code); sign-out revokes the refresh token (SES-04, SES-06)
-- [ ] 07-07-PLAN.md — Server: phone sign-in issues refresh tokens, phone and web coexist, second phone replaces first, no idle end for phones, dark deploy (SES-07, SES-05, SRV-01)
+- [x] 07-06-PLAN.md — App: sign-in sends client and device cookie (known phone, no code); sign-out revokes the refresh token (SES-04, SES-06)
+- [x] 07-07-PLAN.md — Server: phone sign-in issues refresh tokens, phone and web coexist, second phone replaces first, no idle end for phones, dark deploy (SES-07, SES-05, SRV-01)
 
 **Wave 5** *(blocked on Wave 4)*
-- [ ] 07-08-PLAN.md — App: no idle sign-out or pings for refresh sessions, offline launch stays signed in, wiki (SES-05, SES-03)
-- [ ] 07-09-PLAN.md — Server: trusted phone signs in with the password only; new phone, reinstall and password reset need the code (SES-06)
+- [x] 07-08-PLAN.md — App: no idle sign-out or pings for refresh sessions, offline launch stays signed in, wiki (SES-05, SES-03)
+- [x] 07-09-PLAN.md — Server: trusted phone signs in with the password only; new phone, reinstall and password reset need the code (SES-06)
 
 **Wave 6** *(blocked on Wave 5; Ethan pushes and opens the draft PR)*
-- [ ] 07-10-PLAN.md — Server: S3 Bearer-only test, reviews, docs, draft PR for JohnBazty (SRV-02)
+- [x] 07-10-PLAN.md — Server: S3 Bearer-only test, reviews, docs, draft PR for JohnBazty (SRV-02)
 
 **Wave 7** *(blocked on Waves 5-6 and on John deploying the server)*
 - [ ] 07-11-PLAN.md — App: delete the legacy idle path, then emulator checks on API 36 and API 26 (SES-05)
