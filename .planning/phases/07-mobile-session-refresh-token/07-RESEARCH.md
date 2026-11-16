@@ -414,7 +414,7 @@ CREATE INDEX IF NOT EXISTS mobile_refresh_tokens_session_idx ON mobile_refresh_t
 ALTER TABLE mobile_refresh_tokens ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON mobile_refresh_tokens FROM PUBLIC, anon, authenticated;
 ```
-Family = `library_login_sessions.session_id`. Trusted device (D-11/D-13): a `client='mobile'` session row for this account whose `device_token_hash` equals the hash of the presented cookie and whose `auth_version` equals the account's current `auth_version`; a password reset bumps it, so trust ends with no extra code.
+Family = `library_login_sessions.session_id`. Trusted device (D-11/D-13): a `client='mobile'` session row for this account whose `device_token_hash` equals the hash of the presented cookie and whose `auth_version` equals the account's current `auth_version`; a password reset bumps it, so trust ends with no extra code. D-16 (added 2026-11-16): every phone sign-in clears `trusted_since` on the account's earlier phone rows, so only the account's most recent phone stays trusted, also after it signs out or its 30 days end; a replaced phone needs the code even with no live phone session (07-07 clears it, 07-09 tests it).
 
 ### Failure matrix for the interceptor (D-03, D-09)
 | Refresh outcome | App does | Why |
@@ -423,6 +423,7 @@ Family = `library_login_sessions.session_id`. Trusted device (D-11/D-13): a `cli
 | 401/403 with a rejection code, or 401 `JWT_REQUIRED` (server rolled back) | return the original 401; Phase 1 ends the session | D-03 |
 | `IOException` | throw `IOException`; store untouched | D-09 |
 | 5xx, 429, unparsable body | throw `IOException("refresh unavailable")`; store untouched | must not sign out on a transient fault |
+| 404 (`REFRESH_DISABLED` with the flag off, or not mounted) | throw `IOException`; store untouched; also when a proactive refresh 404s and the request then gets 401 `JWT_INVALID` | a flag rollback must not sign every phone out (D-09; planning revision 2026-11-16) |
 | stored refresh token changed during the call | drop the reply, retry with the stored token or fail the old request | D-08 stale-reply guard |
 
 ## State of the Art
@@ -446,18 +447,27 @@ Family = `library_login_sessions.session_id`. Trusted device (D-11/D-13): a `cli
 | A6 | Migration `039` is free | Migration conventions | Collision; recheck before opening the PR |
 | A7 | Trust never expires except by `auth_version` bump; a 180-day cap may be wanted | Trusted-device | Lost or sold phones stay trusted; Ethan to decide |
 
-## Open Questions
+## Open Questions (dispositioned — Q2, Q3 pending checkpoints)
+
+Each question below carries its disposition from planning (2026-11-16): resolved by a plan, or pending the named blocking checkpoint, which the plan cannot pass without an answer.
 
 1. **Old server vs D-01/D-02 (Pitfall 4).**
    - Known: until John deploys, production enforces the 10-minute idle rule and only pings keep a session alive.
    - Unclear: whether the app APK is distributed before the server deploy.
    - Recommendation: gate the idle code on "no refresh token" and delete it in the last plan. Ask Ethan only if he wants the idle code deleted before the server ships.
+   - **Disposition: RESOLVED.** 07-08 gates the idle tracker and pings on "no refresh token"; 07-11 deletes the idle path only after its Task 1 "deployed" checkpoint, backed by a production route probe.
 2. **Reuse grace window (Pitfall 3).** Strict D-06 versus a small grace for lost replies. Recommend a constant defaulting to 0 and ask Ethan/John.
+   - **Disposition: pending the 07-03 Task 1 checkpoint** (Ethan picks the grace value; the constant defaults to 0, strict D-06). The value goes into the PR body for John (07-10).
 3. **D-14 mechanism (Pitfall 1).** Drop the sign-in bump for Student/Faculty (recommended) versus a new `security_epoch`. John decides; both are in the PR description.
+   - **Disposition: pending the 07-01 Task 1 design checkpoint** (option-a or option-b, or option-c with changes); 07-07 implements the chosen one and 07-10 lists it with its alternative in the PR body.
 4. **Migration number.** `038` is the tracker's next but is already on `feat/research-maintenance`; `039` is free in every branch checked.
+   - **Disposition: RESOLVED.** 07-01 Task 1 re-runs the number scan over every local and remote branch before the checkpoint and records the free number in 07-01-SUMMARY.md; 07-10 reserves it in the server tracker.
 5. **S3 base.** `chore/api-v1-guard-matrix` is unmerged. Either wait for it, stack the S3 branch on it, or copy its route-enumeration helper.
+   - **Disposition: RESOLVED.** 07-10 Task 1 copies the route-enumeration helper and ALLOWED table (read with git show) with a comment naming the source branch; noted in the PR body.
 6. **Shared rate-limit store.** Wait for `fix/shared-rate-limit`, or ship the refresh limiter on the memory store with a DB-backed per-family guard (reuse detection already limits a stolen token).
+   - **Disposition: RESOLVED.** 07-05 ships the limiters on express-rate-limit's default memory store, like every limiter on origin/main; listed as a question for John in the PR body (07-10).
 7. **Where does staleness of the clone matter most?** Confirm with John that `feat/sign-in-hardening` (cookie JWT) is not live, since it touches the same files.
+   - **Disposition: RESOLVED for planning.** The server work branches from origin/main, not the clone's branch (07-01 Task 2); the question is asked of John in the PR body (07-10 Task 2 step 5).
 
 ## Environment Availability
 
@@ -503,6 +513,7 @@ How the app stubs the server today: `routedLibraryApi(requestToken, onRequest, r
 | D-11 | `clear()` keeps the device cookie and drops the refresh token | unit | `--tests *RefreshStorageClearTest` (plain asserts on `FakeSessionStore`, `InMemorySessionStorage`, `PrefsSessionStorage` with the Proxy prefs helper from `PrefsSessionStorageTest`) | ❌ Wave 0 |
 | D-14 | Web sign-in leaves a live mobile session valid; mobile sign-in leaves web valid | PGlite | `node --test .../session-coexistence.test.ts` | ❌ Wave 0 |
 | D-15 | Second phone after OTP revokes the first phone's session; first phone's refresh -> 401 | PGlite | same | ❌ Wave 0 |
+| D-16 | Replaced phone loses trust: its cookie plus the right password gets the emailed code again | PGlite | `trusted-device.test.ts` (row state in `session-coexistence.test.ts`) | ❌ Wave 0 |
 | D-02 server | Mobile session idle for an hour still passes the guard; web session still ends at 10 minutes | unit (guard with fake db) | `node --test .../jwt-auth.test.ts` (extend) | ✅ extend |
 | S3 | Every Student/Faculty `/api/v1` route with Bearer only (no Cookie, Origin, `Sec-Fetch-Site`, CSRF) never answers an auth/CSRF/origin code (`JWT_REQUIRED`, `JWT_INVALID`, `INVALID_CSRF_TOKEN`, `AUTHENTICATION_REQUIRED`, `DEVICE_ORIGIN`, `SESSION_UPGRADE_REQUIRED`); source scan fails if a v1 mount adds `verifyCsrfToken`/`sameOrigin` | supertest + createApp | `node --test src/core/api-v1-bearer-only.test.ts` | ❌ Wave 0 |
 | S4 | Refresh limiter: failures-only per IP, generous overall ceiling; `429 REFRESH_RATE_LIMITED`; existing 8-per-account lock unchanged | supertest | `node --test .../refresh-limits.test.ts` | ❌ Wave 0 |

@@ -43,6 +43,7 @@ Already decided on 2026-11-16 (`.planning/PROJECT.md` Key Decisions): 15-min acc
 ### Phone vs web sessions
 - **D-14:** Phone and web sessions coexist: one phone session per account, alongside the account's web sessions. A web sign-in no longer ends the phone session. — **Reversibility:** costly — it changes the server's current one-session rule under `LOGIN_DEVICES_ENABLED`, so web session code and its tests in StiOrmocLibrary change too.
 - **D-15:** A sign-in on a second phone replaces the first phone's session after the emailed code. The first phone's next refresh is rejected and it returns to sign-in.
+- **D-16 (2026-11-16, Ethan):** A replaced phone loses its device trust. When phone B replaces phone A, A's trusted-device row is revoked along with its session, so A needs the emailed code to sign in again. The code is skipped (D-11) only for the account's most recent phone: the one whose trust was not cleared by a later phone sign-in. This still holds after that phone signs out or its 30 days run out. A replaced phone keeps needing the code even when no phone session is live. Reason: a lost or sold old phone plus a known password must not take over the account silently.
 
 ### Claude's Discretion
 - Refresh endpoint path, request and response field names, and the table design, as long as D-04 to D-07 hold and they follow StiOrmocLibrary conventions.

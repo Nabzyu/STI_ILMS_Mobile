@@ -53,12 +53,31 @@ Filled by the planner per task; the decision-level map below is the contract eac
 | D-10 | Sign-out revokes refresh token in background, even with expired access token | unit + route | `*RefreshRevokeTest`; `refresh-routes.test.ts` | ❌ W0 | ⬜ pending |
 | D-11..D-13 | Known device skips code; new device / reinstall / password reset needs code | unit + PGlite | `LoginFlowTest`, `LoginRequestBodyTest` (extend); `trusted-device.test.ts` | ⚠️ partial | ⬜ pending |
 | D-14, D-15 | Phone and web sessions coexist; second phone replaces first | PGlite | `session-coexistence.test.ts` | ❌ W0 | ⬜ pending |
+| D-16 | Replaced phone loses trust and gets the emailed code again | PGlite | `trusted-device.test.ts`; row state in `session-coexistence.test.ts` | ❌ W0 | ⬜ pending |
 | S3 | Every Student/Faculty `/api/v1` route works with Bearer only | supertest | `node --test src/core/api-v1-bearer-only.test.ts` | ❌ W0 | ⬜ pending |
 | S4 | Refresh limiter and sign-in limits | supertest | `refresh-limits.test.ts` | ❌ W0 | ⬜ pending |
 | Migration | Applies twice, RLS on, no anon/authenticated privileges | PGlite | `mobile-refresh.migration.test.ts` | ❌ W0 | ⬜ pending |
 | Cancellation | `CancellationException` propagates out of refresh paths | unit | `--tests *ReviewFixesTest` | ✅ extend | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
+
+### Planned test files per plan (planner, 2026-11-16)
+
+Names differ from the decision map above where the planner merged files; the plan's `<verify>` is authoritative.
+
+| Plan | Decisions | Test files (app: `app/src/test/java/com/example/stismartlib/`, server: worktree `apps/api/src/`) |
+|------|-----------|------------------------------------------------------------------------------------------------|
+| 07-01 | D-04, D-05, D-14 (mechanism) | `modules/auth/mobile-refresh.service.test.ts` |
+| 07-02 | D-04, D-05, D-08, D-11 | `RefreshInterceptorTest`, `RefreshStorageClearTest` (replaces `*RotateStorageTest`), `ApiClientInterceptorsTest` |
+| 07-03 | D-04..D-07 | `modules/auth/mobile-refresh.service.test.ts` |
+| 07-04 | D-03, D-08, D-09, cancellation | `RefreshInterceptorTest`, `RefreshConcurrencyTest` |
+| 07-05 | D-10 server, S4, migration | `modules/auth/refresh-routes.test.ts`, `modules/auth/mobile-refresh.migration.test.ts`, `core/schema-readiness.test.ts`, `modules/auth/refresh-limits.test.ts` |
+| 07-06 | D-10 app, D-11, D-12 | `KnownDeviceSignInTest`, `LoginRequestBodyTest`, `RefreshRevokeTest` |
+| 07-07 | D-02 server, D-04 deadline, D-14, D-15, D-16 trust clear | `modules/auth/session-coexistence.test.ts` |
+| 07-08 | D-01, D-02, D-09 launch | `LegacyIdleGateTest` (also covers `*RestoreRefreshTest`), `RestoreOfflineTest` |
+| 07-09 | D-11..D-13, D-16 server | `modules/auth/trusted-device.test.ts` |
+| 07-10 | S3 | `core/api-v1-bearer-only.test.ts` |
+| 07-11 | D-01, D-02 final | full suite + emulator human-check (Manual-Only table below) |
 
 ---
 
