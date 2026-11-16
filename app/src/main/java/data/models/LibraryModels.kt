@@ -370,6 +370,8 @@ sealed interface LoginStep {
         val schoolId: String,
         val fullName: String,
         val role: String,
+        val refreshToken: String? = null,
+        val expiresInSeconds: Int? = null,
     ) : LoginStep
 
     /** Another session for this account is still live; [switchToken] ends it and signs in here. */

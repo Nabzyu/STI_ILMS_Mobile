@@ -28,6 +28,18 @@ interface SessionStorage {
     /** Device cookie `name=value` from the last sign-in; kept across sign-outs so the server can tell this device. */
     fun deviceCookie(): String? = null
     fun saveDeviceCookie(cookie: String) {}
+
+    /** The refresh token of this session; null for a legacy session that never got one. Removed with the session. */
+    fun refreshToken(): String? = null
+
+    /** When the stored access token expires, wall-clock millis; null when unknown. */
+    fun accessExpiresAt(): Long? = null
+
+    /** Stores the refresh token and access expiry for the signed-in session; a null [refreshToken] removes both. No-op when signed out. */
+    fun saveRefresh(refreshToken: String?, accessExpiresAt: Long?) {}
+
+    /** Compare-and-set after a refresh: writes all three only while the stored refresh token still equals [expectedRefresh]. */
+    fun rotate(expectedRefresh: String, accessToken: String, refreshToken: String, accessExpiresAt: Long?): Boolean = false
 }
 
 private const val TAG = "SessionStore"
@@ -37,6 +49,9 @@ private const val KEY_SCHOOL_ID = "school_id"
 private const val KEY_FULL_NAME = "full_name"
 private const val KEY_ROLE = "role"
 private const val KEY_DEVICE_COOKIE = "device_cookie"
+private const val KEY_REFRESH_TOKEN = "refresh_token"
+private const val KEY_ACCESS_EXPIRES_AT = "access_expires_at"
+private const val NO_EXPIRY = -1L
 private const val PREFS_ENCRYPTED = "smartlib_session"
 private const val PREFS_FALLBACK = "smartlib_session_fallback"
 
@@ -115,6 +130,7 @@ internal class PrefsSessionStorage(
         if (committed) return
         val fallback = InMemorySessionStorage()
         getSession()?.let { fallback.save(it.token, it.accountId, it.schoolId, it.fullName, it.role) }
+        refreshToken()?.let { fallback.saveRefresh(it, accessExpiresAt()) }
         memory = fallback
         keptInMemory()
         inMemory(fallback)
@@ -179,8 +195,47 @@ internal class PrefsSessionStorage(
         // Keeps KEY_DEVICE_COOKIE: it names this device, not the signed-in session.
         write({ it.clear() }) {
             prefs.edit().apply {
-                listOf(KEY_TOKEN, KEY_ACCOUNT_ID, KEY_SCHOOL_ID, KEY_FULL_NAME, KEY_ROLE).forEach(::remove)
+                listOf(KEY_TOKEN, KEY_ACCOUNT_ID, KEY_SCHOOL_ID, KEY_FULL_NAME, KEY_ROLE, KEY_REFRESH_TOKEN, KEY_ACCESS_EXPIRES_AT)
+                    .forEach(::remove)
             }.commit()
+        }
+    }
+
+    override fun refreshToken(): String? {
+        memory?.let { return it.refreshToken() }
+        return readOrNull { prefs.getString(KEY_REFRESH_TOKEN, null)?.takeIf { it.isNotBlank() } }
+    }
+
+    override fun accessExpiresAt(): Long? {
+        memory?.let { return it.accessExpiresAt() }
+        return readOrNull { prefs.getLong(KEY_ACCESS_EXPIRES_AT, NO_EXPIRY).takeIf { it != NO_EXPIRY } }
+    }
+
+    override fun saveRefresh(refreshToken: String?, accessExpiresAt: Long?) {
+        if (getToken() == null) return
+        write({ it.saveRefresh(refreshToken, accessExpiresAt) }) {
+            prefs.edit().putRefresh(refreshToken, accessExpiresAt).commit()
+        }
+    }
+
+    // Same monitor as write(), so a rotation cannot interleave with clear().
+    @Synchronized
+    override fun rotate(expectedRefresh: String, accessToken: String, refreshToken: String, accessExpiresAt: Long?): Boolean {
+        if (getToken() == null || refreshToken() != expectedRefresh) return false
+        var rotated = true
+        write({ rotated = it.rotate(expectedRefresh, accessToken, refreshToken, accessExpiresAt) }) {
+            prefs.edit().putString(KEY_TOKEN, accessToken).putRefresh(refreshToken, accessExpiresAt).commit()
+        }
+        return rotated
+    }
+
+    private fun SharedPreferences.Editor.putRefresh(refreshToken: String?, accessExpiresAt: Long?) = apply {
+        if (refreshToken == null) {
+            remove(KEY_REFRESH_TOKEN)
+            remove(KEY_ACCESS_EXPIRES_AT)
+        } else {
+            putString(KEY_REFRESH_TOKEN, refreshToken)
+            if (accessExpiresAt == null) remove(KEY_ACCESS_EXPIRES_AT) else putLong(KEY_ACCESS_EXPIRES_AT, accessExpiresAt)
         }
     }
 

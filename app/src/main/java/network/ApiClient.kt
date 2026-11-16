@@ -65,15 +65,18 @@ object ApiClient {
         chain.proceed(request)
     }
 
+    internal val refreshInterceptor = RefreshInterceptor { if (::sessionStore.isInitialized) sessionStore else null }
+
     // Only debug logs, and at BASIC: any higher level would print the Authorization header (D-10).
     internal fun networkInterceptors(debug: Boolean): List<Interceptor> =
         if (debug) {
             listOf(
+                refreshInterceptor,
                 authInterceptor,
                 HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BASIC },
             )
         } else {
-            listOf(authInterceptor)
+            listOf(refreshInterceptor, authInterceptor)
         }
 
     private val okHttp: OkHttpClient by lazy {

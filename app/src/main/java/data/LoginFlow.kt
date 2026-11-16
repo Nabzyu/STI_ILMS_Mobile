@@ -46,6 +46,8 @@ fun interpretLoginData(data: LoginData, requestedSchoolId: String): LoginStep {
         schoolId = schoolId,
         fullName = user.fullName?.takeIf { it.isNotBlank() } ?: schoolId,
         role = user.role.orEmpty(),
+        refreshToken = data.refreshToken?.takeIf { it.isNotBlank() },
+        expiresInSeconds = data.expiresIn,
     )
 }
 

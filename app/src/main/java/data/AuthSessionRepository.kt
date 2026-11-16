@@ -225,6 +225,8 @@ class AuthSessionRepository(
             fullName = step.fullName,
             role = step.role.ifBlank { userType.displayName },
         )
+        // Wall clock, not clock(): elapsedRealtime resets at reboot. A reply without a refresh token also drops a stale one.
+        sessionStore.saveRefresh(step.refreshToken, step.expiresInSeconds?.let { System.currentTimeMillis() + it * 1000L })
         session = LibrarySession(
             userType = userType,
             userName = step.fullName,

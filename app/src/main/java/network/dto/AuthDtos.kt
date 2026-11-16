@@ -54,6 +54,22 @@ data class LoginData(
     val deviceSwitchRequired: Boolean? = null,
     /** Single-use, about 2 minutes: send to `/auth/device/switch` to end the other session and sign in here. */
     val switchToken: String? = null,
+    /** Opaque 30-day refresh token; absent from servers that do not offer refresh yet. */
+    val refreshToken: String? = null,
+)
+
+/** Body of `POST /auth/refresh`. */
+data class RefreshRequest(@SerializedName("refresh_token") val refreshToken: String)
+
+/**
+ * `data` of `/auth/refresh`: a new access token and the rotated refresh token. The app does not store
+ * `refreshExpiresAt`: the server enforces the fixed 30 days and a rejected refresh tells the app it ended.
+ */
+data class RefreshData(
+    val token: String? = null,
+    val tokenType: String? = null,
+    val expiresIn: Int? = null,
+    val refreshToken: String? = null,
 )
 
 data class DeviceSwitchRequest(

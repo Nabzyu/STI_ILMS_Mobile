@@ -12,7 +12,9 @@ val SessionEndingCodes: Set<String> = setOf(
 
 /** Sign-in endpoints: sent without a bearer token, and their errors never end a session. */
 fun isAuthHandshakePath(encodedPath: String): Boolean =
-    encodedPath.endsWith("/auth/login") ||
+    encodedPath.endsWith("/auth/refresh") ||
+        encodedPath.endsWith("/auth/refresh/revoke") ||
+        encodedPath.endsWith("/auth/login") ||
         encodedPath.endsWith("/auth/login/verify") ||
         encodedPath.endsWith("/auth/login/resend") ||
         encodedPath.endsWith("/auth/device/switch") ||

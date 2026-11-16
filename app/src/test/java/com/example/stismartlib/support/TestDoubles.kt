@@ -31,6 +31,31 @@ class FakeSessionStore(private var stored: StoredSession? = null) : SessionStora
 
     override fun clear() {
         stored = null
+        refresh = null
+        expiresAt = null
+    }
+
+    private var refresh: String? = null
+    private var expiresAt: Long? = null
+
+    override fun refreshToken(): String? = refresh
+
+    override fun accessExpiresAt(): Long? = expiresAt
+
+    @Synchronized
+    override fun saveRefresh(refreshToken: String?, accessExpiresAt: Long?) {
+        if (stored == null) return
+        refresh = refreshToken
+        expiresAt = if (refreshToken == null) null else accessExpiresAt
+    }
+
+    @Synchronized
+    override fun rotate(expectedRefresh: String, accessToken: String, refreshToken: String, accessExpiresAt: Long?): Boolean {
+        if (stored == null || refresh != expectedRefresh) return false
+        stored = stored?.copy(token = accessToken)
+        refresh = refreshToken
+        expiresAt = accessExpiresAt
+        return true
     }
 
     override fun userType(): UserType = UserType.fromServerRole(stored?.role)
@@ -77,6 +102,7 @@ fun routedLibraryApi(
             .build()
     }
     val client = OkHttpClient.Builder()
+        .addInterceptor(ApiClient.refreshInterceptor)
         .addInterceptor(ApiClient.authInterceptor)
         .addInterceptor(responder)
         .build()

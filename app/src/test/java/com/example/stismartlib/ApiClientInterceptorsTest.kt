@@ -12,7 +12,7 @@ class ApiClientInterceptorsTest {
     fun releaseAddsNoLoggingInterceptor() {
         val interceptors = ApiClient.networkInterceptors(debug = false)
 
-        assertEquals(listOf(ApiClient.authInterceptor), interceptors)
+        assertEquals(listOf(ApiClient.refreshInterceptor, ApiClient.authInterceptor), interceptors)
         assertTrue(interceptors.none { it is HttpLoggingInterceptor })
     }
 
@@ -20,7 +20,8 @@ class ApiClientInterceptorsTest {
     fun debugAddsOneBasicLogger() {
         val interceptors = ApiClient.networkInterceptors(debug = true)
 
-        assertSame(ApiClient.authInterceptor, interceptors.first())
+        assertSame(ApiClient.refreshInterceptor, interceptors[0])
+        assertSame(ApiClient.authInterceptor, interceptors[1])
         val loggers = interceptors.filterIsInstance<HttpLoggingInterceptor>()
         assertEquals(1, loggers.size)
         assertEquals(HttpLoggingInterceptor.Level.BASIC, loggers.single().level)
