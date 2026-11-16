@@ -34,6 +34,8 @@ With the flag on, `/api/health` requires `library_login_sessions.client`, `libra
 
 **No migration applied, nothing deployed, nothing merged.** The migration number 039 is tentative: 038 and 040 to 045 are taken on other branches. I added a Change log row to `.cursor/agent-protocol.md` reserving 039; the applied and next numbers there are unchanged.
 
+**Live database check (read-only, 2026-11-16).** Production's migration history holds a `037_mobile_sessions` (applied 2026-11-12) that is on no branch of this repo. It added `library_login_sessions.client` (text NOT NULL DEFAULT 'web', CHECK web/mobile, exactly as 039 defines it), plus `refresh_token_hash`, `previous_refresh_token_hash`, `refresh_expires_at` and two partial indexes. No code uses those three columns and every live row has them NULL (all sessions are `client='web'`). Effect on this PR: 039 runs cleanly on top of it (its `ADD COLUMN IF NOT EXISTS client` is skipped, `trusted_since` and `mobile_refresh_tokens` are added). The three unused columns can stay or be dropped in a later migration; this PR does not read them. Every table the new code uses (`accounts`, `auth_sessions`, `library_login_sessions`, `login_attempt_windows`, `login_device_switches`, `login_otp_challenges`, `users`) exists live, and `mobile_refresh_tokens` does not yet. Device cookies are in use on 95 live session rows, so the device sign-in flow is already on in production.
+
 ## D-14: how phone and web coexist (approved by Ethan, 2026-11-16)
 
 Chosen (option a): a Student or Faculty sign-in no longer bumps `accounts.auth_version`. A web sign-in revokes only `client='web'` session rows and a phone sign-in only `client='mobile'` rows. Password reset, deactivation, admin status change, role consolidation and semester end still bump `auth_version` (and semester end still revokes every session row). Staff keep today's bump. A Student or Faculty web logout through `/api/auth/logout` with the flag on ends only that session's row and does not bump (commit `fe61ca1`), so it cannot kill the same account's phone.
@@ -48,6 +50,7 @@ Alternative (option b, not built): keep bumping `auth_version` on every sign-in 
 | `REFRESH_REUSE_GRACE_MS` (retry a lost reply with the old token) | 10 000 ms (0 = strict reuse) | `login-device-policy.ts` |
 | `MOBILE_TRUST_MAX_MS` (how long a phone skips the emailed code) | `null`: no cap, until a password reset, a newer phone or a reinstall. Set days * 24 * 60 * 60_000 to cap it | `login-device-policy.ts` |
 | Refresh limits per IP per 10 minutes | 20 failures, 600 total | `jwt-auth.routes.ts` |
+| `REVOKED_FAMILY_KEEP_MS` (how long a signed-out phone's token rows stay before the purge) | 7 days | `mobile-refresh-purge.service.ts` |
 | Sign-in limits per IP per 10 minutes (flag on) | 60 failures + 300 total; code verify and resend 30 failures | `jwt-auth.routes.ts` |
 
 Failure-only means a success does not count toward the failure limit. The per-account lock (8 wrong passwords) is untouched and also applies to the password-only phone path.
@@ -57,7 +60,12 @@ Failure-only means a success does not count toward the failure limit. The per-ac
 - S3, `api-v1-bearer-only.test.ts`: walks the route stack of `createApp()` and sends each of 112 Student and Faculty `/api/v1` routes with only `Authorization: Bearer`. No route may answer a guard code (`JWT_REQUIRED`, `JWT_INVALID`, `INVALID_CSRF_TOKEN`, `AUTHENTICATION_REQUIRED`, `DEVICE_ORIGIN`, `SESSION_UPGRADE_REQUIRED`, `ACCOUNT_ACCESS_REVOKED`, `SESSION_EXPIRED`) or the catch-all 404. A control request without the header must answer `JWT_REQUIRED`, and a source check fails if an `/api/v1` mount line adds `verifyCsrfToken` or `sameOrigin`. The route walk and role table are copied from the unmerged branch `chore/api-v1-guard-matrix` so this PR does not wait for it; swap to that file once it merges.
 - S4, `refresh-limits.test.ts` (6): failure-only limits, both flag-off cases and a live flag flip.
 - Refresh service on a real Postgres (PGlite): `mobile-refresh.service.test.ts`, `mobile-refresh.migration.test.ts`, `refresh-routes.test.ts`, `session-coexistence.test.ts`, `trusted-device.test.ts` (rotation, reuse, grace, fixed deadline, account checks, rerunnable locked migration, coexistence, replace-by-second-phone, D-11 to D-16, flag-off dark deploy on a database without migration 039).
-- Results on this branch: `npm test` 517 api tests and 312 web tests pass, `npm run typecheck` is clean.
+- Row retention, `mobile-refresh-purge.service.test.ts` (6): expired and long-revoked families are deleted, every row of a live family (rotated ones included) is kept, batching resumes on the next run, reuse detection still works after a purge, flag-off no-op, missing-table no-op.
+- Results on this branch: `npm test` 523 api tests and 312 web tests pass, `npm run typecheck` is clean.
+
+## Row retention (built in this PR, `c8e5acc`)
+
+New job `mobile-refresh-purge` on the existing job runner. It has no schedule of its own: it runs inside the `smartlib-jobs-all` call (every minute, own 90 s lease) and shows in the admin Scheduled jobs panel as "Phone sign-in token cleanup". With the flag off it does nothing; without migration 039 it reports `tableMissing`. It deletes `mobile_refresh_tokens` rows whose family deadline (`expires_at`) has passed, and rows whose session was revoked more than 7 days ago (`REVOKED_FAMILY_KEEP_MS`). It never deletes rotated rows of a live family, because reuse detection needs them. Deletes run in batches of 500, at most 10 batches per run. Times use the job clock, not SQL `NOW()`. Notes: there is no index on `expires_at`, so each run scans the table (cheap while small; add an index or run hourly if it grows large). After a purge, a dead family's token answers `REFRESH_TOKEN_INVALID` instead of `REFRESH_TOKEN_EXPIRED`; both are 401 and the app ends the session on either.
 
 Commands, from the repo root:
 
@@ -69,11 +77,11 @@ cd apps/api && node --test src/core/api-v1-bearer-only.test.ts
 
 ## Questions for John
 
-1. **Sign-in no longer bumps `auth_version` for Student and Faculty (option a).** Two behaviour changes with the flag on, found by checking every `auth_version` use under `apps/api` (the A3 list below). Are they acceptable?
-2. **Shared rate-limit store.** The new limits use `express-rate-limit`'s memory store, like every limiter on `main`, so counters are per serverless instance. Swap in the shared store when `fix/shared-rate-limit` merges. Also, limits are per IP: on the school's shared Wi-Fi 20 failed refreshes inside 10 minutes block refreshes for everyone on that IP for up to 10 minutes. The app treats that 429 as temporary and keeps the student signed in, but you may want a higher number.
+1. **Sign-in no longer bumps `auth_version` for Student and Faculty (option a).** Two behaviour changes with the flag on, found by checking every `auth_version` use under `apps/api` (the A3 list below). Are they acceptable? Our read (items 3 and 4 below, checked against `LoginPage.tsx` and `login-security.service.ts`): both are harmless. A pending emailed code now lives its full 10 minutes even if the account signs in elsewhere; an attacker still needs the password and the code (one challenge a minute, 3 tries, the 8-password lock), and the old bump only ever shortened the window by chance. A device-switch token now survives another sign-in for its 2 minutes; it is only issued to a caller who already passed password and code. If you want a belt anyway, the smallest guard is `UPDATE login_device_switches SET expires_at = NOW() WHERE account_id = $1` in `completeMobileSignIn`; we did not add it.
+2. **Shared rate-limit store.** The new limits use `express-rate-limit`'s memory store, like every limiter on `main`, so counters are per serverless instance. Swap in the shared store when `fix/shared-rate-limit` merges. Also, limits are per IP: on the school's shared Wi-Fi 20 failed refreshes inside 10 minutes block refreshes for everyone on that IP for up to 10 minutes. The app treats that 429 as temporary and keeps the student signed in. Our suggestion: keep 20 failures (a healthy phone fails at most once per revoked token, then never resends it) but raise the 600 total ceiling. Each active phone refreshes about once per 15 minutes, so 600 per 10 minutes covers only about 900 phones behind one school NAT; 3000 leaves room for the whole campus.
 3. **The copied guard-matrix helper** in `api-v1-bearer-only.test.ts` (see Tests).
-4. **Is `feat/sign-in-hardening` (migration 036) live?** The S4 sign-in limits sit next to its limiters; I kept `main`'s limiters when the flag is off.
-5. **Migration number.** 039 is tentative, see the deploy section.
+4. **`feat/sign-in-hardening` (migration 036) is live:** `login_otp_challenges` and the other sign-in hardening tables exist in production (checked 2026-11-16). The S4 sign-in limits sit next to its limiters; `main`'s limiters stay when the flag is off.
+5. **Migration number.** 039 has no file on any branch and nothing named 039 is applied live. Note the live `037_mobile_sessions` described in the deploy section.
 6. **Trusted-device cap and reuse grace.** Ethan chose no cap and a 10 second grace; the values are named constants.
 
 ## A3: every consumer of the old sign-in `auth_version` bump
@@ -100,7 +108,6 @@ Checked under `apps/api` (src and scripts), for Student and Faculty with the fla
 
 ## Follow-ups (accepted, not in this PR)
 
-- **Row retention:** rotated and expired `mobile_refresh_tokens` rows are never deleted by this PR (about one row per refresh per phone; rows go only when their `library_login_sessions` row is deleted, by `ON DELETE CASCADE`). Suggested fix: a daily purge on the existing job runner of rows whose `expires_at` passed or whose `rotated_at` is older than the reuse grace.
 - Swap the memory rate-limit store for the shared one (`fix/shared-rate-limit`).
 - Replace the copied route walk in `api-v1-bearer-only.test.ts` with the one from `chore/api-v1-guard-matrix` once it merges.
 
