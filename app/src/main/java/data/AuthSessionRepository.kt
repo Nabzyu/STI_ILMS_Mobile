@@ -241,7 +241,14 @@ class AuthSessionRepository(
             isAuthenticated = true,
         )
         sessionEndReason = null
-        activityTracker.start(clock())
+        startIdleTrackerIfLegacy()
+    }
+
+    /** Legacy sessions keep the server's 10-minute idle rule until production issues refresh tokens; plan 07-11 deletes this path. */
+    private fun startIdleTrackerIfLegacy(): Boolean {
+        val legacy = sessionStore.refreshToken() == null
+        if (legacy) activityTracker.start(clock())
+        return legacy
     }
 
     /** Called by [ApiClient] after a session-ending error code (stored token already cleared). */
@@ -391,9 +398,8 @@ class AuthSessionRepository(
                 accountId = accountId,
                 isAuthenticated = true,
             )
-            activityTracker.start(clock())
             // `/auth/me` does not count as activity on the server; renew the idle window now.
-            sendActivity()
+            if (startIdleTrackerIfLegacy()) sendActivity()
             session.isAuthenticated
         } catch (error: ApiException) {
             endLocalSession()
