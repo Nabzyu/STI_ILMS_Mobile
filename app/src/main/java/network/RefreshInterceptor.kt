@@ -19,15 +19,22 @@ private const val PEEK_LIMIT_BYTES = 8L * 1024
 private const val UNAUTHORIZED = 401
 private const val JWT_INVALID = "JWT_INVALID"
 
+// Covers clock skew; the 401 fallback covers the rest.
+private const val REFRESH_LEEWAY_MS = 60_000L
+
 /**
- * Application interceptor, first in the chain: a protected request answered 401 JWT_INVALID makes one
- * `POST /auth/refresh` with the stored refresh token, stores the new pair and retries the request once.
- * Sessions with no refresh token (a server without refresh) pass through untouched.
+ * Application interceptor, first in the chain: a protected request whose access token is about to expire,
+ * or is answered 401 JWT_INVALID, makes one `POST /auth/refresh` with the stored refresh token and stores
+ * the new pair; the 401 case is then retried once. At most one refresh attempt per request. Sessions with no refresh token (a server without refresh) pass through untouched.
  */
 internal class RefreshInterceptor(private val store: () -> SessionStorage?) : Interceptor {
     private enum class Outcome { Refreshed, Rejected, Stale, Transient }
 
     private val lock = Any()
+
+    /** The last refresh token the server rejected; never sent again. Read and written under [lock]. */
+    @Volatile
+    private var rejectedRefresh: String? = null
     private val gson = Gson()
 
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -43,8 +50,25 @@ internal class RefreshInterceptor(private val store: () -> SessionStorage?) : In
         }
         val sentToken = storage.getToken()
         val accountId = storage.getSession()?.accountId
+        val expiresAt = storage.accessExpiresAt()
+        val upFront = if (expiresAt != null && expiresAt - System.currentTimeMillis() < REFRESH_LEEWAY_MS) {
+            refreshOnce(chain, request, storage, sentToken, accountId)
+        } else {
+            null
+        }
         val response = chain.proceed(request)
-        if (response.code != UNAUTHORIZED || !isRefreshable(response) || request.body?.isOneShot() == true) return response
+        if (response.code != UNAUTHORIZED || !isRefreshable(response)) return response
+        when (upFront) {
+            null -> Unit
+            // A refresh the server never judged must not turn into a sign-out through the old token's 401 (D-09).
+            Outcome.Transient -> {
+                response.close()
+                throw IOException("Session renewal unavailable")
+            }
+            // Already tried once for this request.
+            else -> return response
+        }
+        if (request.body?.isOneShot() == true) return response
         return when (refreshOnce(chain, request, storage, sentToken, accountId)) {
             Outcome.Refreshed -> {
                 response.close()
@@ -84,13 +108,17 @@ internal class RefreshInterceptor(private val store: () -> SessionStorage?) : In
             return if (current != null && current.accountId == accountId) Outcome.Refreshed else Outcome.Stale
         }
         val used = storage.refreshToken() ?: return Outcome.Stale
+        if (used == rejectedRefresh) return Outcome.Rejected
         try {
             chain.proceed(refreshRequest(request, used)).use { reply ->
                 when {
                     reply.code == 200 -> applyPair(storage, used, reply.body?.string().orEmpty())
                     // 404 is REFRESH_DISABLED (flag rolled back) or an unmounted route: the token was never judged (D-09).
                     reply.code == 404 || reply.code == 408 || reply.code == 429 || reply.code >= 500 -> Outcome.Transient
-                    reply.code in 400..499 -> Outcome.Rejected
+                    reply.code in 400..499 -> {
+                        rejectedRefresh = used
+                        Outcome.Rejected
+                    }
                     else -> Outcome.Transient
                 }
             }

@@ -13,9 +13,11 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
 
 private const val LOGIN_PATH = "/api/v1/auth/login"
@@ -23,6 +25,7 @@ private const val ME_PATH = "/api/v1/auth/me"
 private const val REFRESH_PATH = "/api/v1/auth/refresh"
 private const val ACCESS_SECONDS = 900
 private const val CLOCK_SLACK_MS = 5_000L
+private const val ME_OK = """{"success":true,"data":{"id":1,"accountId":1,"schoolId":"TEST0001","fullName":"Test Student","role":"Student"}}"""
 private val INVALID_JWT = 401 to """{"success":false,"code":"JWT_INVALID"}"""
 
 /** SES-01 / SES-02: a sign-in stores a refresh token, and an expired access token is renewed once and retried. */
@@ -49,7 +52,17 @@ class RefreshInterceptorTest {
         ApiClient.onSessionEnded = null
     }
 
-    private fun serve(loginData: String) {
+    private fun refreshOk(request: Request) =
+        if (bodyOf(request).contains("refresh-a")) {
+            ok(
+                """{"token":"token-b","tokenType":"Bearer","expiresIn":$ACCESS_SECONDS,""" +
+                    """"refreshToken":"refresh-b","refreshExpiresAt":"2026-12-16T00:00:00.000Z"}""",
+            )
+        } else {
+            401 to """{"success":false,"code":"REFRESH_TOKEN_INVALID"}"""
+        }
+
+    private fun serve(loginData: String, refreshReply: (Request) -> Pair<Int, String> = ::refreshOk) {
         ApiClient.apiOverride = routedLibraryApi(onRequest = { requests.add(it to bodyOf(it)) }) { request ->
             when (request.url.encodedPath) {
                 LOGIN_PATH -> ok(loginData)
@@ -59,15 +72,7 @@ class RefreshInterceptorTest {
                     } else {
                         INVALID_JWT
                     }
-                REFRESH_PATH ->
-                    if (bodyOf(request).contains("refresh-a")) {
-                        ok(
-                            """{"token":"token-b","tokenType":"Bearer","expiresIn":$ACCESS_SECONDS,""" +
-                                """"refreshToken":"refresh-b","refreshExpiresAt":"2026-12-16T00:00:00.000Z"}""",
-                        )
-                    } else {
-                        401 to """{"success":false,"code":"REFRESH_TOKEN_INVALID"}"""
-                    }
+                REFRESH_PATH -> refreshReply(request)
                 else -> 404 to """{"success":false}"""
             }
         }
@@ -142,5 +147,68 @@ class RefreshInterceptorTest {
         assertEquals(401, response.code())
         assertTrue(requests.none { it.first.url.encodedPath == REFRESH_PATH })
         assertEquals(signedInSession().token, store.getToken())
+    }
+
+    /** A stored session whose access token expires at [expiresAt] (wall clock, null = unknown). */
+    private fun storedSession(expiresAt: Long?, refreshReply: (Request) -> Pair<Int, String> = ::refreshOk) {
+        store.save("token-a", 1, "TEST0001", "Test Student", "Student")
+        store.saveRefresh("refresh-a", expiresAt)
+        serve(withRefresh, refreshReply)
+    }
+
+    private fun paths() = requests.map { it.first.url.encodedPath }
+
+    @Test
+    fun anExpiredAccessTokenIsRefreshedBeforeTheRequestGoesOut() {
+        storedSession(System.currentTimeMillis() - 1)
+
+        val response = runBlocking { ApiClient.api.me() }
+
+        assertEquals(200, response.code())
+        assertEquals(listOf(REFRESH_PATH, ME_PATH), paths())
+        assertEquals("Bearer token-b", requests.last().first.header("Authorization"))
+        assertEquals("token-b", store.getToken())
+    }
+
+    @Test
+    fun aFreshAccessTokenSendsNoRefresh() {
+        storedSession(System.currentTimeMillis() + 3_600_000L)
+        ApiClient.apiOverride = routedLibraryApi(onRequest = { requests.add(it to bodyOf(it)) }) { 200 to ME_OK }
+
+        runBlocking { ApiClient.api.me() }
+
+        assertEquals(listOf(ME_PATH), paths())
+    }
+
+    @Test
+    fun anUnknownExpiryNeverRefreshesUpFront() {
+        storedSession(null)
+        ApiClient.apiOverride = routedLibraryApi(onRequest = { requests.add(it to bodyOf(it)) }) { 200 to ME_OK }
+
+        runBlocking { ApiClient.api.me() }
+
+        assertEquals(listOf(ME_PATH), paths())
+    }
+
+    @Test
+    fun anExpiryWithin30SecondsRefreshesUpFront() {
+        storedSession(System.currentTimeMillis() + 30_000L)
+
+        runBlocking { ApiClient.api.me() }
+
+        assertEquals(REFRESH_PATH, paths().first())
+        assertEquals("token-b", store.getToken())
+    }
+
+    @Test
+    fun aProactiveRefreshTheServerCannotAnswerNeverBecomesASignOut() {
+        storedSession(System.currentTimeMillis() - 1) { 404 to """{"success":false,"code":"REFRESH_DISABLED"}""" }
+
+        assertThrows(IOException::class.java) { runBlocking { ApiClient.api.me() } }
+
+        assertEquals(1, paths().count { it == REFRESH_PATH })
+        assertEquals("token-a", store.getToken())
+        assertEquals("refresh-a", store.refreshToken())
+        assertTrue(ended.isEmpty())
     }
 }
