@@ -18,6 +18,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 4: Dead Code Removal and Repository Split** - Camera and staff code removed, and `LibraryRepository` split by feature behind its facade with no visible change
 - [ ] **Phase 5: Theme, Top Bar and UI Tests** - The theme choice persists, the duplicate top-bar icon is gone, and Compose tests guard sign-in and session-end routing
 - [ ] **Phase 6: Signed Release APK** - A minified, signed release APK builds from documented steps and passes a production smoke test
+- [ ] **Phase 7: Mobile Session Refresh Token**
+- [ ] **Phase 8: App Update Check**
+- [ ] **Phase 9: Offline Attendance QR**
 
 ## Phase Details
 
@@ -178,3 +181,59 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 4. Dead Code Removal and Repository Split | 9/10 | In Progress | - |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
 | 6. Signed Release APK | 0/TBD | Not started | - |
+| 7. Mobile Session Refresh Token | 0/11 | Planned | - |
+| 8. App Update Check | 0/TBD | Not started | - |
+| 9. Offline Attendance QR | 0/TBD | Not started | - |
+
+### Phase 7: Mobile Session Refresh Token
+
+**Goal:** A student stays signed in on the phone for up to 30 days: 15-min access token plus a 30-day refresh token kept in encrypted storage, refreshed before expiry, revoked on sign-out; emailed code (Gmail SMTP) only on a new device. Server side (StiOrmocLibrary, draft PR for JohnBazty, migration only after his approval): refresh endpoint + migration, S3 tests that every Student/Faculty endpoint works with only a Bearer token, S4 per-account sign-in limits plus a refresh-endpoint limit. S2 (OpenAPI spec) optional. Lifts the "app can't change server contracts" constraint for this phase only. Decisions: PROJECT.md Key Decisions, 2026-11-16.
+**Requirements**: SES-01, SES-02, SES-03, SES-04, SES-05, SES-06, SES-07, SRV-01, SRV-02, SRV-03
+**Depends on:** Phase 6
+**Plans:** 11 plans
+
+Plans:
+**Wave 1** *(server; needs Ethan at the design checkpoint and to create the worktree)*
+- [ ] 07-01-PLAN.md — Server: approve contract, table and D-14 mechanism; worktree; tracer POST /auth/refresh rotates one token on PGlite (SRV-01)
+
+**Wave 2** *(blocked on Wave 1; app and server run in parallel)*
+- [ ] 07-02-PLAN.md — App tracer: sign-in stores the refresh token, a 401 refreshes once and retries; encrypted storage rotate/clear (SES-01, SES-02)
+- [ ] 07-03-PLAN.md — Server: grace and trust-cap checkpoint; reuse revokes the family; fixed 30-day deadline; account checks (SRV-01)
+
+**Wave 3** *(blocked on Wave 2)*
+- [ ] 07-04-PLAN.md — App: proactive refresh, single flight, stale-reply guard, failure matrix (SES-02, SES-03)
+- [ ] 07-05-PLAN.md — Server: /auth/refresh/revoke, migration safety test, flag-gated readiness, S4 failure-only limits (SRV-01, SRV-03, SES-04)
+
+**Wave 4** *(blocked on Wave 3)*
+- [ ] 07-06-PLAN.md — App: sign-in sends client and device cookie (known phone, no code); sign-out revokes the refresh token (SES-04, SES-06)
+- [ ] 07-07-PLAN.md — Server: phone sign-in issues refresh tokens, phone and web coexist, second phone replaces first, no idle end for phones, dark deploy (SES-07, SES-05, SRV-01)
+
+**Wave 5** *(blocked on Wave 4)*
+- [ ] 07-08-PLAN.md — App: no idle sign-out or pings for refresh sessions, offline launch stays signed in, wiki (SES-05, SES-03)
+- [ ] 07-09-PLAN.md — Server: trusted phone signs in with the password only; new phone, reinstall and password reset need the code (SES-06)
+
+**Wave 6** *(blocked on Wave 5; Ethan pushes and opens the draft PR)*
+- [ ] 07-10-PLAN.md — Server: S3 Bearer-only test, reviews, docs, draft PR for JohnBazty (SRV-02)
+
+**Wave 7** *(blocked on Waves 5-6 and on John deploying the server)*
+- [ ] 07-11-PLAN.md — App: delete the legacy idle path, then emulator checks on API 36 and API 26 (SES-05)
+
+### Phase 8: App Update Check
+
+**Goal:** (S5) On launch the app compares its version with a server minimum and shows a clear "please update" screen instead of failing, because the sideloaded APK never auto-updates. Must ship before the first breaking API change reaches students; needs a small server field or endpoint in StiOrmocLibrary.
+**Requirements**: TBD
+**Depends on:** Phase 6 (can run before Phase 7)
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 8 to break down)
+
+### Phase 9: Offline Attendance QR
+
+**Goal:** The attendance QR shows without internet for the same day only, and check-ins made offline sync when the phone is back online. Reverses this milestone's Out of Scope (QR, offline cache), so PROJECT.md must be updated when planned; the library decides whether late-synced check-ins count. Needs server support in StiOrmocLibrary.
+**Requirements**: TBD
+**Depends on:** Phase 7 (needs the long-lived session)
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 9 to break down)

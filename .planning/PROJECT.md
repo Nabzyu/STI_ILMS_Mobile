@@ -95,6 +95,16 @@ A student can sign in, see their own library data and borrow books reliably, wit
 | Split LibraryRepository by feature behind the facade | 1,392 lines of shared state; regressions are hard to isolate | — Pending |
 | Debug URL override via local.properties, production default | No staging server exists | — Pending |
 | Done = signed APK, not the Play Store | Store listing deferred | — Pending |
+| Mobile sign-in lasts 30 days: 15-min access token + 30-day refresh token in encrypted storage (decided 2026-11-16) | Today the server ends sessions after 15 min / 10 idle min; phone users would be signed out constantly. Needs a refresh endpoint + migration in StiOrmocLibrary (server contract change, so a next-milestone item) | — Pending |
+| Emailed sign-in code on a new device only (decided 2026-11-16) | The refresh token covers later launches | — Pending |
+| No phone push (FCM); notifications go out by the server's SMTP email via the library's Outlook account (decided 2026-11-16) | Email already exists server-side; no Firebase project needed. Two senders: Gmail SMTP sends sign-in codes (OTPs), the Outlook account sends notifications | — Pending |
+| Offline attendance QR valid for the same day only; offline check-ins sync when back online (decided 2026-11-16) | Conflicts with this milestone's Out of Scope (no QR/camera, online-only), so it belongs to a later milestone; library decides whether late-synced check-ins count | — Pending |
+| Mobile work and the API changes it needs go through a draft PR for JohnBazty and wait for his approval (decided 2026-11-16) | Same gate as other roadmap features; no merge or live migration before approval | — Pending |
+| S1 dropped: no shared types with the web (2026-11-16) | Kotlin cannot import TypeScript types; DTO drift is caught by S2/S3 instead | — Dropped |
+| S2 optional: OpenAPI spec of the StiOrmocLibrary API as the reference for hand-written DTOs (2026-11-16) | Nullable DTO fields turn a renamed server field into a silent `null`; a spec makes DTO checks exact. StiOrmocLibrary work | — Optional |
+| S3: StiOrmocLibrary tests that every Student/Faculty endpoint works with only a Bearer token, no cookies (2026-11-16) | Web uses cookies and same-origin checks (`DEVICE_ORIGIN`); a server change could break the phone while the web still works. Do with the refresh-token work | — Pending |
+| S4: rate-limit sign-in per account as well as per IP, plus a limit on the refresh endpoint (2026-11-16) | Students share carrier/school IPs, so 8 wrong tries in 10 min can lock others out; stops reuse of a stolen refresh token. Do with the refresh-token work | — Pending |
+| S5: "please update" check at startup (app version vs a server minimum) (2026-11-16) | APK is sideloaded, no auto-update; old installs would break silently after a breaking API change. Ship before the first breaking change | — Pending |
 
 ## Evolution
 

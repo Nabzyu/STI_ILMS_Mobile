@@ -108,6 +108,12 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-08: PrintingRepository and DashboardListsRepository extracted; MAX_PRINT_DOCUMENT_BYTES is a private top-level const; facade applyPreviewPaging delegates history cursor to lists.applyPreviewHistoryPaging()
 - [Phase 04]: 04-09: CatalogRepository extracted; LibraryRepository is a stateless facade, clearFeatureData() is four clear() calls
 
+### Roadmap Evolution
+
+- Phase 7 added: Mobile Session Refresh Token (30-day refresh, code on new device only, S3/S4 server work, draft PR for JohnBazty) (2026-11-16)
+- Phase 8 added: App Update Check (S5) (2026-11-16)
+- Phase 9 added: Offline Attendance QR (same-day pass, sync later; reverses Out of Scope) (2026-11-16)
+
 ### Pending Todos
 
 None yet.
