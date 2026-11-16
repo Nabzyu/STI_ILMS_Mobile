@@ -69,7 +69,10 @@ import retrofit2.http.Query
 
 interface LibraryApi {
     @POST("api/v1/auth/login")
-    suspend fun login(@Body body: LoginRequest): Response<ApiEnvelope<LoginData>>
+    suspend fun login(
+        @Body body: LoginRequest,
+        @Header("Cookie") deviceCookie: String? = null,
+    ): Response<ApiEnvelope<LoginData>>
 
     @POST("api/v1/auth/login/verify")
     suspend fun loginVerify(

@@ -35,6 +35,15 @@ class FakeSessionStore(private var stored: StoredSession? = null) : SessionStora
         expiresAt = null
     }
 
+    private var deviceCookie: String? = null
+
+    /** Like the real store, the device cookie survives [clear]. */
+    override fun deviceCookie(): String? = deviceCookie
+
+    override fun saveDeviceCookie(cookie: String) {
+        deviceCookie = cookie
+    }
+
     private var refresh: String? = null
     private var expiresAt: Long? = null
 

@@ -34,6 +34,10 @@ data class LoginRequest(
     /** "user" for Student/Faculty, "staff" for Librarian/Admin. */
     val portal: String? = null,
     @SerializedName("login_as") val loginAs: String? = null,
+    /** "mobile" for this app; Gson leaves it out when null. */
+    val client: String? = null,
+    /** Pairs with the device cookie so a known phone can skip the emailed code. */
+    @SerializedName("device_session_id") val deviceSessionId: String? = null,
 )
 
 /**
@@ -81,6 +85,7 @@ data class LoginVerifyRequest(
     val code: String,
     /** Pairs with the device cookie; Gson leaves it out when null. */
     @SerializedName("device_session_id") val deviceSessionId: String? = null,
+    val client: String? = null,
 )
 
 data class LoginResendRequest(

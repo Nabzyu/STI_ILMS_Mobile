@@ -101,14 +101,18 @@ class AuthSessionRepository(
             val normalizedSchoolId = normalizeSchoolId(schoolId)
             // Drop any previous token so login is not sent with a stale Authorization header.
             endLocalSession()
-            val data = ApiClient.unwrapSignIn(ApiClient.api.login(loginRequestFor(normalizedSchoolId, password)))
+            // clear() keeps the device cookie, so a known phone can still present it.
+            val cookie = ApiClient.deviceCookie()
+            val data = ApiClient.unwrapSignIn(
+                ApiClient.api.login(loginRequestFor(normalizedSchoolId, password, cookie?.let(::deviceSessionIdOf)), cookie),
+            )
             when (val step = interpretLoginData(data, normalizedSchoolId)) {
                 is LoginStep.CodeRequired -> LoginOutcome.CodeRequired(step.challenge)
                 is LoginStep.Authenticated -> {
                     completeSignIn(step)
                     LoginOutcome.SignedIn
                 }
-                // Student/Faculty always get a code first; staff sign-in is website-only.
+                // A known phone may get a token straight away; staff sign-in is website-only.
                 is LoginStep.DeviceSwitchRequired -> throw deviceSwitchError()
             }
         }
@@ -123,7 +127,7 @@ class AuthSessionRepository(
             val data = ApiClient.deviceCookie().let { cookie ->
                 ApiClient.unwrapSignIn(
                     ApiClient.api.loginVerify(
-                        LoginVerifyRequest(challengeId, code.trim(), cookie?.let(::deviceSessionIdOf)),
+                        LoginVerifyRequest(challengeId, code.trim(), cookie?.let(::deviceSessionIdOf), CLIENT_MOBILE),
                         cookie,
                     ),
                 )

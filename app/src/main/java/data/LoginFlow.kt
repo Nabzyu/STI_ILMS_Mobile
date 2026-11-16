@@ -60,6 +60,19 @@ fun activationAvailability(enabled: Boolean?, open: Boolean?): ActivationAvailab
 
 private const val PORTAL_USER = "user"
 
-/** Sign-in body: the live server accepts `portal` alone (probe 2026-11-12); a `login_as` role guess can cost a sign-in attempt. */
-fun loginRequestFor(schoolId: String, password: String): LoginRequest =
-    LoginRequest(schoolId = normalizeSchoolId(schoolId), password = password, portal = PORTAL_USER)
+/** Tells the server this is the phone app, so it can issue a refresh token and recognise a known device. */
+const val CLIENT_MOBILE = "mobile"
+
+/**
+ * Sign-in body: the live server accepts `portal` alone (probe 2026-11-12); a `login_as` role guess can cost a
+ * sign-in attempt. [deviceSessionId] pairs with the stored device cookie so a known phone skips the emailed code;
+ * old servers ignore `client` and `device_session_id`.
+ */
+fun loginRequestFor(schoolId: String, password: String, deviceSessionId: String? = null): LoginRequest =
+    LoginRequest(
+        schoolId = normalizeSchoolId(schoolId),
+        password = password,
+        portal = PORTAL_USER,
+        client = CLIENT_MOBILE,
+        deviceSessionId = deviceSessionId,
+    )
