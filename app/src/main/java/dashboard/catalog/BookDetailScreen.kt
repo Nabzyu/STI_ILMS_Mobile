@@ -2,6 +2,7 @@ package com.example.stismartlib.ui.dashboard.catalog
 
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,7 +24,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,6 +58,7 @@ fun BookDetailScreen(
     onViewLocation: (titleId: String) -> Unit = {},
 ) {
     val repository = rememberLibraryRepository()
+    val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showApaCitation by remember { mutableStateOf(false) }
@@ -181,7 +185,16 @@ fun BookDetailScreen(
         type = AppDialogType.INFO,
         title = "APA Citation",
         message = book.apaCitation(),
-        confirmText = "Close"
+        confirmText = "Copy",
+        dismissText = "Close",
+        onConfirm = {
+            clipboard.setText(AnnotatedString(book.apaCitation()))
+            // Android 13+ shows its own clipboard confirmation; avoid a duplicate.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                Toast.makeText(context, "Reference copied", Toast.LENGTH_SHORT).show()
+            }
+            showApaCitation = false
+        }
     )
 }
 

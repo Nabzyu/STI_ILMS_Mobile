@@ -341,7 +341,7 @@ fun DashboardOverviewScreen(
                 } else {
                     Text(reservation.book.title, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                     Text(
-                        "Queue #${reservation.queuePosition}",
+                        if (reservation.showsQueuePosition) "Queue #${reservation.queuePosition}" else reservation.statusBadgeLabel,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp
                     )

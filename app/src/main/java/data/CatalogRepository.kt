@@ -11,6 +11,7 @@ import com.example.stismartlib.data.models.CartItem
 import com.example.stismartlib.data.models.CatalogViewer
 import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.data.models.Reservation
+import com.example.stismartlib.data.models.ReservationEvent
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.BookCatalogItemDto
@@ -223,6 +224,15 @@ class CatalogRepository(
                         dateReserved = formatDate(item.reservedAt) ?: "—",
                         status = item.status.orEmpty(),
                         pickupDeadline = formatDate(item.pickupDeadline),
+                        requestKind = item.requestKind,
+                        serverStatusLabel = item.statusLabel,
+                        instructions = item.instructions,
+                        conditionStatus = item.conditionStatus,
+                        barcode = item.barcode,
+                        emailDelayed = item.emailStatus.equals("Failed", ignoreCase = true),
+                        events = item.events.orEmpty().mapNotNull { event ->
+                            event.status?.takeIf { it.isNotBlank() }?.let { ReservationEvent(it, formatDate(event.at)) }
+                        },
                     )
                 }
             },

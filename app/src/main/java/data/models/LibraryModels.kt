@@ -121,25 +121,60 @@ data class Reservation(
     val dateReserved: String,
     val status: String = "pending",
     val pickupDeadline: String? = null,
+    val requestKind: String? = null,
+    val serverStatusLabel: String? = null,
+    val instructions: String? = null,
+    val conditionStatus: String? = null,
+    val barcode: String? = null,
+    val emailDelayed: Boolean = false,
+    val events: List<ReservationEvent> = emptyList(),
 ) {
-    val isCancellable: Boolean
-        get() {
-            val normalized = status.lowercase().replace(' ', '_')
-            return normalized in setOf("pending", "approved", "ready_for_pickup", "queued", "")
-        }
+    private val normalizedStatus: String get() = status.lowercase().replace(' ', '_')
 
+    val isCartHandover: Boolean get() = requestKind.equals("CartHandover", ignoreCase = true)
+
+    val isCancellable: Boolean
+        get() = normalizedStatus in setOf("pending", "approved", "ready_for_pickup")
+
+    /** Web rule: the server's label wins; a waiting request reads "Waiting for a copy" until a copy is assigned. */
     val statusBadgeLabel: String
-        get() = when (status.lowercase().replace(' ', '_')) {
-            "ready_for_pickup" -> "Ready to claim"
-            "approved" -> "Approved"
-            "cancelled" -> "Cancelled"
-            "expired" -> "Expired"
-            "claimed" -> "Claimed"
-            else -> "Queued"
-        }
+        get() = serverStatusLabel?.takeIf { it.isNotBlank() }
+            ?: when {
+                !isCartHandover && normalizedStatus == "pending" -> "Waiting for a copy"
+                normalizedStatus == "approved" ->
+                    if (barcode.isNullOrBlank()) "Waiting for a copy" else "Preparing"
+                else -> reservationStageLabel(status)
+            }
+
+    val showsQueuePosition: Boolean get() = !isCartHandover && normalizedStatus == "pending"
+
+    val showsPickupTimerNotStarted: Boolean
+        get() = pickupDeadline == null && isCancellable && !isCartHandover
+
+    val instructionsText: String
+        get() = instructions?.takeIf { it.isNotBlank() }
+            ?: if (statusBadgeLabel == "Preparing") {
+                "Staff are preparing your copy. Wait for the Ready for pickup notice."
+            } else {
+                "Check this page for request updates."
+            }
 
     val isReadyForPickup: Boolean
-        get() = status.lowercase().replace(' ', '_') == "ready_for_pickup"
+        get() = normalizedStatus == "ready_for_pickup"
+}
+
+data class ReservationEvent(val status: String, val at: String?)
+
+/** Web stage names for a reservation status; an unmapped status reads as plain sentence text. */
+fun reservationStageLabel(status: String): String = when (val key = status.lowercase().replace(' ', '_')) {
+    "received" -> "Request received"
+    "waiting" -> "Waiting for a copy"
+    "preparing" -> "Preparing"
+    "ready_for_pickup" -> "Ready for pickup"
+    "claimed" -> "Collected"
+    "cancelled" -> "Cancelled"
+    "expired" -> "Expired"
+    else -> key.replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
 
 enum class NotificationCategory(val label: String) {

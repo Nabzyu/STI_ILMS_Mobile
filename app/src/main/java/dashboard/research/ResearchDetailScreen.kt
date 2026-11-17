@@ -1,5 +1,10 @@
 package com.example.stismartlib.ui.dashboard.research
 
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import android.os.Build
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +45,8 @@ fun ResearchDetailScreen(
     onBack: () -> Unit
 ) {
     val repository = rememberLibraryRepository()
+    val clipboard = LocalClipboardManager.current
+    val context = LocalContext.current
     var showApaCitation by remember { mutableStateOf(false) }
     val loaded = rememberDetailItem(researchId, repository.research.find { it.id == researchId }) {
         repository.findOrFetchResearch(researchId)
@@ -86,6 +93,15 @@ fun ResearchDetailScreen(
         type = AppDialogType.INFO,
         title = "APA Citation",
         message = item.apaCitation(),
-        confirmText = "Close"
+        confirmText = "Copy",
+        dismissText = "Close",
+        onConfirm = {
+            clipboard.setText(AnnotatedString(item.apaCitation()))
+            // Android 13+ shows its own clipboard confirmation; avoid a duplicate.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                Toast.makeText(context, "Reference copied", Toast.LENGTH_SHORT).show()
+            }
+            showApaCitation = false
+        }
     )
 }

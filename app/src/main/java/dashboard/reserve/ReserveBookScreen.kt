@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stismartlib.data.models.Reservation
+import com.example.stismartlib.data.models.reservationStageLabel
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
@@ -64,29 +65,31 @@ fun ReserveBookScreen(
     val loadFailed = reservations.isEmpty() && (loadError != null || refreshError != null)
     var pendingCancel by remember { mutableStateOf<Reservation?>(null) }
 
-    if (pendingCancel != null) {
+    val target = pendingCancel
+    if (target != null) {
+        val noun = if (target.isCartHandover) "request" else "reservation"
         AlertDialog(
             onDismissRequest = { pendingCancel = null },
-            title = { Text("Cancel reservation?") },
+            title = { Text("Cancel $noun?") },
             text = {
                 Text(
-                    "Cancel your reservation for \"${pendingCancel!!.book.title}\"? " +
-                        "You will lose your place in the queue."
+                    "Cancel your $noun for \"${target.book.title}\"?" +
+                        if (target.showsQueuePosition) " You will lose your place in the queue." else ""
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        val id = pendingCancel!!.id
+                        val id = target.id
                         pendingCancel = null
                         scope.launch {
                             runCatching { repository.cancelReservation(id) }
                         }
                     }
-                ) { Text("Cancel reservation", color = MaterialTheme.colorScheme.error) }
+                ) { Text("Cancel $noun", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingCancel = null }) { Text("Keep reservation") }
+                TextButton(onClick = { pendingCancel = null }) { Text("Keep $noun") }
             }
         )
     }
@@ -174,6 +177,11 @@ private fun ReservationCard(
         }
         Spacer(modifier = Modifier.height(12.dp))
         Text(
+            if (reservation.isCartHandover) "Cart handover #${reservation.id}" else "Reservation #${reservation.id}",
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+            fontSize = 12.sp,
+        )
+        Text(
             reservation.book.title,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
@@ -185,19 +193,47 @@ private fun ReservationCard(
             fontSize = 12.sp,
         )
         Spacer(modifier = Modifier.height(12.dp))
-        MetaRow("Queue", "#${reservation.queuePosition}")
-        if (reservation.isReadyForPickup) {
-            MetaRow(
-                "Pickup by",
-                reservation.pickupDeadline?.let { formatDateMedium(it) } ?: "At the counter",
+        MetaRow("Condition", reservation.conditionStatus ?: "Awaiting copy assignment")
+        Text(
+            reservation.instructionsText,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.75f),
+            fontSize = 13.sp,
+        )
+        if (reservation.showsQueuePosition) MetaRow("Queue", "#${reservation.queuePosition}")
+        val deadline = reservation.pickupDeadline
+        if (deadline != null) {
+            MetaRow("Pickup by", formatDateMedium(deadline))
+        } else if (reservation.showsPickupTimerNotStarted) {
+            Text(
+                "Pickup timer not started.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 13.sp,
             )
-        } else {
-            MetaRow("Pickup by", "—")
+        }
+        if (!reservation.barcode.isNullOrBlank()) MetaRow("Assigned copy", reservation.barcode)
+        if (reservation.emailDelayed) {
+            Text(
+                "Email notice is delayed. Your request and in-app updates are saved.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+            )
+        }
+        if (reservation.events.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                "Request history",
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+            )
+            reservation.events.forEach { event ->
+                MetaRow(reservationStageLabel(event.status), event.at?.let { formatDateMedium(it) } ?: "—")
+            }
         }
         if (reservation.isCancellable) {
             Spacer(modifier = Modifier.height(12.dp))
             PortalButton(
-                text = "Cancel",
+                text = "Cancel request",
                 onClick = onCancel,
                 variant = PortalButtonVariant.Secondary,
                 modifier = Modifier.fillMaxWidth(),

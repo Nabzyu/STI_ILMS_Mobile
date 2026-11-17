@@ -106,7 +106,16 @@ data class ReservationItemDto(
     val status: String? = null,
     val reservedAt: String? = null,
     val pickupDeadline: String? = null,
+    val requestKind: String? = null,
+    val statusLabel: String? = null,
+    val instructions: String? = null,
+    val conditionStatus: String? = null,
+    val barcode: String? = null,
+    val emailStatus: String? = null,
+    val events: List<ReservationEventDto>? = null,
 )
+
+data class ReservationEventDto(val status: String? = null, val at: String? = null)
 
 data class ReserveRequestDto(
     @SerializedName("bookTitleId") val bookTitleId: Int,
