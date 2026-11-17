@@ -4,10 +4,10 @@ current_phase: 7
 current_phase_name: Mobile Session Refresh Token
 status: executing
 stopped_at: Phase 8 context gathered
-last_updated: "2026-11-17T04:33:19.317Z"
-last_activity: 2026-11-16
+last_updated: "2026-11-17T05:47:19.869Z"
+last_activity: 2026-11-17
 last_activity_desc: Phase 7 execution started
-state_head: 8dbc77f23dd079d4ffc1b7ec7fc672978f5b2643
+state_head: 50dd5b21c03cce7118fbf5db7071d23ec710f1e2
 progress:
   total_phases: 9
   completed_phases: 3
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 Phase: 7 (Mobile Session Refresh Token) — EXECUTING
 Plan: 11 of 11
 Status: Ready to execute
-Last activity: 2026-11-16 — Phase 7 execution started
+Last activity: 2026-11-17 - Completed quick task 261117-i43: Fix top 5 web-parity gaps (reservations, notification links, clearance, lost-report status, APA copy)
 
 Progress: [███░░░░░░░] 33%
 
@@ -132,6 +132,12 @@ None yet.
   - W2: Coil's process-wide image memory cache (profile avatar, `ProfileScreen.kt` `memoryCachePolicy(ENABLED)`) is not cleared on session end
   - Ethan also accepted Gradle verify latency over 30 s (`01-VALIDATION.md`)
 - [UI phases 2, 5]: Confirm UI changes on an emulator with the project's `android-visual-verification` skill. Compose previews are not proof
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261117-i43 | Fix top 5 web-parity gaps: reservations states, notification deep links, clearance headline, lost-report status, APA copy | 2026-11-17 | 50dd5b2 | [261117-i43-fix-top-5-web-parity-gaps-reservations-s](./quick/261117-i43-fix-top-5-web-parity-gaps-reservations-s/) |
 
 ## Deferred Items
 
