@@ -119,7 +119,7 @@ fun FinesScreen() {
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(modifier = Modifier.fillMaxWidth()) {
                             FineAmount("Assessed", peso(fine.assessed), Modifier.weight(1f))
-                            FineAmount("Paid", peso(fine.paid), Modifier.weight(1f))
+                            FineAmount("Payments applied",peso(fine.paid), Modifier.weight(1f))
                             FineAmount("Balance", peso(fine.amount), Modifier.weight(1f), bold = true)
                         }
                         Spacer(modifier = Modifier.height(4.dp))

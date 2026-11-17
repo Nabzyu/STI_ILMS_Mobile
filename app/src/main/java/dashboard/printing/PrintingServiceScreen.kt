@@ -56,21 +56,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val QUOTE_DEBOUNCE_MS = 250L
-private const val LARGE_PRINT_JOB_COPIES = 60
 
 internal fun printCopiesError(copies: String): String? =
     if (copies.isBlank() || copies.toIntOrNull() in 1..MAX_PRINT_COPIES) null
     else "Enter a whole number from 1 to 100 copies."
-
-internal fun largePrintJobNote(copies: String): String? =
-    if ((copies.toIntOrNull() ?: 0) in LARGE_PRINT_JOB_COPIES..MAX_PRINT_COPIES) {
-        "Large print job. Library staff will check paper stock before starting."
-    } else null
-
-/** Stricter than the web: only when the server renamed the file, so a PDF never shows it. */
-internal fun docxConversionNote(selectedName: String?, printableFileName: String?): String? =
-    printableFileName?.takeIf { it.isNotBlank() && it != selectedName }
-        ?.let { "The DOCX will be converted to $it for printing." }
 private val PRINT_TYPES = listOf("Monochrome", "Colored")
 private val PAPER_SIZES = listOf("Short", "A4", "Long")
 
@@ -247,11 +236,10 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                     placeholder = "1",
                     leadingIcon = Lucide.FileText,
                 )
-                val copiesError = printCopiesError(copies)
-                (copiesError ?: largePrintJobNote(copies))?.let { note ->
+                printCopiesError(copies)?.let { error ->
                     Text(
-                        note,
-                        color = if (copiesError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        error,
+                        color = MaterialTheme.colorScheme.error,
                         fontSize = 12.sp,
                         modifier = Modifier.padding(top = 6.dp),
                     )
@@ -293,15 +281,12 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                 )
-                docxConversionNote(selectedName, quote?.printableFileName)?.let {
-                    Text(it, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 12.sp)
-                }
                 if (quoteError != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(quoteError.orEmpty(), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                     Spacer(modifier = Modifier.height(8.dp))
                     PortalButton(
-                        text = "Retry page count",
+                        text = "Retry quote",
                         leadingIcon = Lucide.RefreshCw,
                         variant = PortalButtonVariant.Secondary,
                         enabled = !quoting,

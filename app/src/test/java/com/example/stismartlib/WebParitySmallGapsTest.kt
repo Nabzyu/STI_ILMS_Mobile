@@ -18,8 +18,6 @@ import com.example.stismartlib.support.signedInSession
 import com.example.stismartlib.ui.dashboard.DashboardRoute
 import com.example.stismartlib.ui.dashboard.catalog.cartShelfLabel
 import com.example.stismartlib.ui.dashboard.notifications.notificationDashboardRoute
-import com.example.stismartlib.ui.dashboard.printing.docxConversionNote
-import com.example.stismartlib.ui.dashboard.printing.largePrintJobNote
 import com.example.stismartlib.ui.dashboard.printing.printCopiesError
 import com.google.gson.Gson
 import com.google.gson.JsonParser
@@ -224,21 +222,6 @@ class WebParitySmallGapsTest {
         val error = "Enter a whole number from 1 to 100 copies."
         listOf("", "1", "100").forEach { assertNull(it, printCopiesError(it)) }
         listOf("0", "101").forEach { assertEquals(it, error, printCopiesError(it)) }
-    }
-
-    @Test
-    fun largePrintJobNoteStartsAtSixtyCopies() {
-        val note = "Large print job. Library staff will check paper stock before starting."
-        listOf("59", "101", "").forEach { assertNull(it, largePrintJobNote(it)) }
-        listOf("60", "100").forEach { assertEquals(it, note, largePrintJobNote(it)) }
-    }
-
-    @Test
-    fun docxConversionNoteOnlyWhenTheServerRenamedTheFile() {
-        assertEquals("The DOCX will be converted to report.pdf for printing.", docxConversionNote("report.docx", "report.pdf"))
-        assertNull(docxConversionNote("report.pdf", "report.pdf"))
-        assertNull(docxConversionNote("report.docx", null))
-        assertNull(docxConversionNote("report.docx", ""))
     }
 
     @Test
