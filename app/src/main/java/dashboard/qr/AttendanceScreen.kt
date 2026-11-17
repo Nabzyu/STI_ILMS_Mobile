@@ -37,10 +37,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.ui.components.ElmsListRow
 import com.example.stismartlib.ui.components.PageHeader
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatCard
+import com.example.stismartlib.ui.components.StatusBadge
+import com.example.stismartlib.ui.format.formatDateMedium
 import com.example.stismartlib.ui.theme.ElmsCyan
 import com.example.stismartlib.ui.theme.ElmsCyanSoft
 import androidx.compose.ui.text.style.TextAlign
@@ -160,6 +163,13 @@ fun AttendanceScreen() {
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                         fontSize = 12.sp
                     )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "Show this QR when staff need to identify you. Staff select the service or visit purpose.",
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                        fontSize = 12.sp,
+                        textAlign = TextAlign.Center
+                    )
                     val qr = pass?.qrBitmap
                     if (qr != null) {
                         Spacer(modifier = Modifier.height(16.dp))
@@ -226,16 +236,40 @@ fun AttendanceScreen() {
                         .height(1.dp)
                         .background(MaterialTheme.colorScheme.outline)
                 )
+                val history = pass?.history.orEmpty()
+                if (history.isEmpty()) {
                     Text(
-                    "No attendance records yet.",
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(40.dp),
-                    textAlign = TextAlign.Center
-                )
+                        "No attendance records yet.",
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(40.dp),
+                        textAlign = TextAlign.Center
+                    )
+                } else {
+                    // Server caps history at 50 rows, so a plain Column inside this one item is fine.
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        history.forEach { visit ->
+                            ElmsListRow(
+                                title = "${formatDateMedium(visit.date)} · ${visit.purpose}",
+                                subtitle = "In ${visit.timeIn} · Out ${visit.timeOut}" +
+                                    (visit.checkoutNote?.let { "\n$it" } ?: ""),
+                                subtitleMaxLines = 2,
+                                leading = {
+                                    Icon(
+                                        Lucide.Clock3,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                },
+                                trailing = { StatusBadge(visit.status) }
+                            )
+                        }
+                    }
+                }
             }
         }
     }
