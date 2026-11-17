@@ -15,12 +15,14 @@ import com.example.stismartlib.data.models.ReservationEvent
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.BookCatalogItemDto
+import com.example.stismartlib.network.dto.BorrowRequestReceiptDto
 import com.example.stismartlib.network.dto.BorrowSubmitRequest
 import com.example.stismartlib.network.dto.CatalogViewerDto
 import com.example.stismartlib.network.dto.ResearchCatalogItemDto
 import com.example.stismartlib.network.dto.ReserveRequestDto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 /** The catalog, the borrow cart and the signed-in account's reservations. */
 class CatalogRepository(
@@ -244,23 +246,41 @@ class CatalogRepository(
         }
     }
 
-    suspend fun submitBorrowCart(): String = withContext(Dispatchers.IO) {
+    // One request id per selection, kept across a failed attempt so the server replays a retry instead of duplicating it.
+    @Volatile private var cartSubmitKey: Pair<List<Int>, String>? = null
+    @Volatile private var reserveSubmitKey: Pair<Int, String>? = null
+
+    private fun <K> keyFor(previous: Pair<K, String>?, selection: K): Pair<K, String> =
+        if (previous != null && previous.first == selection) previous else selection to UUID.randomUUID().toString()
+
+    suspend fun submitBorrowCart(): String {
         val titleIds = cart.mapNotNull { it.book.id.toIntOrNull() }
         if (titleIds.isEmpty()) throw ApiException("Your cart is empty.")
-        val receipt = ApiClient.unwrap(ApiClient.api.submitBorrowRequest(BorrowSubmitRequest(titleIds)))
-        clearCart()
-        reloadAfterWrite { lists.loadBorrowingHistory() }
-        receipt.instructions
-            ?: "Your borrow request was submitted. Claim the books at the library desk."
+        // Chosen before leaving the main thread so two quick taps share one id.
+        val attempt = keyFor(cartSubmitKey, titleIds.sorted()).also { cartSubmitKey = it }
+        return withContext(Dispatchers.IO) {
+            val receipt = ApiClient.unwrap(
+                ApiClient.api.submitBorrowRequest(BorrowSubmitRequest(titleIds, requestId = attempt.second)),
+            )
+            cartSubmitKey = null
+            clearCart()
+            reloadAfterWrite { lists.loadBorrowingHistory() }
+            borrowReceiptMessage(receipt)
+        }
     }
 
-    suspend fun reserveBook(book: Book) =
+    suspend fun reserveBook(book: Book) {
+        val titleId = book.id.toIntOrNull()
+            ?: throw ApiException("This book could not be reserved.")
+        val attempt = keyFor(reserveSubmitKey, titleId).also { reserveSubmitKey = it }
         withContext(Dispatchers.IO) {
-            val titleId = book.id.toIntOrNull()
-                ?: throw ApiException("This book could not be reserved.")
-            ApiClient.unwrap(ApiClient.api.reserveBook(ReserveRequestDto(bookTitleId = titleId)))
+            ApiClient.unwrap(
+                ApiClient.api.reserveBook(ReserveRequestDto(bookTitleId = titleId, requestId = attempt.second)),
+            )
+            reserveSubmitKey = null
             reloadAfterWrite { loadReservations() }
         }
+    }
 
     suspend fun cancelReservation(reservationId: String) = withContext(Dispatchers.IO) {
         val id = reservationId.toIntOrNull()
@@ -270,6 +290,8 @@ class CatalogRepository(
     }
 
     internal fun clear() {
+        cartSubmitKey = null
+        reserveSubmitKey = null
         cart.clear()
         books.clear()
         research.clear()
@@ -279,5 +301,16 @@ class CatalogRepository(
         researchCursor = PageCursor()
         reservations.clear()
         reservationsError = null
+    }
+}
+
+internal fun borrowReceiptMessage(receipt: BorrowRequestReceiptDto): String {
+    val lines = receipt.items.orEmpty()
+        .filter { !it.title.isNullOrBlank() }
+        .map { item -> "• ${item.title}" + item.statusLabel?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty() }
+    return buildString {
+        append(receipt.instructions ?: "Your borrow request was submitted. Claim the books at the library desk.")
+        if (lines.isNotEmpty()) append("\n\n").append(lines.joinToString("\n"))
+        receipt.requestGroupId?.takeIf { it.isNotBlank() }?.let { append("\n\nRequest: ").append(it) }
     }
 }

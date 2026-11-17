@@ -632,7 +632,12 @@ fun DashboardScreen(
                         )
                     }
                     composable(DashboardRoute.BookCart.route) {
-                        BookCartScreen(onBack = { dashboardNavController.popBackStack() })
+                        BookCartScreen(
+                            onBack = { dashboardNavController.popBackStack() },
+                            onViewDetails = { bookId ->
+                                dashboardNavController.navigate(DashboardRoute.BookDetail.create(bookId))
+                            },
+                        )
                     }
                     composable(DashboardRoute.BorrowProcess.route) {
                         BorrowProcessScreen(

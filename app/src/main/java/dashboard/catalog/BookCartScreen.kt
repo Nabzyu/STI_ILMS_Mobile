@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stismartlib.data.cartLimitDescription
+import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.AppDialog
@@ -42,6 +43,7 @@ import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.ElmsEmptyState
 import com.example.stismartlib.ui.components.PageHeader
 import com.example.stismartlib.ui.components.PortalButton
+import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
@@ -51,6 +53,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun BookCartScreen(
     onBack: () -> Unit,
+    onViewDetails: (bookId: String) -> Unit = {},
     // Preview hook: show the sync notice without a server.
     initialSyncNotice: String? = null,
 ) {
@@ -103,6 +106,25 @@ fun BookCartScreen(
                             Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                                 Text(item.book.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                                 Text(item.book.author, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 12.sp)
+                                Text(
+                                    "ISBN: ${item.book.isbn.ifBlank { "Not recorded" }}",
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                    fontSize = 12.sp,
+                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Lucide.MapPin,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp),
+                                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                    )
+                                    Text(
+                                        cartShelfLabel(item.book),
+                                        modifier = Modifier.padding(start = 4.dp),
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
+                                        fontSize = 12.sp,
+                                    )
+                                }
                                 StatusBadge(if (item.isAvailable) "Available" else "Unavailable", warning = !item.isAvailable)
                             }
                             IconButton(
@@ -112,6 +134,13 @@ fun BookCartScreen(
                                 Icon(Lucide.Trash2, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurface)
                             }
                         }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        PortalButton(
+                            text = "View details",
+                            variant = PortalButtonVariant.Secondary,
+                            onClick = { onViewDetails(item.book.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
             }
@@ -163,3 +192,9 @@ fun BookCartScreen(
         confirmText = "Close"
     )
 }
+
+/** Shelf location, else call number, else "Shelf pending" (the web cart row). */
+fun cartShelfLabel(book: Book): String =
+    book.shelfLocation.takeIf { it.isNotBlank() && it != "—" }
+        ?: book.callNumber.takeIf { it.isNotBlank() }
+        ?: "Shelf pending"

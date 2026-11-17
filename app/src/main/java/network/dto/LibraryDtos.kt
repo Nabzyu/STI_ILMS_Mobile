@@ -119,6 +119,7 @@ data class ReservationEventDto(val status: String? = null, val at: String? = nul
 
 data class ReserveRequestDto(
     @SerializedName("bookTitleId") val bookTitleId: Int,
+    val requestId: String? = null,
 )
 
 data class ReserveResultDto(
@@ -214,6 +215,7 @@ data class PrintRequestDto(
 
 data class BorrowSubmitRequest(
     @SerializedName("title_ids") val titleIds: List<Int>,
+    val requestId: String? = null,
 )
 
 data class CancelBorrowRequestDto(
@@ -224,6 +226,14 @@ data class BorrowRequestReceiptDto(
     val requestGroupId: String? = null,
     val status: String? = null,
     val instructions: String? = null,
+    val items: List<BorrowReceiptItemDto>? = null,
+)
+
+data class BorrowReceiptItemDto(
+    val titleId: Int? = null,
+    val reservationId: Int? = null,
+    val title: String? = null,
+    val statusLabel: String? = null,
 )
 
 data class AttendancePassDto(
