@@ -4,10 +4,10 @@ current_phase: 7
 current_phase_name: Mobile Session Refresh Token
 status: executing
 stopped_at: Phase 8 context gathered
-last_updated: "2026-11-17T05:47:19.869Z"
+last_updated: "2026-11-17T06:25:36.004Z"
 last_activity: 2026-11-17
 last_activity_desc: Phase 7 execution started
-state_head: 50dd5b21c03cce7118fbf5db7071d23ec710f1e2
+state_head: 8789736ad3779e2cf5851c66a1636159d6020017
 progress:
   total_phases: 9
   completed_phases: 3
@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 Phase: 7 (Mobile Session Refresh Token) — EXECUTING
 Plan: 11 of 11
 Status: Ready to execute
-Last activity: 2026-11-17 - Completed quick task 261117-i43: Fix top 5 web-parity gaps (reservations, notification links, clearance, lost-report status, APA copy)
+Last activity: 2026-11-17 - Completed quick task 261117-jms: Fix web-parity loose ends and small gaps
 
 Progress: [███░░░░░░░] 33%
 
@@ -138,6 +138,7 @@ None yet.
 | # | Description | Date | Commit | Directory |
 |---|-------------|------|--------|-----------|
 | 261117-i43 | Fix top 5 web-parity gaps: reservations states, notification deep links, clearance headline, lost-report status, APA copy | 2026-11-17 | 50dd5b2 | [261117-i43-fix-top-5-web-parity-gaps-reservations-s](./quick/261117-i43-fix-top-5-web-parity-gaps-reservations-s/) |
+| 261117-jms | Fix web-parity loose ends and small gaps: borrow/reserve requestId, receipt and cart details, fine breakdown, research adviser, printing 1-100 and notes, clearance help, library notification link | 2026-11-17 | 8789736 | [261117-jms-fix-web-parity-loose-ends-and-small-gaps](./quick/261117-jms-fix-web-parity-loose-ends-and-small-gaps/) |
 
 ## Deferred Items
 
