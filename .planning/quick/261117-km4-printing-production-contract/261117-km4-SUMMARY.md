@@ -26,8 +26,15 @@ commit: ed40eb1
 - `FlowRow` compiled but crashed with `NoSuchMethodError` (resolved Compose foundation lacks the overload).
   Option chips now use a horizontally scrolling `Row`.
 
+## Live check (2026-11-17, Pixel_5, test account, production)
+
+- `GET printing/pricing` 200: server paper sizes listed (7123, A2, A3, A3+, A4, B3, ...), A4 selected, ₱2.00 / ₱5.00.
+- Quote of a 1-page PDF, Monochrome A4: 1 page, ₱2.00 (1,788-byte request, 2.4 s).
+- Switch to Colored: re-quote sent the cached `analysis_id` without the file (1,244-byte request, 290 ms), ₱5.00.
+- Nothing submitted. Signed out (device logout 200), app data cleared, emulator stopped.
+
 ## Not verified
 
-- No live quote against production: the emulator check used the seeded preview. The pricing response shape was
-  read from the bundle, not a live reply (the GET needs a signed-in session).
+- Submit against production (needs Ethan's go-ahead; it creates a real request).
 - Photocopy mode, document preview and the per-page bill breakdown are not built.
+- Production lists a paper size named "7123", which looks like a stray admin entry on the server.
