@@ -5,6 +5,7 @@ import com.example.stismartlib.data.models.ActivationAvailability
 import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.AttendancePass
 import com.example.stismartlib.data.models.Book
+import com.example.stismartlib.data.models.BorrowingSummary
 import com.example.stismartlib.data.models.CatalogViewer
 import com.example.stismartlib.data.models.ClearanceStanding
 import com.example.stismartlib.data.models.DashboardSummary
@@ -170,6 +171,7 @@ class LibraryRepository(
     val myBooks get() = lists.myBooks
     val myBooksError: String? get() = lists.myBooksError
     val historyCursor: PageCursor get() = lists.historyCursor
+    val borrowingSummary: BorrowingSummary? get() = lists.borrowingSummary
     val fineReceiptsError: String? get() = lists.fineReceiptsError
     val inLibraryUses get() = lists.inLibraryUses
     val inLibraryError: String? get() = lists.inLibraryError

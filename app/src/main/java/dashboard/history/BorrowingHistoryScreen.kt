@@ -82,8 +82,13 @@ fun BorrowingHistoryScreen() {
             it.borrowStatus == BorrowStatus.OVERDUE ||
             it.borrowStatus == BorrowStatus.PENDING
     }
-    val nextDueRaw = records.firstOrNull { it.returnDate == null }?.dueDate
+    val summary = repository.borrowingSummary
+    // The server summary wins when present; null fields there mean "none" / "unlimited", not "unknown".
+    val activeLoans = summary?.activeLoans ?: borrowedCount
+    val loanLimit = if (summary != null) summary.loanLimit else repository.cartLimit()
+    val nextDueRaw = if (summary != null) summary.nextDueAt else records.firstOrNull { it.returnDate == null }?.dueDate
     val nextDue = nextDueRaw?.let { formatDateShort(it) } ?: "None"
+    val dueCutoff = summary?.dueCutoffLabel?.takeIf { nextDueRaw != null && it.isNotBlank() }
     val unpaid = repository.fines.filter { it.paymentStatus == FineStatus.UNPAID }.sumOf { it.amount }
     val visible = records.filter {
         when (filter) {
@@ -229,18 +234,21 @@ fun BorrowingHistoryScreen() {
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                    val limit = repository.cartLimit()
                     StatCard(
                         "Borrowed",
-                        if (limit != null) "$borrowedCount / $limit" else "$borrowedCount",
-                        if (limit != null) "Limit" else "No limit",
+                        if (loanLimit != null) "$activeLoans / $loanLimit" else "$activeLoans",
+                        when {
+                            loanLimit == null -> "No limit"
+                            summary?.remainingLoanSlots != null -> "${summary.remainingLoanSlots} slots left"
+                            else -> "Limit"
+                        },
                         Lucide.BookOpen,
                         modifier = Modifier.weight(1f)
                     )
                     StatCard(
                         "Next due",
                         nextDue,
-                        null,
+                        dueCutoff,
                         Lucide.Clock3,
                         highlight = borrowedCount > 0,
                         modifier = Modifier.weight(1f)
@@ -305,7 +313,7 @@ fun BorrowingHistoryScreen() {
                             },
                             trailing = {
                                 StatusBadge(
-                                    record.borrowStatus.label,
+                                    record.statusLabel,
                                     warning = record.borrowStatus == BorrowStatus.OVERDUE
                                 )
                             }
@@ -320,10 +328,7 @@ fun BorrowingHistoryScreen() {
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                        if (
-                            record.borrowStatus == BorrowStatus.BORROWED ||
-                            record.borrowStatus == BorrowStatus.OVERDUE
-                        ) {
+                        if (record.canReportLost) {
                             Spacer(modifier = Modifier.height(8.dp))
                             PortalButton(
                                 text = if (busyId == record.id) "Reporting…" else "Report lost",

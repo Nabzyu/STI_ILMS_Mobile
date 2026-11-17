@@ -48,6 +48,10 @@ data class BorrowingHistoryDataDto(
 data class BorrowingSummaryDto(
     val activeLoans: Int? = null,
     val activeReservations: Int? = null,
+    val loanLimit: Int? = null,
+    val remainingLoanSlots: Int? = null,
+    val nextDueAt: String? = null,
+    val dueCutoffLabel: String? = null,
 )
 
 /** `GET catalog/copies/{barcode}`: one physical copy; `barcodeImageData` is an SVG data URI. */
@@ -90,6 +94,7 @@ data class BorrowingItemDto(
     val dueDate: String? = null,
     val returnDate: String? = null,
     val status: String? = null,
+    val lostReportStatus: String? = null,
 )
 
 data class ReservationItemDto(

@@ -57,6 +57,24 @@ data class BorrowingRecord(
     val returnDate: String?,
     val borrowStatus: BorrowStatus,
     val fineStatus: FineStatus,
+    val lostReportStatus: String? = null,
+) {
+    /** The server's lost-report status wins over the loan status, as on the web. */
+    val statusLabel: String get() = lostReportStatus?.takeIf { it.isNotBlank() } ?: borrowStatus.label
+
+    /** Report lost is offered once: only for a live loan with no lost report yet. */
+    val canReportLost: Boolean
+        get() = (borrowStatus == BorrowStatus.BORROWED || borrowStatus == BorrowStatus.OVERDUE) &&
+            lostReportStatus.isNullOrBlank()
+}
+
+/** Server-side loan counts for the history stat cards; null limit means unlimited. */
+data class BorrowingSummary(
+    val activeLoans: Int?,
+    val loanLimit: Int?,
+    val remainingLoanSlots: Int?,
+    val nextDueAt: String?,
+    val dueCutoffLabel: String?,
 )
 
 enum class BorrowStatus(val label: String) {

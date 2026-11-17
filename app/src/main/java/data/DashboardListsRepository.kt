@@ -9,6 +9,7 @@ import com.example.stismartlib.data.models.AttendancePass
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.BorrowStatus
 import com.example.stismartlib.data.models.BorrowingRecord
+import com.example.stismartlib.data.models.BorrowingSummary
 import com.example.stismartlib.data.models.ClearanceFineItem
 import com.example.stismartlib.data.models.ClearanceLoanItem
 import com.example.stismartlib.data.models.ClearanceLostBookItem
@@ -25,6 +26,7 @@ import com.example.stismartlib.data.models.NotificationItem
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.BorrowingItemDto
+import com.example.stismartlib.network.dto.BorrowingSummaryDto
 import com.example.stismartlib.network.dto.CancelBorrowRequestDto
 import com.example.stismartlib.network.dto.ClearanceRecordDto
 import com.example.stismartlib.network.dto.FineReceiptDto
@@ -46,6 +48,8 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     var myBooksError by mutableStateOf<String?>(null)
         private set
     var historyCursor by mutableStateOf(PageCursor())
+        private set
+    var borrowingSummary by mutableStateOf<BorrowingSummary?>(null)
         private set
     var fineReceiptsError by mutableStateOf<String?>(null)
         private set
@@ -111,17 +115,22 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     suspend fun loadBorrowingHistory(pages: Int = 1) = withContext(Dispatchers.IO) {
         auth.tracked(
             fetch = {
-                fetchPages(upTo = pages, key = { record: BorrowingRecord -> record.id }) { page ->
+                var summary: BorrowingSummary? = null
+                val paged = fetchPages(upTo = pages, key = { record: BorrowingRecord -> record.id }) { page ->
                     val data = ApiClient.unwrap(ApiClient.api.borrowingHistory(page = page))
+                    if (page == 1) summary = data.summary?.toBorrowingSummary()
                     (data.items ?: emptyList()).map { it.toBorrowingRecord() } to (data.pagination?.totalPages ?: 1)
                 }
+                paged to summary
             },
             setError = { historyError = it },
             fallback = "Your borrowing history could not be loaded.",
-        ) { (rows, cursor) ->
+        ) { (paged, summary) ->
+            val (rows, cursor) = paged
             borrowingHistory.clear()
             borrowingHistory.addAll(rows)
             historyCursor = cursor
+            borrowingSummary = summary
         }
     }
 
@@ -165,8 +174,17 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
             returnDate = formatDate(returnDate),
             borrowStatus = borrowStatus,
             fineStatus = FineStatus.NONE,
+            lostReportStatus = lostReportStatus,
         )
     }
+
+    private fun BorrowingSummaryDto.toBorrowingSummary() = BorrowingSummary(
+        activeLoans = activeLoans,
+        loanLimit = loanLimit,
+        remainingLoanSlots = remainingLoanSlots,
+        nextDueAt = formatDate(nextDueAt),
+        dueCutoffLabel = dueCutoffLabel,
+    )
 
     /** The borrowed collection; the endpoint is new, so a missing route shows as an error state. */
     suspend fun loadMyBooks() = withContext(Dispatchers.IO) {
@@ -452,6 +470,7 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         inLibraryUses.clear()
         inLibraryError = null
         historyCursor = PageCursor()
+        borrowingSummary = null
         notifications.clear()
         notificationsError = null
         attendancePass = null
