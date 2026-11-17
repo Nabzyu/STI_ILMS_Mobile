@@ -308,7 +308,8 @@ fun BorrowingHistoryScreen() {
                                 BookCoverPlaceholder(
                                     title = record.book.title,
                                     color = Color(record.book.coverColor),
-                                    modifier = Modifier.size(52.dp)
+                                    modifier = Modifier.size(52.dp),
+                                    imageUrl = record.book.coverImageUrl
                                 )
                             },
                             trailing = {

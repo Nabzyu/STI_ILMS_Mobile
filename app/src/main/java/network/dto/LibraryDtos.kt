@@ -95,6 +95,7 @@ data class BorrowingItemDto(
     val returnDate: String? = null,
     val status: String? = null,
     val lostReportStatus: String? = null,
+    val coverImagePath: String? = null,
 )
 
 data class ReservationItemDto(

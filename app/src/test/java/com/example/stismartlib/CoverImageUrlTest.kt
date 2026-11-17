@@ -45,6 +45,10 @@ class CoverImageUrlTest {
                {"titleId":2,"title":"Book Two","coverImagePath":"$supabaseUrl"},
                {"titleId":3,"title":"Book Three"}]""",
         )
+        "/api/v1/borrowing/history" -> ok(
+            """{"items":[{"transactionId":4,"titleId":1,"title":"Book One","status":"borrowed","coverImagePath":"/api/assets/covers/a.jpg"},
+               {"transactionId":5,"titleId":2,"title":"Book Two","status":"returned"}]}""",
+        )
         else -> 404 to ""
     }
 
@@ -90,5 +94,13 @@ class CoverImageUrlTest {
             listOf(ApiConfig.baseUrl.trimEnd('/') + "/api/assets/covers/a.jpg", supabaseUrl, null),
             urls,
         )
+    }
+
+    @Test
+    fun borrowingHistoryRecordsCarryTheResolvedCoverUrl() {
+        runBlocking { repository.loadBorrowingHistory() }
+
+        val urls = repository.borrowingHistory.map { it.book.coverImageUrl }
+        assertEquals(listOf(ApiConfig.baseUrl.trimEnd('/') + "/api/assets/covers/a.jpg", null), urls)
     }
 }

@@ -24,7 +24,9 @@ import com.example.stismartlib.data.models.MyBook
 import com.example.stismartlib.data.models.NotificationCategory
 import com.example.stismartlib.data.models.NotificationItem
 import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.network.ApiConfig
 import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.network.coverImageUrl
 import com.example.stismartlib.network.dto.BorrowingItemDto
 import com.example.stismartlib.network.dto.BorrowingSummaryDto
 import com.example.stismartlib.network.dto.CancelBorrowRequestDto
@@ -171,6 +173,7 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
                 availableCopies = 0,
                 totalCopies = 0,
                 description = "",
+                coverImageUrl = coverImageUrl(coverImagePath, ApiConfig.baseUrl),
             ),
             borrowDate = formatDate(borrowDate) ?: "—",
             dueDate = formatDate(dueDate) ?: "—",

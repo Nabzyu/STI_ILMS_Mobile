@@ -224,6 +224,7 @@ fun DashboardOverviewScreen(
                             BookCoverPlaceholder(
                                 title = loan.book.title,
                                 color = Color(loan.book.coverColor),
+                                imageUrl = loan.book.coverImageUrl,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(120.dp)
@@ -280,7 +281,8 @@ fun DashboardOverviewScreen(
                                 BookCoverPlaceholder(
                                     title = book.title,
                                     color = Color(book.coverColor),
-                                    modifier = Modifier.size(52.dp)
+                                    modifier = Modifier.size(52.dp),
+                                    imageUrl = book.coverImageUrl
                                 )
                             }
                         )
