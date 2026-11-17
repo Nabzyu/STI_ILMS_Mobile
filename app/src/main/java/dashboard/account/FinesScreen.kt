@@ -4,6 +4,7 @@ import com.composables.icons.lucide.*
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -58,7 +59,7 @@ fun FinesScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val assessed = fines.sumOf { it.amount }
+    val assessed = fines.sumOf { it.assessed }
     val outstanding = fines.filter { it.paymentStatus == FineStatus.UNPAID }.sumOf { it.amount }
     // A paid fine's amount is its remaining balance (0), so count what the receipts recorded.
     val collected = repository.fineReceipts.filterNot { it.isReversed }.sumOf { it.amount }
@@ -107,11 +108,19 @@ fun FinesScreen() {
                 }
                 else -> items(fines, key = { it.id }) { fine ->
                     SectionCard {
+                        if (fine.type.isNotBlank()) {
+                            Text(fine.type, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                         Text(fine.bookTitle, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text(fine.reason, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 13.sp)
                         Text(fine.dateIssued, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), fontSize = 12.sp)
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(peso(fine.amount), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Row(modifier = Modifier.fillMaxWidth()) {
+                            FineAmount("Assessed", peso(fine.assessed), Modifier.weight(1f))
+                            FineAmount("Paid", peso(fine.paid), Modifier.weight(1f))
+                            FineAmount("Balance", peso(fine.amount), Modifier.weight(1f), bold = true)
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
                         StatusBadge(fine.paymentStatus.label, warning = fine.paymentStatus == FineStatus.UNPAID)
                     }
                 }
@@ -140,6 +149,18 @@ fun FinesScreen() {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun FineAmount(label: String, value: String, modifier: Modifier = Modifier, bold: Boolean = false) {
+    Column(modifier = modifier) {
+        Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text(
+            value,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold,
+        )
     }
 }
 

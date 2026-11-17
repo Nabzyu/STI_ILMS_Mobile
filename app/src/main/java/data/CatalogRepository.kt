@@ -190,6 +190,7 @@ class CatalogRepository(
         yearPublished = publicationYear ?: 0,
         abstract = abstractText.orEmpty(),
         shelfLocation = shelfLocation.orEmpty().ifBlank { "—" },
+        adviser = adviser.orEmpty(),
     )
 
     /**

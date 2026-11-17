@@ -47,6 +47,7 @@ data class Research(
     val shelfLocation: String,
     val schoolName: String = "STI College",
     val coverColor: Long = 0xFF2B8A3E,
+    val adviser: String = "",
 )
 
 data class BorrowingRecord(
@@ -99,6 +100,10 @@ data class FineRecord(
     val dateIssued: String,
     val paymentStatus: FineStatus,
     val paymentDate: String?,
+    val type: String = "",
+    val assessed: Double = amount,
+    /** Paid plus adjusted, as the web Paid column. */
+    val paid: Double = 0.0,
 )
 
 /** Official receipt for a cash payment of fines or replacement charges. */

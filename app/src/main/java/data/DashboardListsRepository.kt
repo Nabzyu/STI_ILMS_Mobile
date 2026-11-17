@@ -30,6 +30,7 @@ import com.example.stismartlib.network.dto.BorrowingSummaryDto
 import com.example.stismartlib.network.dto.CancelBorrowRequestDto
 import com.example.stismartlib.network.dto.ClearanceLostBookDto
 import com.example.stismartlib.network.dto.ClearanceRecordDto
+import com.example.stismartlib.network.dto.FineObligationDto
 import com.example.stismartlib.network.dto.FineReceiptDto
 import com.example.stismartlib.network.dto.InLibraryUseDto
 import com.example.stismartlib.ui.feedback.userFacingMessage
@@ -203,20 +204,7 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     suspend fun loadFines() = withContext(Dispatchers.IO) {
         auth.tracked(
             fetch = {
-                (ApiClient.unwrap(ApiClient.api.fines()).items ?: emptyList()).map { item ->
-                    val unpaid = (item.balance ?: 0.0) > 0.0 ||
-                        item.status?.contains("unpaid", ignoreCase = true) == true ||
-                        item.status?.equals("Open", ignoreCase = true) == true
-                    FineRecord(
-                        id = item.id ?: (item.fineId ?: 0).toString(),
-                        bookTitle = item.title.orEmpty().ifBlank { item.type.orEmpty() },
-                        amount = item.balance ?: item.assessed ?: 0.0,
-                        reason = item.reason.orEmpty(),
-                        dateIssued = formatDate(item.occurredAt) ?: "—",
-                        paymentStatus = if (unpaid) FineStatus.UNPAID else FineStatus.PAID,
-                        paymentDate = null,
-                    )
-                }
+                (ApiClient.unwrap(ApiClient.api.fines()).items ?: emptyList()).map { it.toFineRecord() }
             },
             setError = { finesError = it },
             fallback = "Your fines could not be loaded.",
@@ -438,6 +426,24 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         clearanceError = null
         isClearanceLoading = false
     }
+}
+
+internal fun FineObligationDto.toFineRecord(): FineRecord {
+    val unpaid = (balance ?: 0.0) > 0.0 ||
+        status?.contains("unpaid", ignoreCase = true) == true ||
+        status?.equals("Open", ignoreCase = true) == true
+    return FineRecord(
+        id = id ?: (fineId ?: 0).toString(),
+        bookTitle = title.orEmpty().ifBlank { type.orEmpty() },
+        amount = balance ?: assessed ?: 0.0,
+        reason = reason.orEmpty(),
+        dateIssued = formatDate(occurredAt) ?: "—",
+        paymentStatus = if (unpaid) FineStatus.UNPAID else FineStatus.PAID,
+        paymentDate = null,
+        type = type.orEmpty(),
+        assessed = assessed ?: balance ?: 0.0,
+        paid = (paid ?: 0.0) + (adjusted ?: 0.0),
+    )
 }
 
 /** Null for a row without an id; the PDF link needs one. */

@@ -2,16 +2,21 @@ package com.example.stismartlib
 
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.borrowReceiptMessage
+import com.example.stismartlib.data.models.FineStatus
+import com.example.stismartlib.data.toFineRecord
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.BorrowReceiptItemDto
 import com.example.stismartlib.network.dto.BorrowRequestReceiptDto
+import com.example.stismartlib.network.dto.FineListDto
+import com.example.stismartlib.network.dto.FineObligationDto
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
 import com.example.stismartlib.ui.dashboard.catalog.cartShelfLabel
+import com.google.gson.Gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
@@ -177,6 +182,35 @@ class WebParitySmallGapsTest {
             "Your borrow request was submitted. Claim the books at the library desk.",
             borrowReceiptMessage(BorrowRequestReceiptDto()),
         )
+    }
+
+    @Test
+    fun fineRowKeepsAssessedPaidPlusAdjustedAndBalance() {
+        val json = """{"items":[{"id":"OVD-1","type":"Overdue","title":"Book A","reason":"2 days late",
+            "assessed":50,"paid":20,"adjusted":5,"balance":25,"status":"Unpaid","occurredAt":"2026-11-01T08:00:00Z"}]}"""
+
+        val fine = Gson().fromJson(json, FineListDto::class.java).items.orEmpty().single().toFineRecord()
+
+        assertEquals("Overdue", fine.type)
+        assertEquals(50.0, fine.assessed, 0.001)
+        assertEquals(25.0, fine.paid, 0.001)
+        assertEquals(25.0, fine.amount, 0.001)
+        assertEquals(FineStatus.UNPAID, fine.paymentStatus)
+        assertEquals("Book A", fine.bookTitle)
+    }
+
+    @Test
+    fun olderFinePayloadsStillMap() {
+        val old = FineObligationDto(balance = 10.0).toFineRecord()
+        assertEquals(10.0, old.assessed, 0.001)
+        assertEquals(0.0, old.paid, 0.001)
+        assertEquals(10.0, old.amount, 0.001)
+        assertEquals("", old.type)
+
+        val paid = FineObligationDto(type = "Lost Book", assessed = 300.0, paid = 300.0, balance = 0.0, status = "Paid").toFineRecord()
+        assertEquals(FineStatus.PAID, paid.paymentStatus)
+        assertEquals(300.0, paid.paid, 0.001)
+        assertEquals("Lost Book", paid.bookTitle)
     }
 
     @Test

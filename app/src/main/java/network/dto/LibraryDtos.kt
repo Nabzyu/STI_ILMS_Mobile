@@ -139,6 +139,8 @@ data class FineObligationDto(
     val title: String? = null,
     val reason: String? = null,
     val assessed: Double? = null,
+    val paid: Double? = null,
+    val adjusted: Double? = null,
     val balance: Double? = null,
     val status: String? = null,
     val occurredAt: String? = null,
