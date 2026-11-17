@@ -35,7 +35,6 @@ import androidx.compose.ui.unit.sp
 import com.example.stismartlib.data.cartLimitDescription
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.rememberLibraryRepository
-import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.AppDialog
 import com.example.stismartlib.ui.components.AppDialogType
 import com.example.stismartlib.ui.components.ElmsBanner
@@ -155,8 +154,8 @@ fun BookCartScreen(
                             try {
                                 dialogMessage = repository.submitBorrowCart()
                                 showBorrowDialog = true
-                            } catch (error: ApiException) {
-                                errorMessage = userFacingMessage(error, "Unable to submit the borrow request.")
+                            } catch (error: kotlinx.coroutines.CancellationException) {
+                                throw error
                             } catch (error: Exception) {
                                 errorMessage = userFacingMessage(error, "Unable to submit the borrow request.")
                             } finally {
