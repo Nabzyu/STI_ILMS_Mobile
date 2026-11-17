@@ -83,7 +83,7 @@ fun BookDetailScreen(
             PageHeader(eyebrow = "Catalog", title = book.title, description = book.author)
             Spacer(modifier = Modifier.height(12.dp))
             Row {
-                BookCoverPlaceholder(title = book.title, color = Color(book.coverColor), modifier = Modifier.size(100.dp))
+                BookCoverPlaceholder(title = book.title, color = Color(book.coverColor), modifier = Modifier.size(100.dp), imageUrl = book.coverImageUrl)
                 Column(modifier = Modifier.padding(start = 16.dp)) {
                     StatusBadge(if (isAvailable) "Available" else "Reserved", warning = !isAvailable)
                     Spacer(modifier = Modifier.height(8.dp))

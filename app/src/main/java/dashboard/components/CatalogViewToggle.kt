@@ -105,6 +105,7 @@ fun BookCatalogGridTile(
         BookCoverPlaceholder(
             title = book.title,
             color = Color(book.coverColor),
+            imageUrl = book.coverImageUrl,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(3f / 4f)

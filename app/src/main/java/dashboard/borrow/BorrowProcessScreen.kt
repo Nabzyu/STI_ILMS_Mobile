@@ -85,7 +85,8 @@ fun BorrowProcessScreen(
                                 BookCoverPlaceholder(
                                     title = item.book.title,
                                     color = Color(item.book.coverColor),
-                                    modifier = Modifier.size(52.dp)
+                                    modifier = Modifier.size(52.dp),
+                                    imageUrl = item.book.coverImageUrl
                                 )
                             }
                         )

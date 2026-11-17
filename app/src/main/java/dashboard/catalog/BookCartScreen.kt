@@ -101,7 +101,7 @@ fun BookCartScreen(
                 items(cartItems, key = { it.book.id }) { item ->
                     SectionCard {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            BookCoverPlaceholder(title = item.book.title, color = Color(item.book.coverColor), modifier = Modifier.size(56.dp))
+                            BookCoverPlaceholder(title = item.book.title, color = Color(item.book.coverColor), modifier = Modifier.size(56.dp), imageUrl = item.book.coverImageUrl)
                             Column(modifier = Modifier.padding(start = 12.dp).weight(1f)) {
                                 Text(item.book.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                                 Text(item.book.author, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 12.sp)
