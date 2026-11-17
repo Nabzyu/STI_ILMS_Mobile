@@ -1,7 +1,13 @@
 package com.example.stismartlib.ui.dashboard.qr
 import com.composables.icons.lucide.*
 
+import android.graphics.Bitmap
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalContext
+import com.example.stismartlib.ui.components.PortalButton
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +49,24 @@ import androidx.compose.ui.text.style.TextAlign
 fun AttendanceScreen() {
     val repository = rememberLibraryRepository()
     val pass = repository.attendancePass
+    val context = LocalContext.current
+    // System save dialog: works on API 26+ with no storage permission.
+    val saveQr = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("image/png")
+    ) { uri ->
+        val bitmap = pass?.qrBitmap
+        if (uri == null || bitmap == null) return@rememberLauncherForActivityResult
+        val saved = runCatching {
+            context.contentResolver.openOutputStream(uri)?.use {
+                bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+            } == true
+        }.getOrDefault(false)
+        Toast.makeText(
+            context,
+            if (saved) "QR code saved" else "Couldn't save the QR code. Try again.",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
     LaunchedEffect(repository.session.accountId) {
         if (repository.session.isAuthenticated) {
             runCatching { repository.loadAttendancePass() }
@@ -136,6 +160,19 @@ fun AttendanceScreen() {
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                         fontSize = 12.sp
                     )
+                    val qr = pass?.qrBitmap
+                    if (qr != null) {
+                        Spacer(modifier = Modifier.height(16.dp))
+                        PortalButton(
+                            text = "Download QR",
+                            onClick = {
+                                val safeId = pass?.schoolId.orEmpty().replace(Regex("[^A-Za-z0-9_-]"), "-")
+                                saveQr.launch("STI-Library-Pass-$safeId.png")
+                            },
+                            leadingIcon = Lucide.Download,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 }
             }
         }
