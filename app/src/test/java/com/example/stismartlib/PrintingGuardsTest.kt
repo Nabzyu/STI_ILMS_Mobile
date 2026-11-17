@@ -72,9 +72,9 @@ class PrintingGuardsTest {
     }
 
     @Test
-    fun quoteRejectsCopiesOutsideOneToFifty() {
+    fun quoteRejectsCopiesOutsideOneToHundred() {
         assertThrows(ApiException::class.java) { quoteWith(small, copies = 0) }
-        assertThrows(ApiException::class.java) { quoteWith(small, copies = 51) }
+        assertThrows(ApiException::class.java) { quoteWith(small, copies = 101) }
 
         assertTrue(paths.isEmpty())
     }

@@ -17,6 +17,7 @@ private val routesBySegment = mapOf(
     "profile" to DashboardRoute.Profile.route,
     "research" to DashboardRoute.ResearchCatalog.route,
     "floor-plan" to DashboardRoute.FloorPlan.route,
+    "library" to DashboardRoute.BookCatalog.route,
 )
 
 /**

@@ -309,7 +309,7 @@ fun ClearanceScreen() {
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                "Any unreturned book or unpaid fine blocks clearance. Authorized staff may record a reasoned override.",
+                                "Return books and settle unpaid fines or confirmed replacement charges to complete your library requirements. The overdue clearance warning appears only after the scheduled deadline. Authorized staff may record a reasoned override, and its full history remains visible for audit.",
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                                 fontSize = 14.sp,
                             )

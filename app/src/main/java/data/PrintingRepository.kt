@@ -22,6 +22,7 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
 private const val MAX_PRINT_DOCUMENT_BYTES = 4 * 1024 * 1024
+internal const val MAX_PRINT_COPIES = 100
 
 /** The signed-in account's print requests, receipts and the print service status. */
 class PrintingRepository(private val auth: AuthSessionRepository) {
@@ -94,8 +95,8 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
         if (fileBytes.size > MAX_PRINT_DOCUMENT_BYTES) {
             throw ApiException("The document must not exceed 4 MB.")
         }
-        if (copies !in 1..50) {
-            throw ApiException("Enter 1–50 copies.")
+        if (copies !in 1..MAX_PRINT_COPIES) {
+            throw ApiException("Enter a whole number from 1 to 100 copies.")
         }
         val document = fileBytes.toDocumentPart(fileName, mimeType)
         val quote = ApiClient.unwrap(

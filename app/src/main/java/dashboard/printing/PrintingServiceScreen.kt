@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -34,10 +35,12 @@ import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Printer
+import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Upload
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
+import com.example.stismartlib.data.MAX_PRINT_COPIES
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.ElmsBanner
@@ -53,6 +56,21 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val QUOTE_DEBOUNCE_MS = 250L
+private const val LARGE_PRINT_JOB_COPIES = 60
+
+internal fun printCopiesError(copies: String): String? =
+    if (copies.isBlank() || copies.toIntOrNull() in 1..MAX_PRINT_COPIES) null
+    else "Enter a whole number from 1 to 100 copies."
+
+internal fun largePrintJobNote(copies: String): String? =
+    if ((copies.toIntOrNull() ?: 0) in LARGE_PRINT_JOB_COPIES..MAX_PRINT_COPIES) {
+        "Large print job. Library staff will check paper stock before starting."
+    } else null
+
+/** Stricter than the web: only when the server renamed the file, so a PDF never shows it. */
+internal fun docxConversionNote(selectedName: String?, printableFileName: String?): String? =
+    printableFileName?.takeIf { it.isNotBlank() && it != selectedName }
+        ?.let { "The DOCX will be converted to $it for printing." }
 private val PRINT_TYPES = listOf("Monochrome", "Colored")
 private val PAPER_SIZES = listOf("Short", "A4", "Long")
 
@@ -74,6 +92,7 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
     var quote by remember { mutableStateOf<PrintQuote?>(null) }
     var quoting by remember { mutableStateOf(false) }
     var quoteError by remember { mutableStateOf<String?>(null) }
+    var quoteAttempt by remember { mutableIntStateOf(0) }
     var formError by remember { mutableStateOf<String?>(null) }
     var successMessage by remember { mutableStateOf<String?>(null) }
 
@@ -95,17 +114,14 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
         runCatching { repository.loadPrintHistory() }
     }
 
-    LaunchedEffect(selectedBytes, copies, printType, paperSize, repository.printServiceAccepting) {
+    LaunchedEffect(selectedBytes, copies, printType, paperSize, repository.printServiceAccepting, quoteAttempt) {
         val bytes = selectedBytes
         val name = selectedName
         quote = null
         quoteError = null
         if (bytes == null || name.isNullOrBlank() || !repository.printServiceAccepting) return@LaunchedEffect
         val copyCount = copies.toIntOrNull()
-        if (copyCount == null || copyCount !in 1..50) {
-            quoteError = "Enter 1–50 copies."
-            return@LaunchedEffect
-        }
+        if (copyCount == null || copyCount !in 1..MAX_PRINT_COPIES) return@LaunchedEffect
         delay(QUOTE_DEBOUNCE_MS)
         quoting = true
         try {
@@ -227,10 +243,19 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                 PortalField(
                     label = "Copies",
                     value = copies,
-                    onValueChange = { copies = it.filter(Char::isDigit).take(2) },
+                    onValueChange = { copies = it.filter(Char::isDigit).take(3) },
                     placeholder = "1",
                     leadingIcon = Lucide.FileText,
                 )
+                val copiesError = printCopiesError(copies)
+                (copiesError ?: largePrintJobNote(copies))?.let { note ->
+                    Text(
+                        note,
+                        color = if (copiesError != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 OptionChips(
                     label = "Print type",
@@ -268,9 +293,20 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                 )
+                docxConversionNote(selectedName, quote?.printableFileName)?.let {
+                    Text(it, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 12.sp)
+                }
                 if (quoteError != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(quoteError.orEmpty(), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PortalButton(
+                        text = "Retry page count",
+                        leadingIcon = Lucide.RefreshCw,
+                        variant = PortalButtonVariant.Secondary,
+                        enabled = !quoting,
+                        onClick = { quoteAttempt++ },
+                    )
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
