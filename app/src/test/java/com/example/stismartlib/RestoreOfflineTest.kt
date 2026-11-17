@@ -89,14 +89,14 @@ class RestoreOfflineTest {
     }
 
     @Test
-    fun aStaffRoleStoredOfflineStillEndsTheSession() {
+    fun aStoredRoleThatIsNotStudentOrFacultyEndsTheSessionOffline() {
         store.save("token-a", 2, "TEST0002", "Test Staff", "Librarian")
         serve { throw IOException("no signal") }
 
         assertFalse(runBlocking { repository.restoreSession() })
 
         assertFalse(repository.session.isAuthenticated)
-        assertEquals("STAFF_ACCOUNT_NOT_SUPPORTED", repository.sessionEndReason)
+        assertEquals("ACCOUNT_ROLE_NOT_SUPPORTED", repository.sessionEndReason)
         assertNull(store.getSession())
     }
 

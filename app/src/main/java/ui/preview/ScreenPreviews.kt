@@ -8,6 +8,7 @@ import com.example.stismartlib.data.models.LoginChallenge
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.auth.ForgotPasswordScreen
 import com.example.stismartlib.ui.auth.LoginScreen
+import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_CODE
 import com.example.stismartlib.ui.auth.PasswordResetStage
 import com.example.stismartlib.ui.auth.ActivateAccountScreen
 import com.example.stismartlib.ui.auth.ActivationStage
@@ -73,25 +74,25 @@ private fun LoginScreenDarkPreview() {
 }
 
 @Composable
-private fun StaffNoticeLogin() {
+private fun UnsupportedAccountLogin() {
     val repository = rememberLibraryRepository()
-    remember { repository.applyPreviewSessionEndReason("STAFF_ACCOUNT_NOT_SUPPORTED") }
+    remember { repository.applyPreviewSessionEndReason(UNSUPPORTED_ACCOUNT_CODE) }
     LoginScreen(navController = rememberNavController())
 }
 
-@Preview(name = "Login · Staff notice", showBackground = true, showSystemUi = true)
+@Preview(name = "Login · Unsupported account", showBackground = true, showSystemUi = true)
 @Composable
-private fun LoginScreenStaffNoticePreview() {
+private fun LoginScreenUnsupportedAccountPreview() {
     PreviewApp(seedSampleData = false) {
-        StaffNoticeLogin()
+        UnsupportedAccountLogin()
     }
 }
 
-@Preview(name = "Login · Staff notice · Dark", showBackground = true, showSystemUi = true)
+@Preview(name = "Login · Unsupported account · Dark", showBackground = true, showSystemUi = true)
 @Composable
-private fun LoginScreenStaffNoticeDarkPreview() {
+private fun LoginScreenUnsupportedAccountDarkPreview() {
     PreviewApp(seedSampleData = false, darkTheme = true) {
-        StaffNoticeLogin()
+        UnsupportedAccountLogin()
     }
 }
 

@@ -80,7 +80,7 @@ class ReviewWarningFixesTest {
 
         val error = assertThrows(ApiException::class.java) { runBlocking { repository.login("TEST0002", "test-password") } }
 
-        assertEquals("STAFF_ACCOUNT_NOT_SUPPORTED", error.code)
+        assertEquals("ACCOUNT_ROLE_NOT_SUPPORTED", error.code)
         assertTrue("staff session was not revoked", revoked.await(5, TimeUnit.SECONDS))
     }
 
@@ -100,7 +100,7 @@ class ReviewWarningFixesTest {
 
         assertFalse(runBlocking { repository.restoreSession() })
 
-        assertEquals("STAFF_ACCOUNT_NOT_SUPPORTED", repository.sessionEndReason)
+        assertEquals("ACCOUNT_ROLE_NOT_SUPPORTED", repository.sessionEndReason)
         assertNull(store.getSession())
         assertTrue("staff session was not revoked", revoked.await(5, TimeUnit.SECONDS))
     }

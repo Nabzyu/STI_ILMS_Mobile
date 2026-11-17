@@ -7,7 +7,7 @@ import com.example.stismartlib.session.StoredSession
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
-import com.example.stismartlib.ui.feedback.STAFF_ACCOUNT_MESSAGE
+import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_MESSAGE
 import com.example.stismartlib.ui.feedback.sessionEndedMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.runBlocking
@@ -20,9 +20,9 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** CLN-03: staff roles are refused at sign-in and dropped at launch, both with the "use the website" copy. */
-class StaffAccountTest {
-    private val staffRoles = listOf("Admin", "Librarian", "System Administrator", "Staff", "Library Staff")
+/** CLN-03: only Student and Faculty may use the app; every other role is refused at sign-in and dropped at launch. */
+class UnsupportedAccountTest {
+    private val refusedRoles = listOf("Admin", "Librarian", "System Administrator", "Staff", "Library Staff", "Visitor", "")
 
     @After
     fun tearDown() {
@@ -39,8 +39,8 @@ class StaffAccountTest {
     }
 
     @Test
-    fun aStaffRoleAtSignInIsRefusedAndNothingIsSaved() {
-        for (role in staffRoles) {
+    fun anyRoleOtherThanStudentOrFacultyIsRefusedAtSignIn() {
+        for (role in refusedRoles) {
             val store = FakeSessionStore()
             val repository = repositoryFor(store) { request ->
                 if (request.url.encodedPath == "/api/v1/auth/login") {
@@ -57,15 +57,15 @@ class StaffAccountTest {
                 runBlocking { repository.login("TEST0002", "test-password") }
             }
 
-            assertEquals(role, "STAFF_ACCOUNT_NOT_SUPPORTED", error.code)
+            assertEquals(role, "ACCOUNT_ROLE_NOT_SUPPORTED", error.code)
             assertNull(role, store.getSession())
             assertFalse(role, repository.session.isAuthenticated)
-            assertEquals(role, STAFF_ACCOUNT_MESSAGE, userFacingMessage(error))
+            assertEquals(role, UNSUPPORTED_ACCOUNT_MESSAGE, userFacingMessage(error))
         }
     }
 
     @Test
-    fun aSavedStaffSessionAtLaunchIsDroppedWithTheStaffReason() {
+    fun aSavedSessionWithAnotherRoleIsDroppedAtLaunch() {
         val store = FakeSessionStore(StoredSession("token-s", 2, "TEST0002", "Test Staff", "Librarian"))
         val repository = repositoryFor(store) { request ->
             if (request.url.encodedPath == "/api/v1/auth/me") {
@@ -79,8 +79,8 @@ class StaffAccountTest {
 
         assertNull(store.getSession())
         assertFalse(repository.session.isAuthenticated)
-        assertEquals("STAFF_ACCOUNT_NOT_SUPPORTED", repository.sessionEndReason)
-        assertEquals(STAFF_ACCOUNT_MESSAGE, sessionEndedMessage(repository.consumeSessionEndReason()!!))
+        assertEquals("ACCOUNT_ROLE_NOT_SUPPORTED", repository.sessionEndReason)
+        assertEquals(UNSUPPORTED_ACCOUNT_MESSAGE, sessionEndedMessage(repository.consumeSessionEndReason()!!))
         assertNull(repository.consumeSessionEndReason())
     }
 
@@ -101,11 +101,11 @@ class StaffAccountTest {
     }
 
     @Test
-    fun theStaffCopyIsOneConstantWithAnAsciiApostrophe() {
-        val expected = "Librarian and library staff accounts can't use the app yet. Please use the library website."
-        assertEquals(expected, STAFF_ACCOUNT_MESSAGE)
-        assertFalse(STAFF_ACCOUNT_MESSAGE.contains('’'))
-        assertEquals(expected, userFacingMessage(ApiException("x", "STAFF_ACCOUNT_NOT_SUPPORTED")))
-        assertEquals(expected, sessionEndedMessage("STAFF_ACCOUNT_NOT_SUPPORTED"))
+    fun theUnsupportedAccountCopyIsOneConstant() {
+        val expected = "This app is for students and faculty only. Please use the library website."
+        assertEquals(expected, UNSUPPORTED_ACCOUNT_MESSAGE)
+        assertFalse(UNSUPPORTED_ACCOUNT_MESSAGE.contains('’'))
+        assertEquals(expected, userFacingMessage(ApiException("x", "ACCOUNT_ROLE_NOT_SUPPORTED")))
+        assertEquals(expected, sessionEndedMessage("ACCOUNT_ROLE_NOT_SUPPORTED"))
     }
 }

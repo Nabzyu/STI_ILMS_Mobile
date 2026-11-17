@@ -5,24 +5,16 @@ enum class UserType(val displayName: String) {
     FACULTY("Faculty");
 
     companion object {
-        fun fromServerRole(role: String?): UserType {
-            val normalized = role?.trim().orEmpty()
-            return when {
-                normalized.equals("Faculty", ignoreCase = true) -> FACULTY
-                else -> STUDENT
-            }
-        }
-
-        private val staffAccountRoles =
-            listOf("Admin", "Librarian", "System Administrator", "Staff", "Library Staff")
+        /** Maps a role the app already accepted (stored session, profile); anything unrecognised reads as STUDENT. */
+        fun fromServerRole(role: String?): UserType = fromAllowedRole(role) ?: STUDENT
 
         /**
-         * Admin, Librarian, System Administrator, Staff and Library Staff use the library website.
-         * They are refused at sign-in and dropped at restore. Matched by name, trimmed and case-insensitive.
+         * Only Student and Faculty accounts may use the app. Any other role, or none, returns null and is
+         * refused at sign-in and dropped at restore. Matched by name, trimmed and case-insensitive.
          */
-        fun isStaffAccountRole(role: String?): Boolean {
+        fun fromAllowedRole(role: String?): UserType? {
             val normalized = role?.trim().orEmpty()
-            return staffAccountRoles.any { normalized.equals(it, ignoreCase = true) }
+            return entries.firstOrNull { normalized.equals(it.displayName, ignoreCase = true) }
         }
     }
 }

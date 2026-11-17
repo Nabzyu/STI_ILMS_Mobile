@@ -28,7 +28,8 @@ import com.example.stismartlib.network.dto.RosterVerifyRequest
 import com.example.stismartlib.session.SessionActivityTracker
 import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.ui.auth.normalizeSchoolId
-import com.example.stismartlib.ui.feedback.STAFF_ACCOUNT_MESSAGE
+import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_CODE
+import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_MESSAGE
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -96,8 +97,8 @@ class AuthSessionRepository(
 
     /**
      * Student and Faculty sign-in through the server's `user` portal; they get
-     * [LoginOutcome.CodeRequired] and finish with [verifyLoginCode]. Librarian and staff accounts
-     * use the website for now (the server's separate `staff` portal isn't offered in the app).
+     * [LoginOutcome.CodeRequired] and finish with [verifyLoginCode]. Only Student and Faculty
+     * accounts may use the app; the server's `user` portal refuses every other role.
      */
     suspend fun login(schoolId: String, password: String): LoginOutcome =
         withContext(Dispatchers.IO) {
@@ -116,7 +117,7 @@ class AuthSessionRepository(
                     completeSignIn(step)
                     LoginOutcome.SignedIn
                 }
-                // A known phone may get a token straight away; staff sign-in is website-only.
+                // A known phone may get a token straight away.
                 is LoginStep.DeviceSwitchRequired -> throw deviceSwitchError()
             }
         }
@@ -220,8 +221,9 @@ class AuthSessionRepository(
         }
 
     private fun completeSignIn(step: LoginStep.Authenticated) {
-        // The user portal never returns these roles today; this guards against a server change.
-        if (UserType.isStaffAccountRole(step.role)) {
+        // The user portal returns only Student and Faculty today; this guards against a server change.
+        val userType = UserType.fromAllowedRole(step.role)
+        if (userType == null) {
             sessionStore.clear()
             // The server already opened a live session; left open, its device gate blocks the website sign-in.
             val refresh = step.refreshToken?.takeIf { it.isNotBlank() }
@@ -230,15 +232,14 @@ class AuthSessionRepository(
             } else {
                 revokeServerSession { it.deviceLogout("Bearer ${step.token}") }
             }
-            throw ApiException(STAFF_ACCOUNT_MESSAGE, "STAFF_ACCOUNT_NOT_SUPPORTED")
+            throw ApiException(UNSUPPORTED_ACCOUNT_MESSAGE, UNSUPPORTED_ACCOUNT_CODE)
         }
-        val userType = UserType.fromServerRole(step.role)
         sessionStore.save(
             token = step.token,
             accountId = step.accountId,
             schoolId = step.schoolId,
             fullName = step.fullName,
-            role = step.role.ifBlank { userType.displayName },
+            role = userType.displayName,
         )
         // Wall clock, not clock(): elapsedRealtime resets at reboot. A reply without a refresh token also drops a stale one.
         sessionStore.saveRefresh(step.refreshToken, step.expiresInSeconds?.let { System.currentTimeMillis() + it * 1000L })
@@ -386,10 +387,11 @@ class AuthSessionRepository(
             val accountId = me.accountId ?: me.id ?: stored.accountId
             val schoolId = me.schoolId ?: stored.schoolId
             val role = me.role ?: stored.role
-            // A staff session saved by an earlier app version is dropped with the staff message.
-            if (UserType.isStaffAccountRole(role)) {
+            // A session whose role is not Student or Faculty (e.g. saved by an earlier app version) is dropped.
+            val userType = UserType.fromAllowedRole(role)
+            if (userType == null) {
                 logout() // also revokes the server session, so the website sign-in is not blocked
-                sessionEndReason = "STAFF_ACCOUNT_NOT_SUPPORTED"
+                sessionEndReason = UNSUPPORTED_ACCOUNT_CODE
                 return@withContext false
             }
             val fullName = me.fullName?.takeIf { it.isNotBlank() } ?: stored.fullName
@@ -401,7 +403,7 @@ class AuthSessionRepository(
                 role = role,
             )
             session = LibrarySession(
-                userType = UserType.fromServerRole(role),
+                userType = userType,
                 userName = fullName,
                 schoolId = schoolId,
                 accountId = accountId,
@@ -418,13 +420,14 @@ class AuthSessionRepository(
         } catch (_: IOException) {
             // Offline launch stays signed in on the stored identity; the next online call the server rejects ends it. A cancelled restore must not sign in.
             coroutineContext.ensureActive()
-            if (UserType.isStaffAccountRole(stored.role)) {
+            val userType = UserType.fromAllowedRole(stored.role)
+            if (userType == null) {
                 logout() // also revokes the server session, so the website sign-in is not blocked
-                sessionEndReason = "STAFF_ACCOUNT_NOT_SUPPORTED"
+                sessionEndReason = UNSUPPORTED_ACCOUNT_CODE
                 return@withContext false
             }
             session = LibrarySession(
-                userType = UserType.fromServerRole(stored.role),
+                userType = userType,
                 userName = stored.fullName,
                 schoolId = stored.schoolId,
                 accountId = stored.accountId,

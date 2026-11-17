@@ -6,9 +6,12 @@ import com.example.stismartlib.network.SessionEndingCodes
 import java.io.IOException
 
 
-/** Shown when a staff or librarian account signs in or is restored; one copy for both paths. */
-const val STAFF_ACCOUNT_MESSAGE =
-    "Librarian and library staff accounts can't use the app yet. Please use the library website."
+/** Set when an account whose role is not Student or Faculty signs in or is restored. */
+const val UNSUPPORTED_ACCOUNT_CODE = "ACCOUNT_ROLE_NOT_SUPPORTED"
+
+/** One copy for both paths (sign-in and launch). */
+const val UNSUPPORTED_ACCOUNT_MESSAGE =
+    "This app is for students and faculty only. Please use the library website."
 
 /**
  * Maps exceptions to user-safe copy. Never exposes stack traces, raw HTTP bodies,
@@ -29,8 +32,8 @@ fun userFacingMessage(
                 "Too many requests. Please wait a few minutes and try again."
             "ACCOUNT_DEACTIVATED" ->
                 "Your account is currently deactivated. Please coordinate with the campus librarian."
-            "STAFF_ACCOUNT_NOT_SUPPORTED" ->
-                STAFF_ACCOUNT_MESSAGE
+            UNSUPPORTED_ACCOUNT_CODE ->
+                UNSUPPORTED_ACCOUNT_MESSAGE
             "LOGIN_EMAIL_MISSING" ->
                 "Your school email is not linked to this account. Please contact the librarian."
             "LOGIN_CHANGED" ->
@@ -87,8 +90,8 @@ fun sessionEndedMessage(code: String): String = when (code) {
         "Your account access changed or you signed in on another device. Please sign in again."
     "ACCOUNT_DEACTIVATED" ->
         "Your account is currently deactivated. Please coordinate with the campus librarian."
-    "STAFF_ACCOUNT_NOT_SUPPORTED" ->
-        STAFF_ACCOUNT_MESSAGE
+    UNSUPPORTED_ACCOUNT_CODE ->
+        UNSUPPORTED_ACCOUNT_MESSAGE
     else ->
         "Please sign in again to continue."
 }

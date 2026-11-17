@@ -62,7 +62,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Student and Faculty sign-in: school ID and password, then a code emailed to their school email.
- * Librarian and staff accounts use the website for now (parked on `archive/librarian-sign-in`).
+ * Only Student and Faculty accounts may use the app; every other account uses the library website.
  * [previewChallenge] opens the code step directly, for previews only.
  */
 @Composable
