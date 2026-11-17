@@ -101,9 +101,11 @@ fun ClearanceScreen() {
         }
         if (standing != null) {
             val positive = standing.isCleared || standing.approvedOverride
-            val bannerColor = if (positive) StiBrandBlue else ErrorRed
-            val bannerIcon = if (positive) Lucide.BadgeCheck else Lucide.ShieldAlert
-            val bannerIconTint = if (positive) AccentYellow else Color.White
+            // Red only once the deadline has passed; before it the web shows the same brand blue.
+            val blocked = !positive && standing.pastDeadline
+            val bannerColor = if (blocked) ErrorRed else StiBrandBlue
+            val bannerIcon = if (blocked) Lucide.ShieldAlert else Lucide.BadgeCheck
+            val bannerIconTint = if (blocked) Color.White else AccentYellow
             item {
                 Column(
                     modifier = Modifier

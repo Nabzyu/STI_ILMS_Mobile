@@ -28,6 +28,7 @@ import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.data.models.ProfileAvatar
 import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.data.models.Reservation
+import com.example.stismartlib.data.models.ReservationEvent
 import com.example.stismartlib.data.models.UserProfile
 import com.example.stismartlib.session.SessionStore
 import com.example.stismartlib.data.models.UserType
@@ -131,6 +132,18 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 fineStatus = FineStatus.NONE,
             ),
         )
+        repository.borrowingHistory.add(
+            BorrowingRecord(
+                id = "preview-loan-lost",
+                book = sampleBook.copy(id = "preview-book-lost", title = "The Pragmatic Programmer"),
+                borrowDate = "2026-09-05",
+                dueDate = "2026-09-19",
+                returnDate = null,
+                borrowStatus = BorrowStatus.OVERDUE,
+                fineStatus = FineStatus.NONE,
+                lostReportStatus = "Lost reported",
+            ),
+        )
     }
     if (repository.reservations.isEmpty()) {
         repository.reservations.add(
@@ -151,6 +164,24 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 dateReserved = "2026-10-05",
                 status = "ready_for_pickup",
                 pickupDeadline = "2026-10-16",
+                barcode = "STI-000123",
+                conditionStatus = "Good",
+                events = listOf(
+                    ReservationEvent("received", "2026-10-05 09:00 AM"),
+                    ReservationEvent("ready_for_pickup", "2026-10-14 02:30 PM"),
+                ),
+            ),
+        )
+        repository.reservations.add(
+            Reservation(
+                id = "preview-res-handover",
+                book = sampleBook.copy(id = "preview-book-handover", title = "Refactoring"),
+                queuePosition = 3,
+                dateReserved = "2026-10-20",
+                status = "pending",
+                requestKind = "CartHandover",
+                instructions = "Bring your school ID to the circulation desk to collect this book.",
+                emailDelayed = true,
             ),
         )
     }
@@ -195,6 +226,7 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 unpaidReplacementCharges = 0.0,
                 totalOutstanding = 0.0,
                 scheduleLine = "Clearance deadline: October 30, 2026 at 5:00 PM (Philippine time)",
+                hasLostAwaitingQuotation = true,
             )
         )
     }
@@ -230,6 +262,7 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 time = "2h ago",
                 category = NotificationCategory.REMINDERS,
                 isRead = false,
+                actionPath = "/student/borrowing",
             ),
         )
     }
