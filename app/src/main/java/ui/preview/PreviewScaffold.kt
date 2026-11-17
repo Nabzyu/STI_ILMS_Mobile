@@ -93,6 +93,7 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
         yearPublished = 2024,
         abstract = "Sample research abstract for Compose previews.",
         shelfLocation = "RES-AI-014",
+        adviser = "Santos, M.",
     )
     val unavailableBook = sampleBook.copy(
         id = "preview-book-unavailable",
@@ -195,6 +196,9 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 dateIssued = "2026-09-20",
                 paymentStatus = FineStatus.UNPAID,
                 paymentDate = null,
+                type = "Overdue",
+                assessed = 40.0,
+                paid = 15.0,
             ),
         )
     }

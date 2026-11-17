@@ -319,6 +319,12 @@ private fun BookDetailUnavailablePreview() {
 @Composable
 private fun BookCartScreenPreview() {
     PreviewApp {
+        val repository = rememberLibraryRepository()
+        remember {
+            repository.books.firstOrNull()?.let { book ->
+                if (repository.cart.isEmpty()) repository.cart.add(com.example.stismartlib.data.models.CartItem(book, isAvailable = true))
+            }
+        }
         NestedPreview {
             BookCartScreen(onBack = NoOp)
         }
