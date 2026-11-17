@@ -242,6 +242,7 @@ data class BorrowReceiptItemDto(
 data class AttendancePassDto(
     val profile: AttendanceProfileDto? = null,
     val summary: AttendanceSummaryDto? = null,
+    val history: List<AttendanceHistoryRowDto>? = null,
 )
 
 data class AttendanceProfileDto(
@@ -257,6 +258,17 @@ data class AttendanceSummaryDto(
     val visitsThisMonth: Int? = null,
     val todayCheckIn: String? = null,
     val commonPurpose: String? = null,
+)
+
+/** A row of `history` on GET attendance/pass: snake_case straight from SQL, newest first. */
+data class AttendanceHistoryRowDto(
+    @SerializedName("log_id") val logId: Int? = null,
+    @SerializedName("attendance_date") val attendanceDate: String? = null,
+    @SerializedName("time_in") val timeIn: String? = null,
+    @SerializedName("time_out") val timeOut: String? = null,
+    @SerializedName("checkout_source") val checkoutSource: String? = null,
+    val purpose: String? = null,
+    val presence: String? = null,
 )
 
 /** `meta.viewer` on `GET catalog/books`: the borrowing-policy limit and current commitments. */

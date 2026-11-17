@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.stismartlib.data.models.AttendancePass
+import com.example.stismartlib.data.models.AttendanceVisit
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.BorrowStatus
 import com.example.stismartlib.data.models.BorrowingRecord
@@ -27,6 +28,7 @@ import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiConfig
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.coverImageUrl
+import com.example.stismartlib.network.dto.AttendanceHistoryRowDto
 import com.example.stismartlib.network.dto.BorrowingItemDto
 import com.example.stismartlib.network.dto.BorrowingSummaryDto
 import com.example.stismartlib.network.dto.CancelBorrowRequestDto
@@ -402,6 +404,7 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
                 todayCheckIn = pass.summary?.todayCheckIn,
                 commonPurpose = pass.summary?.commonPurpose,
                 qrBitmap = png,
+                history = pass.history.orEmpty().map { it.toAttendanceVisit() },
             )
         }
     }
@@ -470,6 +473,16 @@ internal fun lostBookResolution(lost: ClearanceLostBookDto): String =
         } else {
             "Awaiting Review"
         }
+
+/** Web rule: "Book Borrowing" reads "Borrow books"; only an automatic closing checkout gets a note. */
+internal fun AttendanceHistoryRowDto.toAttendanceVisit(): AttendanceVisit = AttendanceVisit(
+    date = attendanceDate.orEmpty(),
+    purpose = if (purpose == "Book Borrowing") "Borrow books" else purpose ?: "—",
+    timeIn = timeIn ?: "—",
+    timeOut = timeOut ?: "—",
+    checkoutNote = "Automatic closing checkout".takeIf { checkoutSource == "Automatic closing" },
+    status = if (presence == "Inside") "Inside" else "Exited",
+)
 
 internal fun ClearanceRecordDto.toClearanceStanding(now: Instant = Instant.now()): ClearanceStanding {
     val cleared = (computedStatus ?: status).orEmpty().equals("Cleared", ignoreCase = true)

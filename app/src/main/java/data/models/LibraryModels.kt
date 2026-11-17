@@ -341,6 +341,15 @@ data class ProfileAvatar(
     val note: String? = null,
 )
 
+data class AttendanceVisit(
+    val date: String,
+    val purpose: String,
+    val timeIn: String,
+    val timeOut: String,
+    val checkoutNote: String?,
+    val status: String,
+)
+
 data class AttendancePass(
     val schoolId: String,
     val fullName: String,
@@ -349,6 +358,7 @@ data class AttendancePass(
     val todayCheckIn: String? = null,
     val commonPurpose: String? = null,
     val qrBitmap: Bitmap? = null,
+    val history: List<AttendanceVisit> = emptyList(),
 )
 
 fun Book.apaCitation(): String {
