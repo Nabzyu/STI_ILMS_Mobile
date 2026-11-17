@@ -10,12 +10,15 @@ data class PrintServiceStatusDto(
     @SerializedName(value = "docx_auto_count_available", alternate = ["docxAutoCountAvailable"])
     val docxAutoCountAvailable: Boolean? = null,
 ) {
-    fun isAccepting(): Boolean = when (acceptingRequests) {
-        is Boolean -> acceptingRequests
-        is Number -> acceptingRequests.toInt() != 0
-        is String -> acceptingRequests.equals("true", ignoreCase = true) || acceptingRequests == "1"
-        else -> false
-    }
+    fun isAccepting(): Boolean = isTruthy(acceptingRequests)
+}
+
+/** The server sends flags as booleans, 0/1 or "true"/"1". */
+internal fun isTruthy(value: Any?): Boolean = when (value) {
+    is Boolean -> value
+    is Number -> value.toInt() != 0
+    is String -> value.equals("true", ignoreCase = true) || value == "1"
+    else -> false
 }
 
 data class PrintQuoteDto(
@@ -29,14 +32,31 @@ data class PrintQuoteDto(
     val documentSha256: String? = null,
     @SerializedName(value = "printable_file_name", alternate = ["printableFileName"])
     val printableFileName: String? = null,
+    // Strings so the submit echoes the server's values exactly, whether it sent numbers or text.
+    @SerializedName(value = "analysis_id", alternate = ["analysisId"])
+    val analysisId: String? = null,
+    @SerializedName(value = "settings_version", alternate = ["settingsVersion"])
+    val settingsVersion: String? = null,
+    @SerializedName(value = "paper_brand_stock_id", alternate = ["paperBrandStockId"])
+    val paperBrandStockId: String? = null,
+    val pricing: PrintQuotePricingDto? = null,
+    @SerializedName(value = "needs_review", alternate = ["needsReview"])
+    val needsReview: Any? = null,
 )
 
-data class PrintQuoteResult(
-    val pageCount: Int,
-    val totalSheets: Int,
-    val calculatedCost: Double,
-    val documentSha256: String,
-    val printableFileName: String?,
+data class PrintQuotePricingDto(
+    val monoRate: String? = null,
+    val colorRate: String? = null,
+)
+
+/** One row of the server's printing price list: a paper size and print type with its page rate. */
+data class PrintPricingDto(
+    @SerializedName(value = "paper_size", alternate = ["paperSize"])
+    val paperSize: String? = null,
+    @SerializedName(value = "print_type", alternate = ["printType"])
+    val printType: String? = null,
+    @SerializedName(value = "price_per_page", alternate = ["pricePerPage"])
+    val pricePerPage: Double? = null,
 )
 
 data class PrintReceiptDto(

@@ -125,6 +125,7 @@ class LibraryRepository(
     val printHistory get() = printing.printHistory
     val printHistoryError: String? get() = printing.printHistoryError
     val printReceipts get() = printing.printReceipts
+    val printPaperOptions get() = printing.printPaperOptions
     val printServiceAccepting: Boolean get() = printing.printServiceAccepting
     val printUnavailableReason: String? get() = printing.printUnavailableReason
     val printDocxAutoCountAvailable: Boolean get() = printing.printDocxAutoCountAvailable
@@ -148,18 +149,18 @@ class LibraryRepository(
         copies: Int,
         printType: String,
         paperSize: String,
-    ): PrintQuote = printing.quotePrint(fileBytes, fileName, mimeType, copies, printType, paperSize)
+        cachedAnalysisId: String? = null,
+    ): PrintQuote = printing.quotePrint(fileBytes, fileName, mimeType, copies, printType, paperSize, cachedAnalysisId)
 
     suspend fun submitPrint(
-        fileBytes: ByteArray,
-        fileName: String,
-        mimeType: String,
         copies: Int,
         printType: String,
         paperSize: String,
         quote: PrintQuote,
         notes: String,
-    ) = printing.submitPrint(fileBytes, fileName, mimeType, copies, printType, paperSize, quote, notes)
+    ) = printing.submitPrint(copies, printType, paperSize, quote, notes)
+
+    suspend fun loadPrintPricing() = printing.loadPrintPricing()
 
     suspend fun cancelPrint(requestId: String) = printing.cancelPrint(requestId)
 

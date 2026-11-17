@@ -460,6 +460,16 @@ private fun PrintingServiceScreenPreview() {
     }
 }
 
+@Preview(name = "Printing service (dark)", showBackground = true, showSystemUi = true)
+@Composable
+private fun PrintingServiceScreenDarkPreview() {
+    PreviewApp(darkTheme = true) {
+        NestedPreview {
+            PrintingServiceScreen(onViewHistory = NoOp)
+        }
+    }
+}
+
 @Preview(name = "Printing history", showBackground = true, showSystemUi = true)
 @Composable
 private fun PrintingHistoryScreenPreview() {

@@ -224,6 +224,21 @@ data class PrintQuote(
     val calculatedCost: Double,
     val documentSha256: String,
     val printableFileName: String?,
+    val analysisId: String = "",
+    val settingsVersion: String = "",
+    val paperBrandStockId: String = "0",
+    val monoRate: String = "",
+    val colorRate: String = "",
+    val needsReview: Boolean = false,
+    /** Minted once per quote so a retried submit of the same quote is idempotent on the server. */
+    val requestKey: String = "",
+)
+
+/** A paper size the print service offers, with its monochrome and colored page rates. */
+data class PrintPaperOption(
+    val paperSize: String,
+    val monoRate: Double,
+    val colorRate: Double,
 )
 
 data class ClearanceStanding(

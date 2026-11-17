@@ -4,14 +4,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.stismartlib.data.models.PrintPaperOption
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintReceipt
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.network.dto.PrintPricingDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
 import com.example.stismartlib.network.dto.PrintRequestDto
+import com.example.stismartlib.network.dto.isTruthy
+import java.math.BigDecimal
+import java.util.UUID
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -23,6 +28,47 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 private const val MAX_PRINT_DOCUMENT_BYTES = 4 * 1024 * 1024
 internal const val MAX_PRINT_COPIES = 100
+private const val PRINT_SERVICE_KIND = "Print"
+internal const val PRINT_REVIEW_REQUIRED = "PRINT_REVIEW_REQUIRED"
+
+/** Like the web form: a paper size is offered only when it has both a Monochrome and a Colored rate. */
+internal fun paperOptionsFrom(rows: List<PrintPricingDto>): List<PrintPaperOption> {
+    fun rate(paper: String, type: String) =
+        rows.firstOrNull { it.paperSize == paper && it.printType == type }?.pricePerPage
+    return rows.filter { it.printType == "Monochrome" }
+        .mapNotNull { it.paperSize?.takeIf(String::isNotBlank) }
+        .distinct()
+        .mapNotNull { paper ->
+            val mono = rate(paper, "Monochrome") ?: return@mapNotNull null
+            val color = rate(paper, "Colored") ?: return@mapNotNull null
+            PrintPaperOption(paper, mono, color)
+        }
+}
+
+/** The submit fields the deployed web form sends, in its order. */
+internal fun printSubmitFields(
+    copies: Int,
+    printType: String,
+    paperSize: String,
+    quote: PrintQuote,
+    notes: String,
+): Map<String, String> = linkedMapOf(
+    "service_kind" to PRINT_SERVICE_KIND,
+    "number_of_copies" to copies.toString(),
+    "print_type" to printType,
+    "paper_size" to paperSize,
+    "page_count" to quote.pageCount.toString(),
+    "analysis_id" to quote.analysisId,
+    "document_sha256" to quote.documentSha256,
+    "settings_version" to quote.settingsVersion,
+    "request_key" to quote.requestKey,
+    // JavaScript's String(2) is "2", not "2.0"; keep the server's number form.
+    "quoted_cost" to BigDecimal(quote.calculatedCost.toString()).stripTrailingZeros().toPlainString(),
+    "paper_brand_stock_id" to quote.paperBrandStockId,
+    "quoted_mono_rate" to quote.monoRate,
+    "quoted_color_rate" to quote.colorRate,
+    "optional_notes" to notes.trim(),
+)
 
 /** The signed-in account's print requests, receipts and the print service status. */
 class PrintingRepository(private val auth: AuthSessionRepository) {
@@ -30,6 +76,7 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
     var printHistoryError by mutableStateOf<String?>(null)
         private set
     val printReceipts = mutableStateListOf<PrintReceipt>()
+    val printPaperOptions = mutableStateListOf<PrintPaperOption>()
 
     var printServiceAccepting by mutableStateOf(true)
         private set
@@ -84,6 +131,17 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
         downloadPdf { ApiClient.api.printInvoicePdf(id) }
     }
 
+    /** Paper sizes and rates come from the server's printing settings, as on the web form. */
+    suspend fun loadPrintPricing() = withContext(Dispatchers.IO) {
+        val rows = ApiClient.unwrap(ApiClient.api.printPricing())
+        printPaperOptions.clear()
+        printPaperOptions.addAll(paperOptionsFrom(rows))
+    }
+
+    /**
+     * Quotes a Print job. Pass [cachedAnalysisId] from an earlier quote of the same file and paper
+     * size to skip re-uploading the document.
+     */
     suspend fun quotePrint(
         fileBytes: ByteArray,
         fileName: String,
@@ -91,6 +149,7 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
         copies: Int,
         printType: String,
         paperSize: String,
+        cachedAnalysisId: String? = null,
     ): PrintQuote = withContext(Dispatchers.IO) {
         if (fileBytes.size > MAX_PRINT_DOCUMENT_BYTES) {
             throw ApiException("The document must not exceed 4 MB.")
@@ -98,31 +157,37 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
         if (copies !in 1..MAX_PRINT_COPIES) {
             throw ApiException("Enter a whole number from 1 to 100 copies.")
         }
-        val document = fileBytes.toDocumentPart(fileName, mimeType)
+        val analysisId = cachedAnalysisId?.takeIf { it.isNotBlank() }
         val quote = ApiClient.unwrap(
             ApiClient.api.quotePrint(
-                document = document,
+                document = if (analysisId == null) fileBytes.toDocumentPart(fileName, mimeType) else null,
+                analysisId = analysisId?.toFormBody(),
+                serviceKind = PRINT_SERVICE_KIND.toFormBody(),
                 numberOfCopies = copies.toFormBody(),
                 printType = printType.toFormBody(),
                 paperSize = paperSize.toFormBody(),
+                // The web form always sends its "original pages" field; Print quotes ignore it.
+                pageCount = 1.toFormBody(),
             ),
         )
         val pageCount = quote.pageCount ?: throw ApiException("Unable to read the document page count.")
-        val sha = quote.documentSha256?.takeIf { it.isNotBlank() }
-            ?: throw ApiException("Unable to verify the document for quoting.")
         PrintQuote(
             pageCount = pageCount,
             totalSheets = quote.totalSheets ?: (pageCount * copies),
             calculatedCost = quote.calculatedCost ?: 0.0,
-            documentSha256 = sha,
+            documentSha256 = quote.documentSha256.orEmpty(),
             printableFileName = quote.printableFileName,
+            analysisId = quote.analysisId.orEmpty(),
+            settingsVersion = quote.settingsVersion.orEmpty(),
+            paperBrandStockId = quote.paperBrandStockId?.takeIf { it.isNotBlank() } ?: "0",
+            monoRate = quote.pricing?.monoRate.orEmpty(),
+            colorRate = quote.pricing?.colorRate.orEmpty(),
+            needsReview = isTruthy(quote.needsReview),
+            requestKey = UUID.randomUUID().toString(),
         )
     }
 
     suspend fun submitPrint(
-        fileBytes: ByteArray,
-        fileName: String,
-        mimeType: String,
         copies: Int,
         printType: String,
         paperSize: String,
@@ -138,21 +203,10 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
                         ?: "The printing service is not accepting requests right now.",
                 )
             }
-            if (fileBytes.size > MAX_PRINT_DOCUMENT_BYTES) {
-                throw ApiException("The document must not exceed 4 MB.")
-            }
-            val document = fileBytes.toDocumentPart(fileName, mimeType)
-            val notesBody = notes.trim().takeIf { it.isNotEmpty() }?.toFormBody()
             ApiClient.unwrap(
                 ApiClient.api.submitPrintRequest(
-                    document = document,
-                    numberOfCopies = copies.toFormBody(),
-                    pageCount = quote.pageCount.toFormBody(),
-                    documentSha256 = quote.documentSha256.toFormBody(),
-                    quotedCost = quote.calculatedCost.toString().toFormBody(),
-                    printType = printType.toFormBody(),
-                    paperSize = paperSize.toFormBody(),
-                    optionalNotes = notesBody,
+                    printSubmitFields(copies, printType, paperSize, quote, notes)
+                        .mapValues { (_, value) -> value.toFormBody() },
                 ),
             )
             reloadAfterWrite { loadPrintHistory() }
@@ -184,6 +238,7 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
         printHistory.clear()
         printHistoryError = null
         printReceipts.clear()
+        printPaperOptions.clear()
         printActionError = null
         printServiceAccepting = true
         printUnavailableReason = null

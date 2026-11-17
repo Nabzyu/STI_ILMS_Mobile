@@ -60,8 +60,8 @@ class PrintingGuardsTest {
         repository.quotePrint(bytes, "test.pdf", "application/pdf", copies, "Black & White", "A4")
     }
 
-    private fun submitWith(bytes: ByteArray) = runBlocking {
-        repository.submitPrint(bytes, "test.pdf", "application/pdf", 1, "Black & White", "A4", quote, "")
+    private fun submit() = runBlocking {
+        repository.submitPrint(1, "Black & White", "A4", quote, "")
     }
 
     @Test
@@ -85,7 +85,7 @@ class PrintingGuardsTest {
         assertFalse(repository.printServiceAccepting)
         assertEquals("Closed for testing", repository.printUnavailableReason)
 
-        assertThrows(ApiException::class.java) { submitWith(small) }
+        assertThrows(ApiException::class.java) { submit() }
 
         assertEquals(listOf("/api/v1/printing/service-status"), paths.toList())
         assertNotNull(repository.printActionError)
@@ -96,10 +96,11 @@ class PrintingGuardsTest {
     fun submitClearsTheSubmittingFlagAfterAFailure() {
         assertTrue(repository.printServiceAccepting)
 
-        assertThrows(ApiException::class.java) { submitWith(oversized) }
+        // The stub answers the submit with a 404.
+        assertThrows(ApiException::class.java) { submit() }
 
         assertFalse(repository.isPrintSubmitting)
         assertNotNull(repository.printActionError)
-        assertTrue(paths.isEmpty())
+        assertEquals(listOf("/api/v1/printing/requests"), paths.toList())
     }
 }

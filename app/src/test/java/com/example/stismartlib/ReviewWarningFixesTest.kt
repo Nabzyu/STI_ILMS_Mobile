@@ -55,7 +55,7 @@ class ReviewWarningFixesTest {
         val quote = PrintQuote(pageCount = 1, totalSheets = 1, calculatedCost = 2.0, documentSha256 = "abc", printableFileName = null)
 
         runBlocking {
-            repository.submitPrint(ByteArray(10), "a.pdf", "application/pdf", 1, "Monochrome", "Short", quote, "")
+            repository.submitPrint(1, "Monochrome", "A4", quote, "")
         }
 
         assertNull(repository.printActionError)

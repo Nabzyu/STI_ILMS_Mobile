@@ -22,6 +22,7 @@ import com.example.stismartlib.data.models.FineRecord
 import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.NotificationCategory
 import com.example.stismartlib.data.models.NotificationItem
+import com.example.stismartlib.data.models.PrintPaperOption
 import com.example.stismartlib.data.models.PrintReceipt
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
@@ -303,6 +304,11 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 receivedBy = "Desk Staff",
                 status = "Issued",
             ),
+        )
+    }
+    if (repository.printPaperOptions.isEmpty()) {
+        repository.printPaperOptions.addAll(
+            listOf(PrintPaperOption("A4", 2.0, 5.0), PrintPaperOption("Letter", 2.0, 5.0)),
         )
     }
     if (repository.profile == null) {

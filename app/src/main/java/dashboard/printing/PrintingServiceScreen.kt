@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,6 +43,7 @@ import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.data.MAX_PRINT_COPIES
+import com.example.stismartlib.data.PRINT_REVIEW_REQUIRED
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.ElmsBanner
@@ -60,8 +63,11 @@ private const val QUOTE_DEBOUNCE_MS = 250L
 internal fun printCopiesError(copies: String): String? =
     if (copies.isBlank() || copies.toIntOrNull() in 1..MAX_PRINT_COPIES) null
     else "Enter a whole number from 1 to 100 copies."
-private val PRINT_TYPES = listOf("Monochrome", "Colored")
-private val PAPER_SIZES = listOf("Short", "A4", "Long")
+// Same output choices as the web form; "Automatic" charges color only on pages that need it.
+private val PRINT_TYPES = listOf("Monochrome", "Colored", "Automatic")
+private const val DEFAULT_PAPER_SIZE = "A4"
+
+private fun peso(amount: Double) = "₱${"%.2f".format(amount)}"
 
 @Composable
 fun PrintingServiceScreen(onViewHistory: () -> Unit) {
@@ -76,9 +82,14 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
     var selectedBytes by remember { mutableStateOf<ByteArray?>(null) }
     var copies by remember { mutableStateOf("1") }
     var printType by remember { mutableStateOf(PRINT_TYPES.first()) }
-    var paperSize by remember { mutableStateOf(PAPER_SIZES.first()) }
+    var paperSize by remember { mutableStateOf(DEFAULT_PAPER_SIZE) }
     var notes by remember { mutableStateOf("") }
     var quote by remember { mutableStateOf<PrintQuote?>(null) }
+    // The server's analysis of the chosen file, keyed by paper size, so re-quotes skip the upload.
+    var cachedAnalysis by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var pricingError by remember { mutableStateOf<String?>(null) }
+    val paperOptions = repository.printPaperOptions
+    val paperAvailable = paperOptions.any { it.paperSize == paperSize }
     var quoting by remember { mutableStateOf(false) }
     var quoteError by remember { mutableStateOf<String?>(null) }
     var quoteAttempt by remember { mutableIntStateOf(0) }
@@ -95,37 +106,54 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
         selectedBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
         quote = null
         quoteError = null
+        cachedAnalysis = null
         successMessage = null
     }
 
     LaunchedEffect(Unit) {
         runCatching { repository.loadPrintServiceStatus() }
+        pricingError = runCatching { repository.loadPrintPricing() }.exceptionOrNull()
+            ?.let { userFacingMessage(it, "Paper sizes and prices could not be loaded.") }
         runCatching { repository.loadPrintHistory() }
     }
 
-    LaunchedEffect(selectedBytes, copies, printType, paperSize, repository.printServiceAccepting, quoteAttempt) {
+    LaunchedEffect(paperOptions.toList()) {
+        if (paperOptions.isNotEmpty() && paperOptions.none { it.paperSize == paperSize }) {
+            paperSize = paperOptions.firstOrNull { it.paperSize == DEFAULT_PAPER_SIZE }?.paperSize
+                ?: paperOptions.first().paperSize
+        }
+    }
+
+    LaunchedEffect(selectedBytes, copies, printType, paperSize, paperAvailable, repository.printServiceAccepting, quoteAttempt) {
         val bytes = selectedBytes
         val name = selectedName
         quote = null
         quoteError = null
-        if (bytes == null || name.isNullOrBlank() || !repository.printServiceAccepting) return@LaunchedEffect
+        if (bytes == null || name.isNullOrBlank() || !repository.printServiceAccepting || !paperAvailable) {
+            return@LaunchedEffect
+        }
         val copyCount = copies.toIntOrNull()
         if (copyCount == null || copyCount !in 1..MAX_PRINT_COPIES) return@LaunchedEffect
         delay(QUOTE_DEBOUNCE_MS)
         quoting = true
         try {
-            quote = repository.quotePrint(
+            val paper = paperSize
+            val fresh = repository.quotePrint(
                 fileBytes = bytes,
                 fileName = name,
                 mimeType = selectedMime,
                 copies = copyCount,
                 printType = printType,
-                paperSize = paperSize,
+                paperSize = paper,
+                cachedAnalysisId = cachedAnalysis?.takeIf { it.first == paper }?.second,
             )
+            if (fresh.analysisId.isNotBlank()) cachedAnalysis = paper to fresh.analysisId
+            quote = fresh
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             // A changed input restarts this effect; the cancelled run must not leave an error behind.
             throw cancelled
         } catch (error: Exception) {
+            if ((error as? ApiException)?.code == PRINT_REVIEW_REQUIRED) cachedAnalysis = null
             quoteError = userFacingMessage(error, "Unable to read the document.")
         } finally {
             quoting = false
@@ -161,7 +189,7 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                 )
             }
         }
-        formError?.let { message ->
+        (formError ?: pricingError)?.let { message ->
             item { ElmsBanner(message = message, tone = ElmsBannerTone.Error) }
         }
         repository.printActionError?.let { message ->
@@ -246,7 +274,7 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 OptionChips(
-                    label = "Print type",
+                    label = "Output",
                     options = PRINT_TYPES,
                     selected = printType,
                     onSelect = { printType = it },
@@ -254,9 +282,21 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                 Spacer(modifier = Modifier.height(12.dp))
                 OptionChips(
                     label = "Paper size",
-                    options = PAPER_SIZES,
+                    options = paperOptions.map { it.paperSize },
                     selected = paperSize,
                     onSelect = { paperSize = it },
+                )
+                paperOptions.firstOrNull { it.paperSize == paperSize }?.let { paper ->
+                    Text(
+                        "Monochrome ${peso(paper.monoRate)}/page · Colored ${peso(paper.colorRate)}/page",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                } ?: Text(
+                    if (paperOptions.isEmpty()) "Loading paper sizes…" else "$paperSize · Unavailable",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 12.sp,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 PortalField(
@@ -295,12 +335,12 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    "Calculated cost",
+                    if (quote?.needsReview == true) "Estimated total" else "Calculated cost",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                 )
                 Text(
-                    quote?.let { "₱${"%.2f".format(it.calculatedCost)}" } ?: "—",
+                    quote?.let { peso(it.calculatedCost) } ?: "—",
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
@@ -311,16 +351,26 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                     fontSize = 12.sp,
                 )
+                if (quote?.needsReview == true) {
+                    Text(
+                        "Staff will verify the pages. You'll review and accept the final price before paying.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
                 Spacer(modifier = Modifier.height(12.dp))
                 PortalButton(
-                    text = if (repository.isPrintSubmitting) "Submitting…" else "Submit print request",
+                    text = when {
+                        repository.isPrintSubmitting -> "Submitting…"
+                        quote?.needsReview == true -> "Submit for page review"
+                        else -> "Submit print request"
+                    },
                     leadingIcon = Lucide.Printer,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = canSubmit,
                     loading = repository.isPrintSubmitting,
                     onClick = {
-                        val bytes = selectedBytes ?: return@PortalButton
-                        val name = selectedName ?: return@PortalButton
                         val activeQuote = quote ?: return@PortalButton
                         val copyCount = copies.toIntOrNull() ?: return@PortalButton
                         formError = null
@@ -328,9 +378,6 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                         scope.launch {
                             try {
                                 repository.submitPrint(
-                                    fileBytes = bytes,
-                                    fileName = name,
-                                    mimeType = selectedMime,
                                     copies = copyCount,
                                     printType = printType,
                                     paperSize = paperSize,
@@ -341,14 +388,23 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                                 selectedName = null
                                 selectedBytes = null
                                 quote = null
+                                cachedAnalysis = null
                                 notes = ""
                                 copies = "1"
-                                successMessage =
-                                    "Your request is in the pending queue. Pay cash at the library counter before printing starts."
-                            } catch (error: ApiException) {
-                                formError = userFacingMessage(error, "Unable to submit the print request.")
+                                successMessage = if (activeQuote.needsReview) {
+                                    "Request submitted for page review. The final price will appear in your requests."
+                                } else {
+                                    "Request submitted. Payment options are available in your requests."
+                                }
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
                             } catch (error: Exception) {
                                 formError = userFacingMessage(error, "Unable to submit the print request.")
+                                // The server wants a fresh analysis; re-quote (with a new request key).
+                                if ((error as? ApiException)?.code == PRINT_REVIEW_REQUIRED) {
+                                    cachedAnalysis = null
+                                    quoteAttempt++
+                                }
                             }
                         }
                     },
@@ -387,7 +443,12 @@ private fun OptionChips(
 ) {
     Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
     Spacer(modifier = Modifier.height(6.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Scrolls sideways: the server can offer many paper sizes and large fonts widen each chip.
+    // (FlowRow crashes here: the resolved foundation version lacks the overload it compiles against.)
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+    ) {
         options.forEach { option ->
             PortalButton(
                 text = option,

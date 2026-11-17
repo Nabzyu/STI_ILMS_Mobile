@@ -31,6 +31,7 @@ import com.example.stismartlib.network.dto.PasswordRecoveryVerifyRequest
 import com.example.stismartlib.network.dto.PasswordResetData
 import com.example.stismartlib.network.dto.PasswordResetRequest
 import com.example.stismartlib.network.dto.RefreshRequest
+import com.example.stismartlib.network.dto.PrintPricingDto
 import com.example.stismartlib.network.dto.PrintQuoteDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
 import com.example.stismartlib.network.dto.PrintRequestDto
@@ -63,6 +64,7 @@ import retrofit2.http.Headers
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
 import retrofit2.http.Part
+import retrofit2.http.PartMap
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -264,26 +266,27 @@ interface LibraryApi {
         @Path("requestId") requestId: Int,
     ): Response<ResponseBody>
 
+    @GET("api/v1/printing/pricing")
+    suspend fun printPricing(): Response<ApiEnvelope<List<PrintPricingDto>>>
+
+    /** Send either [document] or the [analysisId] of an earlier quote of the same file and paper. */
     @Multipart
     @POST("api/v1/printing/quote")
     suspend fun quotePrint(
-        @Part document: MultipartBody.Part,
+        @Part document: MultipartBody.Part?,
+        @Part("analysis_id") analysisId: RequestBody?,
+        @Part("service_kind") serviceKind: RequestBody,
         @Part("number_of_copies") numberOfCopies: RequestBody,
         @Part("print_type") printType: RequestBody,
         @Part("paper_size") paperSize: RequestBody,
+        @Part("page_count") pageCount: RequestBody,
     ): Response<ApiEnvelope<PrintQuoteDto>>
 
+    /** The server prints from the quoted analysis, so the file is not sent again. */
     @Multipart
     @POST("api/v1/printing/requests")
     suspend fun submitPrintRequest(
-        @Part document: MultipartBody.Part,
-        @Part("number_of_copies") numberOfCopies: RequestBody,
-        @Part("page_count") pageCount: RequestBody,
-        @Part("document_sha256") documentSha256: RequestBody,
-        @Part("quoted_cost") quotedCost: RequestBody,
-        @Part("print_type") printType: RequestBody,
-        @Part("paper_size") paperSize: RequestBody,
-        @Part("optional_notes") optionalNotes: RequestBody?,
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
     ): Response<ApiEnvelope<PrintRequestDto>>
 
     @PUT("api/v1/printing/requests/{requestId}/cancel")
