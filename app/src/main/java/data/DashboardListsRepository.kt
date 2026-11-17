@@ -28,12 +28,14 @@ import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.BorrowingItemDto
 import com.example.stismartlib.network.dto.BorrowingSummaryDto
 import com.example.stismartlib.network.dto.CancelBorrowRequestDto
+import com.example.stismartlib.network.dto.ClearanceLostBookDto
 import com.example.stismartlib.network.dto.ClearanceRecordDto
 import com.example.stismartlib.network.dto.FineReceiptDto
 import com.example.stismartlib.network.dto.InLibraryUseDto
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.time.Instant
 
 /** The signed-in account's dashboard lists: history, books, fines, notifications, schedule, summary, pass and clearance. */
 class DashboardListsRepository(private val auth: AuthSessionRepository) {
@@ -262,6 +264,7 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
                         time = formatDate(item.createdAt) ?: "—",
                         category = category,
                         isRead = item.isRead == true,
+                        actionPath = item.actionPath,
                     )
                 }
             },
@@ -412,49 +415,6 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         }
     }
 
-    private fun ClearanceRecordDto.toClearanceStanding(): ClearanceStanding {
-        val statusText = (status ?: computedStatus).orEmpty()
-        val cleared = statusText.equals("Cleared", ignoreCase = true)
-        return ClearanceStanding(
-            isCleared = cleared,
-            statusLabel = if (cleared) "Cleared" else "Not Cleared",
-            reason = reason.orEmpty(),
-            scheduleLine = clearanceScheduleLine(schedule),
-            pastDeadline = isPastClearanceDeadline(schedule, java.time.Instant.now()),
-            checkedAt = checkedAt,
-            activeLoans = summary?.activeLoans ?: loans.orEmpty().size,
-            unpaidOverdueFines = summary?.unpaidOverdueFines ?: fines.orEmpty().size,
-            unpaidReplacementCharges = summary?.unpaidReplacementCharges ?: 0.0,
-            totalOutstanding = summary?.totalOutstanding
-                ?: ((fines.orEmpty().sumOf { it.amount ?: 0.0 }) +
-                    (lostBooks.orEmpty().sumOf { it.replacementCharge ?: 0.0 })),
-            loans = loans.orEmpty().map { loan ->
-                ClearanceLoanItem(
-                    title = loan.title.orEmpty().ifBlank { "Untitled" },
-                    status = loan.status.orEmpty(),
-                    dueAt = formatDate(loan.dueAt),
-                    currentFine = loan.currentFine ?: 0.0,
-                )
-            },
-            fines = fines.orEmpty().map { fine ->
-                ClearanceFineItem(
-                    title = fine.title.orEmpty().ifBlank { "Fine" },
-                    amount = fine.amount ?: 0.0,
-                    basis = fine.basis,
-                )
-            },
-            lostBooks = lostBooks.orEmpty().map { lost ->
-                ClearanceLostBookItem(
-                    title = lost.title.orEmpty().ifBlank { "Lost item" },
-                    status = lost.status.orEmpty(),
-                    replacementCharge = lost.replacementCharge ?: 0.0,
-                    paymentStatus = lost.paymentStatus.orEmpty(),
-                )
-            },
-            activeOverrideReason = activeOverride?.reason,
-        )
-    }
-
     /** Moved out of the facade's sign-out reset; the facade calls this from clearFeatureData(). */
     internal fun clear() {
         borrowingHistory.clear()
@@ -490,5 +450,80 @@ internal fun FineReceiptDto.toFineReceipt(): FineReceipt? {
         method = paymentMethod?.takeIf { it.isNotBlank() } ?: "Cash",
         receivedOn = receivedAt?.take(10).orEmpty(),
         status = status.orEmpty(),
+    )
+}
+
+/** Web rule: the server's resolution wins; else a confirmed loss with a charge is quoted, without one it awaits a quote. */
+internal fun lostBookResolution(lost: ClearanceLostBookDto): String =
+    lost.chargeResolution?.takeIf { it.isNotBlank() }
+        ?: if (lost.status.equals("Confirmed", ignoreCase = true)) {
+            if ((lost.replacementCharge ?: 0.0) > 0.0) "Quoted" else "Awaiting Quotation"
+        } else {
+            "Awaiting Review"
+        }
+
+internal fun ClearanceRecordDto.toClearanceStanding(now: Instant = Instant.now()): ClearanceStanding {
+    val cleared = (computedStatus ?: status).orEmpty().equals("Cleared", ignoreCase = true)
+    val approvedOverride = activeOverride?.status.equals("Cleared", ignoreCase = true)
+    val pastDeadline = isPastClearanceDeadline(schedule, now)
+    val lost = lostBooks.orEmpty()
+    val chargeable = lost.filter {
+        it.status.equals("Confirmed", ignoreCase = true) &&
+            lostBookResolution(it).equals("Quoted", ignoreCase = true) &&
+            it.paymentStatus.equals("Unpaid", ignoreCase = true)
+    }
+    return ClearanceStanding(
+        isCleared = cleared,
+        statusLabel = when {
+            approvedOverride -> "Approved by override"
+            cleared -> "Requirements complete"
+            pastDeadline -> "Clearance overdue"
+            else -> "Requirements to complete"
+        },
+        headline = when {
+            approvedOverride -> "Your clearance has an authorized approval."
+            cleared -> "You have no library obligations."
+            pastDeadline -> "Your clearance is currently blocked."
+            schedule == null -> "Review your current library requirements."
+            else -> "Complete your library requirements before clearance day."
+        },
+        approvedOverride = approvedOverride,
+        reason = reason.orEmpty(),
+        scheduleLine = clearanceScheduleLine(schedule),
+        pastDeadline = pastDeadline,
+        checkedAt = checkedAt,
+        activeLoans = summary?.activeLoans ?: loans.orEmpty().size,
+        unpaidOverdueFines = summary?.unpaidOverdueFines ?: fines.orEmpty().size,
+        unpaidReplacementCharges = summary?.unpaidReplacementCharges ?: 0.0,
+        totalOutstanding = summary?.totalOutstanding
+            ?: (fines.orEmpty().sumOf { it.amount ?: 0.0 } + chargeable.sumOf { it.replacementCharge ?: 0.0 }),
+        loans = loans.orEmpty().map { loan ->
+            ClearanceLoanItem(
+                title = loan.title.orEmpty().ifBlank { "Untitled" },
+                status = loan.status.orEmpty(),
+                dueAt = formatDate(loan.dueAt),
+                currentFine = loan.currentFine ?: 0.0,
+            )
+        },
+        fines = fines.orEmpty().map { fine ->
+            ClearanceFineItem(
+                title = fine.title.orEmpty().ifBlank { "Fine" },
+                amount = fine.amount ?: 0.0,
+                basis = fine.basis,
+            )
+        },
+        lostBooks = chargeable.map { item ->
+            ClearanceLostBookItem(
+                title = item.title.orEmpty().ifBlank { "Lost item" },
+                status = item.status.orEmpty(),
+                replacementCharge = item.replacementCharge ?: 0.0,
+                paymentStatus = item.paymentStatus.orEmpty(),
+            )
+        },
+        activeOverrideReason = activeOverride?.reason,
+        hasLostAwaitingQuotation = lost.any {
+            it.status.equals("Confirmed", ignoreCase = true) &&
+                lostBookResolution(it).equals("Awaiting Quotation", ignoreCase = true)
+        },
     )
 }

@@ -186,7 +186,8 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
         repository.applyPreviewClearance(
             ClearanceStanding(
                 isCleared = false,
-                statusLabel = "Not Cleared",
+                statusLabel = "Requirements to complete",
+                headline = "Complete your library requirements before clearance day.",
                 reason = "Return 1 borrowed book before clearance.",
                 checkedAt = "2026-10-20",
                 activeLoans = 1,

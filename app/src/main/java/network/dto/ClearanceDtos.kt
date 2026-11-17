@@ -89,6 +89,8 @@ data class ClearanceLostBookDto(
     val paymentStatus: String? = null,
     @SerializedName(value = "reported_at", alternate = ["reportedAt"])
     val reportedAt: String? = null,
+    @SerializedName(value = "charge_resolution", alternate = ["chargeResolution"])
+    val chargeResolution: String? = null,
 )
 
 data class ClearanceOverrideDto(

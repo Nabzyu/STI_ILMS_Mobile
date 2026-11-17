@@ -6,12 +6,20 @@ import com.example.stismartlib.data.models.BorrowingRecord
 import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.Reservation
 import com.example.stismartlib.data.models.reservationStageLabel
+import com.example.stismartlib.data.toClearanceStanding
 import com.example.stismartlib.network.dto.BorrowingHistoryDataDto
+import com.example.stismartlib.network.dto.ClearanceLostBookDto
+import com.example.stismartlib.network.dto.ClearanceOverrideDto
+import com.example.stismartlib.network.dto.ClearanceRecordDto
+import com.example.stismartlib.network.dto.ClearanceScheduleDto
+import com.example.stismartlib.ui.dashboard.notifications.notificationDashboardRoute
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
 
 class WebParityTop5Test {
     private val gson = Gson()
@@ -132,5 +140,94 @@ class WebParityTop5Test {
     fun stageLabelsMapKnownAndHumanizeUnknown() {
         assertEquals("Request received", reservationStageLabel("received"))
         assertEquals("On hold", reservationStageLabel("on_hold"))
+    }
+
+    // --- Notification routes ---
+
+    @Test
+    fun notificationPathsMapThroughTheAllowlist() {
+        assertEquals("borrowing_history", notificationDashboardRoute("/student/borrowing"))
+        assertEquals("printing_service", notificationDashboardRoute("/faculty/printing"))
+        assertEquals("fines", notificationDashboardRoute("/student/fines?tab=unpaid"))
+        assertEquals("reserve_book", notificationDashboardRoute("/student/reservations/"))
+        assertEquals("Dashboard", notificationDashboardRoute("/student/dashboard"))
+        assertEquals("clearance", notificationDashboardRoute("/student/clearance"))
+        assertEquals("attendance", notificationDashboardRoute("/student/attendance"))
+    }
+
+    @Test
+    fun unknownOrForeignNotificationPathsDoNotNavigate() {
+        assertNull(notificationDashboardRoute("/student/notifications"))
+        assertNull(notificationDashboardRoute("/admin/attendance"))
+        assertNull(notificationDashboardRoute("/student/unknown"))
+        assertNull(notificationDashboardRoute("https://evil.example/student/fines"))
+        assertNull(notificationDashboardRoute(""))
+        assertNull(notificationDashboardRoute(null))
+    }
+
+    // --- Clearance ---
+
+    private val now = Instant.parse("2026-11-17T00:00:00Z")
+
+    private fun lostBook(status: String, charge: Double, pay: String, resolution: String? = null) =
+        ClearanceLostBookDto(status = status, replacementCharge = charge, paymentStatus = pay, chargeResolution = resolution)
+
+    @Test
+    fun computedStatusBeatsStatusForCleared() {
+        val standing = ClearanceRecordDto(status = "Not Cleared", computedStatus = "Cleared").toClearanceStanding(now)
+        assertTrue(standing.isCleared)
+        assertEquals("You have no library obligations.", standing.headline)
+        assertEquals("Requirements complete", standing.statusLabel)
+    }
+
+    @Test
+    fun activeOverrideApprovesAnUnclearedRecord() {
+        val record = ClearanceRecordDto(status = "Not Cleared", activeOverride = ClearanceOverrideDto(status = "Cleared"))
+        val standing = record.toClearanceStanding(now)
+        assertTrue(standing.approvedOverride)
+        assertEquals("Your clearance has an authorized approval.", standing.headline)
+        assertEquals("Approved by override", standing.statusLabel)
+    }
+
+    @Test
+    fun unclearedHeadlineFollowsScheduleAndDeadline() {
+        val none = ClearanceRecordDto(status = "Not Cleared").toClearanceStanding(now)
+        assertEquals("Review your current library requirements.", none.headline)
+        assertEquals("Requirements to complete", none.statusLabel)
+
+        val past = ClearanceRecordDto(status = "Not Cleared", schedule = ClearanceScheduleDto(deadlineAt = "2026-11-01T00:00:00Z"))
+            .toClearanceStanding(now)
+        assertEquals("Your clearance is currently blocked.", past.headline)
+        assertEquals("Clearance overdue", past.statusLabel)
+
+        val future = ClearanceRecordDto(status = "Not Cleared", schedule = ClearanceScheduleDto(deadlineAt = "2026-12-01T00:00:00Z"))
+            .toClearanceStanding(now)
+        assertEquals("Complete your library requirements before clearance day.", future.headline)
+    }
+
+    @Test
+    fun onlyQuotedUnpaidConfirmedLossesAreCharges() {
+        val rows = listOf(
+            lostBook("Confirmed", 300.0, "Unpaid"),
+            lostBook("Confirmed", 0.0, "Unpaid"),
+            lostBook("Reported", 300.0, "Unpaid"),
+            lostBook("Confirmed", 300.0, "Paid"),
+            lostBook("Confirmed", 300.0, "Unpaid", resolution = "Waived"),
+        )
+        val standing = ClearanceRecordDto(status = "Not Cleared", lostBooks = rows).toClearanceStanding(now)
+        assertEquals(1, standing.lostBooks.size)
+        assertEquals(300.0, standing.lostBooks.first().replacementCharge, 0.0)
+        assertTrue(standing.hasLostAwaitingQuotation)
+
+        val without = ClearanceRecordDto(status = "Not Cleared", lostBooks = rows - rows[1]).toClearanceStanding(now)
+        assertFalse(without.hasLostAwaitingQuotation)
+    }
+
+    @Test
+    fun chargeResolutionParsesFromEitherCasing() {
+        val snake = gson.fromJson("""{"charge_resolution":"Quoted"}""", ClearanceLostBookDto::class.java)
+        val camel = gson.fromJson("""{"chargeResolution":"Quoted"}""", ClearanceLostBookDto::class.java)
+        assertEquals("Quoted", snake.chargeResolution)
+        assertEquals("Quoted", camel.chargeResolution)
     }
 }

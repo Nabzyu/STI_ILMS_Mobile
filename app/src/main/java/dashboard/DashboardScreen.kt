@@ -654,7 +654,16 @@ fun DashboardScreen(
                         )
                     }
                     composable(DashboardRoute.Notifications.route) {
-                        NotificationsScreen(onBack = { dashboardNavController.popBackStack() })
+                        NotificationsScreen(
+                            onBack = { dashboardNavController.popBackStack() },
+                            onOpen = { route ->
+                                if (route == DashboardRoute.Overview.route) {
+                                    dashboardNavController.navigateDashboardRoute(route)
+                                } else {
+                                    dashboardNavController.openStackedRoute(route)
+                                }
+                            },
+                        )
                     }
                     composable(DashboardRoute.Search.route) {
                         GlobalSearchScreen(

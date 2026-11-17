@@ -191,6 +191,7 @@ data class NotificationItem(
     val time: String,
     val category: NotificationCategory = NotificationCategory.GENERAL,
     val isRead: Boolean = false,
+    val actionPath: String? = null,
 )
 
 data class PrintRequest(
@@ -236,6 +237,9 @@ data class ClearanceStanding(
     /** Clearance deadline wording (see clearanceScheduleLine); null only for preview data. */
     val scheduleLine: String? = null,
     val pastDeadline: Boolean = false,
+    val approvedOverride: Boolean = false,
+    val headline: String = "",
+    val hasLostAwaitingQuotation: Boolean = false,
 )
 
 data class ClearanceLoanItem(

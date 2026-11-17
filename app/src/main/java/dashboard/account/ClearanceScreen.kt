@@ -76,7 +76,7 @@ fun ClearanceScreen() {
             item {
                 ElmsBanner(
                     message = line,
-                    tone = if (standing.pastDeadline && !standing.isCleared) ElmsBannerTone.Error else ElmsBannerTone.Info,
+                    tone = if (standing.pastDeadline && !(standing.isCleared || standing.approvedOverride)) ElmsBannerTone.Error else ElmsBannerTone.Info,
                 )
             }
         }
@@ -100,9 +100,10 @@ fun ClearanceScreen() {
             item { ElmsLoadingBlock() }
         }
         if (standing != null) {
-            val bannerColor = if (standing.isCleared) StiBrandBlue else ErrorRed
-            val bannerIcon = if (standing.isCleared) Lucide.BadgeCheck else Lucide.ShieldAlert
-            val bannerIconTint = if (standing.isCleared) AccentYellow else Color.White
+            val positive = standing.isCleared || standing.approvedOverride
+            val bannerColor = if (positive) StiBrandBlue else ErrorRed
+            val bannerIcon = if (positive) Lucide.BadgeCheck else Lucide.ShieldAlert
+            val bannerIconTint = if (positive) AccentYellow else Color.White
             item {
                 Column(
                     modifier = Modifier
@@ -127,11 +128,7 @@ fun ClearanceScreen() {
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        if (standing.isCleared) {
-                            "You have no library obligations."
-                        } else {
-                            "Your clearance is currently blocked."
-                        },
+                        standing.headline,
                         color = Color.White,
                         fontWeight = FontWeight.Bold,
                         fontSize = 26.sp,
@@ -140,7 +137,7 @@ fun ClearanceScreen() {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         standing.reason.ifBlank {
-                            if (standing.isCleared) {
+                            if (positive) {
                                 "This status comes from the library clearance service."
                             } else {
                                 "Return unreturned books and settle unpaid charges at the library."
@@ -275,6 +272,23 @@ fun ClearanceScreen() {
                                 )
                             }
                         }
+                    }
+                }
+            }
+            if (standing.hasLostAwaitingQuotation) {
+                item {
+                    SectionCard {
+                        Text(
+                            "Lost book awaiting quotation",
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            "The library confirmed the loss but has not assessed a replacement charge. " +
+                                "Staff will notify you when a quotation is reviewed.",
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            fontSize = 14.sp,
+                        )
                     }
                 }
             }

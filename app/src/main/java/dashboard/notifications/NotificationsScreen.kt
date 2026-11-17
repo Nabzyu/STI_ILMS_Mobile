@@ -3,6 +3,7 @@ package com.example.stismartlib.ui.dashboard.notifications
 import com.composables.icons.lucide.*
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,10 +52,11 @@ import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.theme.ElmsCyan
 import com.example.stismartlib.ui.theme.ElmsCyanSoft
 import com.example.stismartlib.ui.dashboard.schedule.LibraryScheduleSection
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
-fun NotificationsScreen(onBack: () -> Unit) {
+fun NotificationsScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
     val repository = rememberLibraryRepository()
     val notifications = repository.notifications
     val scope = rememberCoroutineScope()
@@ -222,23 +225,36 @@ fun NotificationsScreen(onBack: () -> Unit) {
                     )
                 }
                 else -> items(notifications, key = { it.id }) { item ->
+                    // Marks read, then runs afterSuccess; a failed mark-read never navigates (same as the web).
+                    fun markRead(afterSuccess: () -> Unit) {
+                        busy = true
+                        actionError = null
+                        scope.launch {
+                            try {
+                                repository.markNotificationRead(item.id)
+                                afterSuccess()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (error: Exception) {
+                                actionError = userFacingMessage(
+                                    error,
+                                    "Unable to mark the notification as read.",
+                                )
+                            } finally {
+                                busy = false
+                            }
+                        }
+                    }
                     NotificationRow(
                         item = item,
                         actionsEnabled = !busy,
-                        onMarkRead = {
-                            busy = true
-                            actionError = null
-                            scope.launch {
-                                try {
-                                    repository.markNotificationRead(item.id)
-                                } catch (error: Exception) {
-                                    actionError = userFacingMessage(
-                                        error,
-                                        "Unable to mark the notification as read.",
-                                    )
-                                } finally {
-                                    busy = false
-                                }
+                        onMarkRead = { markRead {} },
+                        onOpen = {
+                            val route = notificationDashboardRoute(item.actionPath)
+                            if (item.isRead) {
+                                route?.let(onOpen)
+                            } else {
+                                markRead { route?.let(onOpen) }
                             }
                         },
                         onDelete = { pendingDelete = item },
@@ -265,6 +281,7 @@ private fun NotificationRow(
     item: NotificationItem,
     actionsEnabled: Boolean,
     onMarkRead: () -> Unit,
+    onOpen: () -> Unit,
     onDelete: () -> Unit,
 ) {
     ElmsSectionCard(
@@ -272,7 +289,14 @@ private fun NotificationRow(
         modifier = if (item.isRead) Modifier else Modifier.background(ElmsCyanSoft)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(
+                    enabled = actionsEnabled,
+                    role = Role.Button,
+                    onClickLabel = "Open notification",
+                    onClick = onOpen,
+                ),
             verticalAlignment = Alignment.Top
         ) {
             Box(

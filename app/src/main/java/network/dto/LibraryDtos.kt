@@ -185,6 +185,8 @@ data class NotificationItemDto(
     val priority: String? = null,
     val isRead: Boolean? = null,
     val createdAt: String? = null,
+    @SerializedName(value = "actionPath", alternate = ["action_path"])
+    val actionPath: String? = null,
 )
 
 data class PrintRequestDto(
