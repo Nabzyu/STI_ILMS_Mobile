@@ -13,7 +13,9 @@ import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.data.models.Reservation
 import com.example.stismartlib.data.models.ReservationEvent
 import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.network.ApiConfig
 import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.network.coverImageUrl
 import com.example.stismartlib.network.dto.BookCatalogItemDto
 import com.example.stismartlib.network.dto.BorrowRequestReceiptDto
 import com.example.stismartlib.network.dto.BorrowSubmitRequest
@@ -154,6 +156,7 @@ class CatalogRepository(
         description = currentAvailabilityStatus.orEmpty(),
         callNumber = callNumber.orEmpty(),
         previewBarcode = previewBarcode?.takeIf { it.isNotBlank() },
+        coverImageUrl = coverImageUrl(coverImagePath, ApiConfig.baseUrl),
     )
 
     suspend fun loadResearch(query: String? = null) = withContext(Dispatchers.IO) {

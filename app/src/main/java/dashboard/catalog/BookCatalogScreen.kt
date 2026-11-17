@@ -308,7 +308,8 @@ fun BookCatalogScreen(
                                         BookCoverPlaceholder(
                                             title = book.title,
                                             color = Color(book.coverColor),
-                                            modifier = Modifier.size(52.dp)
+                                            modifier = Modifier.size(52.dp),
+                                            imageUrl = book.coverImageUrl
                                         )
                                     },
                                     trailing = {
@@ -473,7 +474,8 @@ fun BookListItem(
                 BookCoverPlaceholder(
                     title = book.title,
                     color = Color(book.coverColor),
-                    modifier = Modifier.size(52.dp)
+                    modifier = Modifier.size(52.dp),
+                    imageUrl = book.coverImageUrl
                 )
             }
         )

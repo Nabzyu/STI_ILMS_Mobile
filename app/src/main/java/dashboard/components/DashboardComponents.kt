@@ -34,10 +34,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 
 data class QuickActionItem(
     val label: String,
@@ -132,7 +134,8 @@ fun StatusChip(text: String, color: Color) {
 fun BookCoverPlaceholder(
     title: String,
     color: Color,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    imageUrl: String? = null
 ) {
     Box(
         modifier = modifier
@@ -146,6 +149,16 @@ fun BookCoverPlaceholder(
             fontWeight = FontWeight.Bold,
             style = MaterialTheme.typography.titleMedium
         )
+        // Default Coil loader on purpose: the app's OkHttp client would send the bearer token to the image host.
+        // Nothing is drawn while loading or on error, so the initials stay visible.
+        if (imageUrl != null) {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize()
+            )
+        }
     }
 }
 

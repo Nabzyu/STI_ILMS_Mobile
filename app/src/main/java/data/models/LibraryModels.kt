@@ -20,6 +20,8 @@ data class Book(
     val callNumber: String = "",
     /** A physical copy's barcode for copy details; null when the title has no copy. */
     val previewBarcode: String? = null,
+    /** Absolute cover image URL, or null to show the initials. */
+    val coverImageUrl: String? = null,
 )
 
 data class PrintReceipt(
