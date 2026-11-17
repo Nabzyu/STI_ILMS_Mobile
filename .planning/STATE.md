@@ -139,6 +139,7 @@ None yet.
 |---|-------------|------|--------|-----------|
 | 261117-i43 | Fix top 5 web-parity gaps: reservations states, notification deep links, clearance headline, lost-report status, APA copy | 2026-11-17 | 50dd5b2 | [261117-i43-fix-top-5-web-parity-gaps-reservations-s](./quick/261117-i43-fix-top-5-web-parity-gaps-reservations-s/) |
 | 261117-jms | Fix web-parity loose ends and small gaps: borrow/reserve requestId, receipt and cart details, fine breakdown, research adviser, printing 1-100 and notes, clearance help, library notification link | 2026-11-17 | 8789736 | [261117-jms-fix-web-parity-loose-ends-and-small-gaps](./quick/261117-jms-fix-web-parity-loose-ends-and-small-gaps/) |
+| 261117-km4 | Printing quote and submit on the production contract: analysis_id, request_key, server paper sizes and rates | 2026-11-17 | ed40eb1 | [261117-km4-printing-production-contract](./quick/261117-km4-printing-production-contract/) |
 
 ## Deferred Items
 
