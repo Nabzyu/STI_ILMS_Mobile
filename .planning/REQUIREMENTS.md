@@ -78,7 +78,7 @@ Server (StiOrmocLibrary, draft PR for JohnBazty):
 
 App:
 
-- [ ] **PSH-01**: Firebase messaging through the version catalog, registration-ID mode, auto-init off; `google-services.json` kept out of git; the app builds without it
+- [ ] **PSH-01**: Firebase messaging through the version catalog, Firebase Installation ID (FID) registration mode, auto-init off; `google-services.json` kept out of git; the app builds without it
 - [ ] **PSH-02**: Card and switch hidden on phones without Google Play services
 - [ ] **PSH-03**: Card and switch hidden unless the server reports phone push available; that check never ends the session
 - [ ] **PSH-04**: One-time opt-in card after sign-in, the same on Android 8-12 and 13+; Turn on asks permission on 13+ then registers

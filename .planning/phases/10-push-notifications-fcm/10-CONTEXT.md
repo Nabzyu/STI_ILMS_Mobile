@@ -63,6 +63,10 @@ Carried forward: draft PR for JohnBazty with no live migration until approval (P
 - **D-27:** "New fine" (D-01) pushes only for a violation record that carries a fine (`conduct:%:recorded` where the incident has a fine). Warnings with no fine, lost-book charges and fine adjustments stay in-app only. Resolves RESEARCH Open Question 2.
 - **D-28:** Ethan's uncommitted changes in `dashboard/DashboardScreen.kt` and `dashboard/overview/DashboardOverviewScreen.kt` stay uncommitted and untouched. The opt-in card and the tap handling live in new files; those two dashboard files get only a minimal call-site line, staged by hunk (`git apply --cached` with only our hunk), never with `git add` of the whole file. Resolves RESEARCH Pitfall 9.
 
+### Settled at plan check (orchestrator, 2026-11-24; reconciles D-05 with D-21 and D-15/D-17; Ethan can override)
+- **D-29:** Announcements are never merged into a combined reminders push. A run sends each phone at most two pushes: one combined push for reminders (D-05) on the Reminders channel, and one for announcements (combined if several) on the Announcements channel. Muting Announcements in Android settings therefore silences every announcement (D-21).
+- **D-30:** A push that arrives while no session is stored on the phone (signed out) is dropped, not shown. Sign-out also cancels the app's notifications already in the tray. D-20's signed-out path still applies to a notification that was in the tray before the session ended server-side.
+
 ### Claude's Discretion
 - Server shape: extend `web_push_devices` / `web_push_deliveries` with a device kind, or add parallel phone tables, as long as D-16 and D-17 hold and it follows StiOrmocLibrary conventions (migration numbering from the current `main`, which is past `058`).
 - FCM HTTP v1 sender: sign the service-account JWT with `node:crypto` like `vapidHeaders`, or add a library, whichever fits the server's no-extra-dependency style best. Retry, backoff and token retirement follow the existing `deliver()` pattern (retire on FCM's unregistered-token reply).
