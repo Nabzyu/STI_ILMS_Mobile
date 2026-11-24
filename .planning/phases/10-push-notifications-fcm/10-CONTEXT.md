@@ -59,6 +59,10 @@ Carried forward: draft PR for JohnBazty with no live migration until approval (P
 - **D-25:** Rollout: the server part sits behind a switch (for example `MOBILE_PUSH_ENABLED`, off by default), like `MOBILE_REFRESH_ENABLED`. The app shows the opt-in card and the settings switch only when the server reports phone push as available; a 404 or "disabled" reply hides them, so the APK works against production before John deploys.
 - **D-26:** Phones without Google Play services (mostly newer Huawei) cannot get FCM. The app hides the card and the switch on those phones; they keep the in-app list and email.
 
+### Decided after research (Ethan, 2026-11-24)
+- **D-27:** "New fine" (D-01) pushes only for a violation record that carries a fine (`conduct:%:recorded` where the incident has a fine). Warnings with no fine, lost-book charges and fine adjustments stay in-app only. Resolves RESEARCH Open Question 2.
+- **D-28:** Ethan's uncommitted changes in `dashboard/DashboardScreen.kt` and `dashboard/overview/DashboardOverviewScreen.kt` stay uncommitted and untouched. The opt-in card and the tap handling live in new files; those two dashboard files get only a minimal call-site line, staged by hunk (`git apply --cached` with only our hunk), never with `git add` of the whole file. Resolves RESEARCH Pitfall 9.
+
 ### Claude's Discretion
 - Server shape: extend `web_push_devices` / `web_push_deliveries` with a device kind, or add parallel phone tables, as long as D-16 and D-17 hold and it follows StiOrmocLibrary conventions (migration numbering from the current `main`, which is past `058`).
 - FCM HTTP v1 sender: sign the service-account JWT with `node:crypto` like `vapidHeaders`, or add a library, whichever fits the server's no-extra-dependency style best. Retry, backoff and token retirement follow the existing `deliver()` pattern (retire on FCM's unregistered-token reply).
