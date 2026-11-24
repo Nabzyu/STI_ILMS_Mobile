@@ -116,9 +116,9 @@ REQUIREMENTS.md has no IDs for this phase. Proposed set, following the existing 
 | **SRV-04** | Additive migration `087_phone_push.sql` (`phone_push_devices`, `phone_push_deliveries`, RLS on, no grants to anon/authenticated), idempotent, not required by `/api/health` while the flag is off | D-25 | Migration numbering, dark-deploy pattern from PR #39 |
 | **SRV-05** | Flag `MOBILE_PUSH_ENABLED` (off by default) plus FCM config; `GET /api/v1/notifications/push/phone` reports availability (404 `PHONE_PUSH_DISABLED` when off, 503 when FCM is not configured), `PUT` registers/refreshes, `DELETE` unregisters; registration needs a `sessionId` claim | D-25, D-13, D-15 (server half) | Routes read in `notifications.routes.ts`; `loginDevicesEnabled()` flag pattern |
 | **SRV-06** | One active phone per account; an FID/token that moves accounts is rebound and its pending deliveries are dropped; registration stores `session_id` + `auth_version`; every claim re-checks session not revoked, `auth_version` equal, account and user Active | D-16, D-17, D-24 | Lazy liveness predicate; no change to session-end code |
-| **SRV-07** | Eligibility and category mapping from `notifications` rows (D-01 set), Student and Faculty alike, only rows with `delivered_at >= registered_at`, not deleted, not expired, announcement still Published | D-01, D-02, D-03, D-06, D-07 | Category table below |
+| **SRV-07** | Eligibility and category mapping from `notifications` rows (D-01 set), Student and Faculty alike, only rows with `notification_timestamp >= registered_at` (creation time; `delivered_at` is the release time, revised at plan check), not deleted, not expired, announcement still Published | D-01, D-02, D-03, D-06, D-07 | Category table below |
 | **SRV-08** | Quiet hours 21:00-07:00 Asia/Manila: nothing is sent; held rows are re-validated at send time so deleted/expired ones are dropped | D-04 | Pure `isQuietHour(now)` plus claim re-check |
-| **SRV-09** | One combined message per phone per run with a count; mixed batch picks the Reminders channel via type `updates` | D-05 | Batching rule below |
+| **SRV-09** | At most two messages per phone per run, each with a count: reminders combined (type `updates` when they mix codes) on Reminders, announcements on their own on Announcements | D-05, D-29 | Batching rule below |
 | **SRV-10** | `fcm-sender`: RS256 JWT with `node:crypto`, OAuth token exchange and in-memory cache, data-only message `{type, count}` with `android.priority HIGH`, retire on 404 `UNREGISTERED` (and on 400 only after validation), backoff on 429/5xx; no id, token or personal data in logs or job results | D-19, D-23 | FCM v1 docs |
 | **SRV-11** | New job `phone-push` in `JOB_NAMES` and `createJobHandlers` (`counts()` only), admin panel label; email jobs and `web-push.ts` untouched | D-08, D-09 | `job-runner.jobs.ts` read |
 | **SRV-12** | Draft PR off `main` for JohnBazty, independent of #39: PGlite tests, FOR-JOHN note, states D-24, no migration applied and nothing deployed | D-24, phase boundary | Phase 7 `07-SERVER-PR.md` format |
@@ -216,11 +216,11 @@ No new dependencies. Use `node:crypto` (`createSign('RSA-SHA256')` or `sign('RSA
                                    +---------------- 'phone-push' job (new, after 'announcement-push') ----------------+
                                    | 1 ENQUEUE: for each active phone device whose session is live and account Active: |
                                    |    insert phone_push_deliveries(device, notification, category)                  |
-                                   |    where category CASE != NULL, delivered_at >= device.created_at (D-06)         |
+                                   |    where category CASE != NULL, notification_timestamp >= registered_at (D-06)   |
                                    | 2 HOLD:    if Manila hour in [21,07) -> stop (rows stay Pending) (D-04)           |
                                    | 3 CLAIM:   per device, FOR UPDATE SKIP LOCKED, re-validate deleted/expired/       |
                                    |            session/auth_version; push next_attempt_at +2 min                      |
-                                   | 4 GROUP:   1 row -> {type, count:1}; many same type -> {type, N}; mixed -> updates|
+                                   | 4 GROUP:   reminders -> {code or updates, N}; announcements apart (D-29)         |
                                    | 5 SEND:    fcm-sender -> OAuth token (cached) -> FCM v1 messages:send             |
                                    | 6 RESULT:  2xx Accepted | 404 UNREGISTERED / validated 400 -> device inactive     |
                                    |            | 429/5xx/timeout -> backoff, Failed after 5 attempts                  |
@@ -310,7 +310,7 @@ The audience is decided by `trigger_type` plus a `dedupe_key` shape, because sev
 
 Everything else (attendance `'Attendance'`, `'Return'`, `'Fine Receipt'`, `'System'` refunds, `'Collection Review'`, `'Library Schedule'`, `'Circulation Case'`, `'Lost Book'`, other reservation statuses, print status other than ready) stays in-app only (D-01). Pin this table with one PGlite fixture row per trigger/dedupe pair, asserting both what pushes and what must not.
 
-Combined push (D-05, discretion): per phone per run: exactly one row -> `{type:<code>, count:1}`; N rows of one code -> `{type:<code>, count:N}`; mixed codes -> `{type:"updates", count:N}`. The app maps `updates` to the Reminders channel (any mix containing a reminder is the more urgent). A batch of only announcements keeps `type=announcement` and the Announcements channel. This stays inside D-19 (code + count only).
+Combined push (D-05; revised by D-29 at plan check): per phone per run the rows split into two groups. Reminder rows: exactly one row -> `{type:<code>, count:1}`; N rows of one code -> `{type:<code>, count:N}`; mixed reminder codes -> `{type:"updates", count:N}`. Announcement rows always go as their own `{type:"announcement", count:N}` on the Announcements channel and are never merged into a reminders push, so a phone gets at most two pushes per run and muting Announcements silences every announcement (D-21). The app maps `updates` to the Reminders channel. This stays inside D-19 (code + count only).
 
 ### Pattern 3: Server FCM sender with `node:crypto` (no dependency)
 
@@ -548,26 +548,28 @@ export const isQuietHour=(now:Date)=>{const h=manilaHour(now);return h>=21||h<7}
 | A10 | The in-app `Fine` mapping (violation records, not adjustments, not lost-book charges) matches what Ethan means by "new fine" | Pattern 2 | Wrong audience for the `fine` push; see Open Question 2 |
 | A11 | `lostbook` and `fine adjusted` rows deliberately do not push | Pattern 2 | Same as A10 |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **FID send is not proven end to end.**
+All seven are resolved, each inline below (plan check, 2026-11-24). None is left open for planning or execution.
+
+1. **FID send is not proven end to end.** RESOLVED: by the plan 10-05 spike (Tasks 2-3), which records exactly one of `FID send: fid-ok`, `FID send: token-field-ok` or `FID send: failed`. Documented fallback: `token-field-ok` switches the server constant `FCM_TARGET_FIELD` to `token` in plan 10-08; `failed` stops for Ethan with the token-mode change (app registration-token API, manifest FID flag removed) as a gap to approve.
    - Known: client API and `fid` field are documented; the REST page says `token` also accepts an FID.
    - Unclear: nothing here has been run; no Firebase project exists yet.
    - Recommendation: Wave 0 spike once Ethan's Firebase project exists: register on an emulator/phone, upload the FID, send one data message with the server's `fcm-sender` (a small `apps/api/scripts/send-test-phone-push.ts` reading the key from an untracked file). If `fid` fails, send the same id in `token`; if both fail, switch to token mode (remove the manifest flag, use `getToken`/`onNewToken`). Server tables are id-agnostic.
 
-2. **What counts as a "new fine" (D-01)?**
+2. **What counts as a "new fine" (D-01)?** RESOLVED by D-27 (Ethan): only a violation record whose incident carries a fine pushes `fine`; warnings with no fine, lost-book charges and fine adjustments stay in-app only. Implemented and pinned by fixtures in plan 10-06 Task 2.
    - Known: the only student-facing "fine issued" notice is "Library violation recorded" (`conduct:{id}:recorded`), which is also sent for warnings with no fine (the row's `source_id` is either the fine id or the incident id, so the two cannot be told apart in the notification row). "Fine adjusted" may be a reduction. "Lost book charge confirmed" (`Lost Book`, `lost-report:{id}:confirmed`) is a money charge.
    - Recommendation: map `conduct:%:recorded` to `fine` with the neutral title "New fine" being slightly wrong for warnings; either accept it, or tighten by joining `conduct_incidents.fine_id IS NOT NULL` through the incident id (needs one more read of the schema). Ask Ethan whether lost-book charges should also push. Planner should present this as a decision checkpoint, not guess.
 
-3. **Dirty working tree overlap** (Pitfall 9): who commits Ethan's `DashboardScreen.kt` / `DashboardOverviewScreen.kt` edits first?
+3. **Dirty working tree overlap** (Pitfall 9): who commits Ethan's `DashboardScreen.kt` / `DashboardOverviewScreen.kt` edits first? RESOLVED by D-28: his edits stay uncommitted; our call-site lines are staged by hunk in plans 10-07 and 10-10, with commit-diff gates.
 
-4. **Students whose semester has ended.** On `main`, semester end is a computed check (`semesterAccessEnded`) in the API guard, not a stored revoke (PR #39 adds revokes). The claim query does not evaluate it. Recommendation: accept (they get no more due-date pushes only if the session is revoked); ask John whether to call `semesterAccessEnded` per account in the job.
+4. **Students whose semester has ended.** On `main`, semester end is a computed check (`semesterAccessEnded`) in the API guard, not a stored revoke (PR #39 adds revokes). The claim query does not evaluate it. Recommendation: accept (they get no more due-date pushes only if the session is revoked); ask John whether to call `semesterAccessEnded` per account in the job. RESOLVED: accepted as a known limit for this draft; plan 10-08 lists it as a question for John in the PR body and FOR-JOHN note. No plan calls `semesterAccessEnded` in the job.
 
-5. **`remembered_until` on phone sessions.** Check PR #39 `completeMobileSignIn` (login-security.service.ts line ~72 inserts `remembered_until`) for the value, so the liveness predicate matches the 30-day deadline and push stops with the session.
+5. **`remembered_until` on phone sessions.** Check PR #39 `completeMobileSignIn` (login-security.service.ts line ~72 inserts `remembered_until`) for the value, so the liveness predicate matches the 30-day deadline and push stops with the session. RESOLVED (checked on `origin/main`): migration `032_login_devices.sql` adds `library_login_sessions.remembered_until timestamptz`, `login-security.service.ts` writes it at sign-in, and `login-device-policy.ts` exports `DEVICE_DEADLINE_SQL = (remembered_until IS NULL OR remembered_until>NOW())`. The plan 10-01 liveness predicate uses the same clause (with the job's injected clock), so whatever deadline PR #39 writes applies with no change; plan 10-08 states this as a fact, not a question.
 
-6. **Notification small icon.** No monochrome status-bar icon exists (only a launcher foreground). Task: add `drawable/ic_stat_library.xml` (a bell vector); without it Android renders the launcher icon as a white square.
+6. **Notification small icon.** No monochrome status-bar icon exists (only a launcher foreground). Task: add `drawable/ic_stat_library.xml` (a bell vector); without it Android renders the launcher icon as a white square. RESOLVED by plan 10-02 Task 2 (`res/drawable/ic_stat_library.xml`).
 
-7. **Emulator/device:** which device does Ethan test on (see Pitfall 10)?
+7. **Emulator/device:** which device does Ethan test on (see Pitfall 10)? RESOLVED in the plans: AVDs `Pixel_5` (API 36) and `Sti_Api26` (API 26), both `google_apis`; if an AVD cannot receive FCM, plan 10-05 Task 2 switches to Ethan's physical phone and records the device used.
 
 ## Environment Availability
 
@@ -602,9 +604,9 @@ export const isQuietHour=(now:Date)=>{const h=manilaHour(now);return h>=21||h<7}
 | SRV-04 | Migration is rerunnable, RLS on, no grants; `/api/health` not affected with flag off | PGlite | `node --test .../phone-push.migration.test.ts` | Wave 0 |
 | SRV-05 | 404 disabled / 503 unconfigured / 200 available; register idempotent; delete works; no `sessionId` -> 409 | PGlite + route test | `phone-push.routes.test.ts` | Wave 0 |
 | SRV-06 | Second phone replaces first; id moved to another account rebinds and drops pending; revoked session / bumped `auth_version` / deactivated account stops sends; idle 1 h still sends | PGlite | `phone-push.test.ts` | Wave 0 |
-| SRV-07 | One fixture per trigger/dedupe pair: pushes exactly the D-01 set, Faculty included, nothing for receipts/attendance/returns; only `delivered_at >= registered_at`; deleted/expired/unpublished announcement excluded; ownership join | PGlite | `phone-push.test.ts` | Wave 0 |
+| SRV-07 | One fixture per trigger/dedupe pair: pushes exactly the D-01 set, Faculty included, nothing for receipts/attendance/returns; only `notification_timestamp >= registered_at` (a row created before registration and released after it does not push); deleted/expired/unpublished announcement excluded; ownership join | PGlite | `phone-push.eligibility.test.ts` | Wave 0 |
 | SRV-08 | `isQuietHour` at 20:59/21:00/06:59/07:00 Manila; held rows send at 07:00; row deleted before 07:00 is dropped | unit + PGlite with injected clock | `phone-push.rules.test.ts` | Wave 0 |
-| SRV-09 | 1 row -> count 1; 3 same type -> count 3; mixed -> `updates`; one send per device per run | PGlite + fake sender | `phone-push.test.ts` | Wave 0 |
+| SRV-09 | 1 row -> count 1; 3 same type -> count 3; mixed reminders -> `updates`; announcements separate; at most two sends per device per run (D-29) | PGlite + fake sender | `phone-push.rules.test.ts`, `phone-push.eligibility.test.ts` | Wave 0 |
 | SRV-10 | JWT claims/signature verify with the matching public key; message body has only `fid`, `data.type`, `data.count` (strings), `android.priority HIGH`; 404 retires, 429/503 backs off, token cached and refreshed on 401; no id in thrown messages | unit with fake transport | `fcm-sender.test.ts` | Wave 0 |
 | SRV-11 | `JOB_NAMES` contains `phone-push`; handler returns numbers/booleans only; flag off returns `{configured:false}`; web push and email jobs unchanged | unit | `job-runner.jobs.test.ts` | exists, edit |
 | SRV-12 | Draft PR body, FOR-JOHN note, no migration applied | manual review | PR checklist | Wave 0 |
@@ -624,9 +626,9 @@ Emulator / device checks (cannot be JVM tested; `MSYS_NO_PATHCONV=1`; never type
 - **E2** Android 8-12 AVD (`Sti_Api26`): same card, no dialog.
 - **E3** Real data message from the spike script: background and app-killed delivery, safe title, channel, secure lock screen shows only "STI Library: new update" (PIN set).
 - **E4** App open: no banner, list and unread count update.
-- **E5** Tap in all three states (signed in, killed, signed out -> sign in -> list) via a real notification and via `adb shell am start -n com.example.stismartlib/.MainActivity --ez open_notifications true`.
-- **E6** Mute the Announcements channel in Android settings; a reminder still shows (D-21).
-- **E7** Sign-out, then a send to the old id: server answers 404 or the registration is inactive; nothing arrives.
+- **E5** Tap in all three states (background, killed, signed out -> sign in -> list) via a real notification and, for signed out, via `adb shell am start -n com.example.stismartlib/.MainActivity --ez open_notifications true` (under D-30 a sign-out empties the tray, so the signed-out case stands for a notice left after a server-side session end).
+- **E6** Mute the Announcements channel in Android settings; an announcement shows nothing, a reminder and an `updates` push still show (D-21; under D-29 `updates` never carries an announcement).
+- **E7** Positive control first: a send while signed in shows. Then sign-out (the tray empties, D-30) and a send to the old id: the sender prints 404 UNREGISTERED or 200, and nothing shows; the server half (registration inactive) waits for John's deploy.
 - **E8** Production APK against the real (unchanged) server: card and switch are hidden, nothing crashes, session unaffected (D-25).
 
 ### Sampling Rate

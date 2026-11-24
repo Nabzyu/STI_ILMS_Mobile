@@ -8,7 +8,7 @@
 | capability | decision | reason |
 |---|---|---|
 | OAuth 2.0 service-account auth (RS256 JWT, `oauth2.googleapis.com/token`) | INTEGRATE | Only supported auth for v1; signed with `node:crypto`, no new dependency (D-23, SRV-10). Plans 10-01, 10-03 |
-| `messages:send` to one device | INTEGRATE | One combined message per phone per run (D-05). Plans 10-01, 10-06 |
+| `messages:send` to one device | INTEGRATE | At most two messages per phone per run: reminders combined (D-05) and announcements on their own (D-29). Plans 10-01, 10-06 |
 | Target field `message.fid` | INTEGRATE | Firebase Installation ID is the current registration model; proven by the 10-05 spike before the app depends on it |
 | Target field `message.token` | OPT-OUT | Deprecated in favour of `fid`; kept only as the documented fallback if the 10-05 spike shows `fid` fails (one constant, `FCM_TARGET_FIELD`) |
 | `message.data` (string key/values) | INTEGRATE | Carries only `type` and `count` (D-19); nothing personal crosses Google |
@@ -41,7 +41,7 @@
 |---|---|---|
 | FID registration `register()` / `unregister()` / `onRegistered()` with `firebase_messaging_installation_id_enabled` | INTEGRATE | Current model (registration tokens deprecated in 25.1.0). Plans 10-02, 10-05, 10-09 |
 | Registration-token API (get, delete, new-token callback) | OPT-OUT | Deprecated and throws in FID mode; only the documented fallback if the 10-05 spike fails both fields |
-| `onMessageReceived` for data messages | INTEGRATE | Maps the code to local text and channel (D-18, D-19, D-21). Plan 10-02 |
+| `onMessageReceived` for data messages | INTEGRATE | Maps the code to local text and channel (D-18, D-19, D-21); dropped when no session is stored or the stored account did not choose Yes (D-30, plan 10-09); refresh instead of a banner in the foreground (D-22, plan 10-11). Plan 10-02 |
 | Auto-init (`firebase_messaging_auto_init_enabled`) | OPT-OUT | Set to `false`: nothing contacts Google before the student opts in (D-10, D-11) |
 | SDK auto-display of notification messages, default channel and default icon meta-data | OPT-OUT | The server sends data-only messages, so the SDK never displays anything itself |
 | Topic subscribe / unsubscribe | OPT-OUT | No topics (see server table) |

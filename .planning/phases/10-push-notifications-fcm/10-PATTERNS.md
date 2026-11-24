@@ -203,7 +203,7 @@ export function createWebPush(database:Pool=db,send=sendPush){
 const state=code>=200&&code<300?'Accepted':[404,410].includes(code)?'Retired':'Pending'
 ... state=CASE WHEN ?='Pending' AND attempts>=4 THEN 'Failed' ELSE ? END, ... next_attempt_at=?::timestamptz+INTERVAL '5 minutes'*power(2,LEAST(attempts,5))
 ```
-Differences to apply (from RESEARCH): liveness join on `library_login_sessions.revoked_at IS NULL` + `accounts.auth_version` and no 10-minute idle clause; `delivered_at >= registered_at` (D-06); quiet-hours return before claim; group per device into one `{type,count}` send; cap 60 devices per run, ~35 s budget; ownership join `n.user_id`; return counts only. Register must read `response.locals.authenticatedUser.sessionId` (409 when absent). Use the category table in RESEARCH Pattern 2 with D-27 tightening for `fine` (violation with a fine only).
+Differences to apply (from RESEARCH): liveness join on `library_login_sessions.revoked_at IS NULL` + `accounts.auth_version` and no 10-minute idle clause; `notification_timestamp >= registered_at` (D-06; creation time, since `delivered_at` is the release time); quiet-hours return before claim; group per device into one `{type,count}` send; cap 60 devices per run, ~35 s budget; ownership join `n.user_id`; return counts only. Register must read `response.locals.authenticatedUser.sessionId` (409 when absent). Use the category table in RESEARCH Pattern 2 with D-27 tightening for `fine` (violation with a fine only).
 
 ---
 

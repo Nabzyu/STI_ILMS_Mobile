@@ -71,7 +71,7 @@ Server (StiOrmocLibrary, draft PR for JohnBazty):
 - [ ] **SRV-06**: One active phone per account; a registration that moves accounts is rebound and its pending deliveries dropped; sends stop when the phone's session ends
 - [ ] **SRV-07**: Only the time-sensitive set pushes (D-01; fines only when the violation carries a fine, D-27), Student and Faculty, only notifications created after registration
 - [ ] **SRV-08**: Quiet hours 21:00-07:00 Asia/Manila; held pushes re-checked at send time
-- [ ] **SRV-09**: One combined push per phone per run, with a count
+- [ ] **SRV-09**: At most two pushes per phone per run, each with a count: reminders combined, announcements on their own (D-29)
 - [ ] **SRV-10**: FCM HTTP v1 sender with no new dependency; data-only `{type, count}` payload; dead registrations retired; no ids or personal data in logs
 - [ ] **SRV-11**: `phone-push` job in the job runner; email jobs and browser push unchanged
 - [ ] **SRV-12**: Draft PR off `main` for JohnBazty, independent of #39, with tests and a note; no migration applied, nothing deployed
