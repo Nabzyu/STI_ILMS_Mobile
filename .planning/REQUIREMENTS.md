@@ -62,6 +62,36 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 - [ ] **SRV-02**: Every Student/Faculty `/api/v1` route works with only a Bearer token (S3)
 - [ ] **SRV-03**: A refresh-endpoint limit, and sign-in limits per account and per IP (S4)
 
+### Push notifications (added 2026-11-24, Phase 10)
+
+Server (StiOrmocLibrary, draft PR for JohnBazty):
+
+- [ ] **SRV-04**: Additive migration for phone push devices and deliveries (RLS on, no grants), idempotent, not required by health checks while the flag is off
+- [ ] **SRV-05**: `MOBILE_PUSH_ENABLED` flag (off by default) and FCM config; phone push availability, register and unregister endpoints; registration needs a session
+- [ ] **SRV-06**: One active phone per account; a registration that moves accounts is rebound and its pending deliveries dropped; sends stop when the phone's session ends
+- [ ] **SRV-07**: Only the time-sensitive set pushes (D-01; fines only when the violation carries a fine, D-27), Student and Faculty, only notifications created after registration
+- [ ] **SRV-08**: Quiet hours 21:00-07:00 Asia/Manila; held pushes re-checked at send time
+- [ ] **SRV-09**: One combined push per phone per run, with a count
+- [ ] **SRV-10**: FCM HTTP v1 sender with no new dependency; data-only `{type, count}` payload; dead registrations retired; no ids or personal data in logs
+- [ ] **SRV-11**: `phone-push` job in the job runner; email jobs and browser push unchanged
+- [ ] **SRV-12**: Draft PR off `main` for JohnBazty, independent of #39, with tests and a note; no migration applied, nothing deployed
+
+App:
+
+- [ ] **PSH-01**: Firebase messaging through the version catalog, registration-ID mode, auto-init off; `google-services.json` kept out of git; the app builds without it
+- [ ] **PSH-02**: Card and switch hidden on phones without Google Play services
+- [ ] **PSH-03**: Card and switch hidden unless the server reports phone push available; that check never ends the session
+- [ ] **PSH-04**: One-time opt-in card after sign-in, the same on Android 8-12 and 13+; Turn on asks permission on 13+ then registers
+- [ ] **PSH-05**: Never re-ask; the switch re-enables, and opens notification settings if Android blocks them
+- [ ] **PSH-06**: "Phone notifications" switch in Profile; off removes the server and FCM registration
+- [ ] **PSH-07**: Per-account yes/no choice kept across sign-out; everything else is still cleared
+- [ ] **PSH-08**: Sign-out clears local state first, then removes the registration as a best-effort call that never blocks
+- [ ] **PSH-09**: Sign-in or restore with a remembered yes re-registers; a late reply never writes for the wrong account
+- [ ] **PSH-10**: Data-only message shows a safe title, private on the lock screen; combined text for several updates
+- [ ] **PSH-11**: Two channels: Reminders and Announcements
+- [ ] **PSH-12**: No banner while the app is open and signed in; the list refreshes in place
+- [ ] **PSH-13**: Tap opens the Notifications list, after sign-in if signed out
+
 ## v2 Requirements
 
 Deferred to a later milestone. Tracked, not in this roadmap.
@@ -130,10 +160,32 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SRV-01 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
 | SRV-02 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
 | SRV-03 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
+| SRV-04 | Phase 10 | Pending |
+| SRV-05 | Phase 10 | Pending |
+| SRV-06 | Phase 10 | Pending |
+| SRV-07 | Phase 10 | Pending |
+| SRV-08 | Phase 10 | Pending |
+| SRV-09 | Phase 10 | Pending |
+| SRV-10 | Phase 10 | Pending |
+| SRV-11 | Phase 10 | Pending |
+| SRV-12 | Phase 10 | Pending |
+| PSH-01 | Phase 10 | Pending |
+| PSH-02 | Phase 10 | Pending |
+| PSH-03 | Phase 10 | Pending |
+| PSH-04 | Phase 10 | Pending |
+| PSH-05 | Phase 10 | Pending |
+| PSH-06 | Phase 10 | Pending |
+| PSH-07 | Phase 10 | Pending |
+| PSH-08 | Phase 10 | Pending |
+| PSH-09 | Phase 10 | Pending |
+| PSH-10 | Phase 10 | Pending |
+| PSH-11 | Phase 10 | Pending |
+| PSH-12 | Phase 10 | Pending |
+| PSH-13 | Phase 10 | Pending |
 
 **Coverage:**
-- v1 requirements: 34 total (10 added 2026-11-16 for Phase 7)
-- Mapped to phases: 34
+- v1 requirements: 56 total (10 added 2026-11-16 for Phase 7, 22 added 2026-11-24 for Phase 10)
+- Mapped to phases: 56
 - Unmapped: 0 ✓
 
 ---
