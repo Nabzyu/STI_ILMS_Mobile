@@ -245,7 +245,27 @@ Plans:
 **Goal:** Students get phone notifications (reservation ready, due soon, overdue) through Firebase Cloud Messaging, even with the app closed. Reverses the 2026-11-16 "no FCM, SMTP email only" decision (2026-11-24). Server side (StiOrmocLibrary, draft PR for JohnBazty off `main`, independent of PR #39; migration only after his approval): device-token table, register/unregister endpoints, FCM sends from the existing cron jobs. App side: Firebase messaging, Android 13+ notification permission, token unregistered on sign-out so a shared phone never gets the previous account's notifications, generic lock-screen text with details loaded in the app. Ethan or John creates the Firebase project; the service-account key lives only as a Vercel secret.
 **Requirements**: SRV-04, SRV-05, SRV-06, SRV-07, SRV-08, SRV-09, SRV-10, SRV-11, SRV-12, PSH-01, PSH-02, PSH-03, PSH-04, PSH-05, PSH-06, PSH-07, PSH-08, PSH-09, PSH-10, PSH-11, PSH-12, PSH-13
 **Depends on:** Phase 6 (independent of Phase 7; sign-out edit may need a small rebase after PR #39 merges)
-**Plans:** 0 plans
+**Plans:** 10 plans
 
 Plans:
-- [ ] TBD (run /gsd-plan-phase 10 to break down)
+**Wave 1**
+- [ ] 10-01-PLAN.md — Server: approve the payload and registration contract (D-19), Ethan's worktree, tracer: migration 087 + PUT /push/phone + one data-only FCM request through the new phone-push job on PGlite (SRV-04, SRV-05, SRV-11)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 10-02-PLAN.md — App: Firebase project (Ethan), FID mode with auto-init off, builds with and without google-services.json, data message -> safe private notification on Reminders/Announcements (PSH-01, PSH-10, PSH-11)
+- [ ] 10-03-PLAN.md — Server: FCM sender token cache, 401 retry, retire only on UNREGISTERED, no secrets in errors, manual spike sender (SRV-10)
+
+**Wave 3** *(blocked on Wave 2 completion)*
+- [ ] 10-04-PLAN.md — Server: registration lives and dies with the session (D-16), one phone per account and safe rebind (D-17), GET/DELETE routes (SRV-05, SRV-06)
+- [ ] 10-05-PLAN.md — App: Profile "Phone notifications" switch through PushRepository and FCM to PUT/DELETE, then the real-device FID send spike (PSH-06, PSH-10, PSH-11)
+
+**Wave 4** *(blocked on Wave 3 completion)*
+- [ ] 10-06-PLAN.md — Server: D-01 category set with the D-27 fine rule, Manila quiet hours, one combined push, run caps (SRV-07, SRV-08, SRV-09)
+- [ ] 10-07-PLAN.md — App: availability check and hiding, one-time opt-in card (two call-site lines staged by hunk, D-28), never re-ask, emulator E1/E8 (PSH-02, PSH-03, PSH-04, PSH-05)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 10-08-PLAN.md — Server: dark-deploy proof, [BLOCKING] PGlite schema gate, reviews, PR body and FOR-JOHN note; Ethan opens the draft PR (SRV-12, SRV-04, SRV-11)
+- [ ] 10-09-PLAN.md — App: sign-out removes the registration without blocking, remembered choice per account, guarded re-registration, E7 client half (PSH-07, PSH-08, PSH-09)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 10-10-PLAN.md — App: tap opens Notifications (one call-site line staged by hunk), foreground refresh instead of a banner, emulator E2/E4/E5/E6, wiki (PSH-12, PSH-13, PSH-04)
