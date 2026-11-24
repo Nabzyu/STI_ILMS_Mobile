@@ -21,6 +21,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 7: Mobile Session Refresh Token**
 - [ ] **Phase 8: App Update Check**
 - [ ] **Phase 9: Offline Attendance QR**
+- [ ] **Phase 10: Push Notifications (FCM)**
 
 ## Phase Details
 
@@ -184,6 +185,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 7. Mobile Session Refresh Token | 10/11 | In Progress | - |
 | 8. App Update Check | 0/TBD | Not started | - |
 | 9. Offline Attendance QR | 0/TBD | Not started | - |
+| 10. Push Notifications (FCM) | 0/TBD | Not started | - |
 
 ### Phase 7: Mobile Session Refresh Token
 
@@ -237,3 +239,13 @@ Plans:
 
 Plans:
 - [ ] TBD (run /gsd-plan-phase 9 to break down)
+
+### Phase 10: Push Notifications (FCM)
+
+**Goal:** Students get phone notifications (reservation ready, due soon, overdue) through Firebase Cloud Messaging, even with the app closed. Reverses the 2026-11-16 "no FCM, SMTP email only" decision (2026-11-24). Server side (StiOrmocLibrary, draft PR for JohnBazty off `main`, independent of PR #39; migration only after his approval): device-token table, register/unregister endpoints, FCM sends from the existing cron jobs. App side: Firebase messaging, Android 13+ notification permission, token unregistered on sign-out so a shared phone never gets the previous account's notifications, generic lock-screen text with details loaded in the app. Ethan or John creates the Firebase project; the service-account key lives only as a Vercel secret.
+**Requirements**: TBD
+**Depends on:** Phase 6 (independent of Phase 7; sign-out edit may need a small rebase after PR #39 merges)
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (run /gsd-plan-phase 10 to break down)
