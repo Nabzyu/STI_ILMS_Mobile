@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 10
 current_phase_name: Push Notifications (FCM)
 status: executing
-stopped_at: Phase 10 context gathered
-last_updated: "2026-11-24T13:25:29.196Z"
-last_activity: 2026-11-17
-last_activity_desc: Phase 7 execution started
-state_head: ecac79cf6910b1cd9ee0a31b298ea6660ad823fb
+stopped_at: Completed 10-01-PLAN.md
+last_updated: "2026-11-25T02:53:51.479Z"
+last_activity: 2026-11-25
+last_activity_desc: Phase 10 execution started
+state_head: e75bf69f4631a815038143720c733c9e8d8338cb
 progress:
   total_phases: 10
   completed_phases: 3
   total_plans: 47
-  completed_plans: 35
+  completed_plans: 36
   percent: 30
 ---
 
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A student can sign in, see their own library data and borrow books reliably, with one account's data never leaking to another and the session token never left unprotected.
-**Current focus:** Phase 7 — Mobile Session Refresh Token
+**Current focus:** Phase 10 — Push Notifications (FCM)
 
 ## Current Position
 
-Phase: 10 (Push Notifications (FCM)) — READY TO EXECUTE
-Plan: 11 of 11
+Phase: 10 (Push Notifications (FCM)) — EXECUTING
+Plan: 2 of 11
 Status: Ready to execute
-Last activity: 2026-11-17 - Completed quick task 261117-rsx: Show attendance history with visit purpose like the web
+Last activity: 2026-11-25 — Phase 10 execution started
 
 Progress: [███░░░░░░░] 30%
 
@@ -78,6 +78,7 @@ Progress: [███░░░░░░░] 30%
 | Phase 04 P08 | 35 min | 2 tasks | 5 files |
 | Phase 04 P09 | 25 min | 2 tasks | 7 files |
 | Phase 04 P10 | 40min | 3 tasks | 0 files |
+| Phase 10 P01 | 35 min | 3 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -109,6 +110,8 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-08: PrintingRepository and DashboardListsRepository extracted; MAX_PRINT_DOCUMENT_BYTES is a private top-level const; facade applyPreviewPaging delegates history cursor to lists.applyPreviewHistoryPaging()
 - [Phase 04]: 04-09: CatalogRepository extracted; LibraryRepository is a stateless facade, clearFeatureData() is four clear() calls
 - [Phase 04]: 04-10: SC3 met at facade level (Ethan 2026-11-15). Print submit rejected by production server (request reference invalid) on two attempts; no request created; code path unchanged from 14fbf32, cause unverified
+- [Phase 10]: 10-01: contract option-a approved; migration is 089_phone_push.sql (087 and 088 taken on origin/main 2026-11-25); later plans use 089
+- [Phase 10]: 10-01: failed OAuth exchange in the FCM sender returns code 503 (retry), never a retire; CLAIM re-checks notification_timestamp >= registered_at
 
 ### Roadmap Evolution
 
@@ -154,6 +157,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-24T11:24:04.416Z
-Stopped at: Phase 10 context gathered
-Resume file: .planning/phases/10-push-notifications-fcm/10-CONTEXT.md
+Last session: 2026-11-25T02:53:50.402Z
+Stopped at: Completed 10-01-PLAN.md
+Resume file: None
