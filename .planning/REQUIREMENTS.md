@@ -72,7 +72,7 @@ Server (StiOrmocLibrary, draft PR for JohnBazty):
 - [ ] **SRV-07**: Only the time-sensitive set pushes (D-01; fines only when the violation carries a fine, D-27), Student and Faculty, only notifications created after registration
 - [ ] **SRV-08**: Quiet hours 21:00-07:00 Asia/Manila; held pushes re-checked at send time
 - [ ] **SRV-09**: At most two pushes per phone per run, each with a count: reminders combined, announcements on their own (D-29)
-- [ ] **SRV-10**: FCM HTTP v1 sender with no new dependency; data-only `{type, count}` payload; dead registrations retired; no ids or personal data in logs
+- [x] **SRV-10**: FCM HTTP v1 sender with no new dependency; data-only `{type, count}` payload; dead registrations retired; no ids or personal data in logs
 - [ ] **SRV-11**: `phone-push` job in the job runner; email jobs and browser push unchanged
 - [ ] **SRV-12**: Draft PR off `main` for JohnBazty, independent of #39, with tests and a note; no migration applied, nothing deployed
 
@@ -166,7 +166,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SRV-07 | Phase 10 | Pending |
 | SRV-08 | Phase 10 | Pending |
 | SRV-09 | Phase 10 | Pending |
-| SRV-10 | Phase 10 | Pending |
+| SRV-10 | Phase 10 | Complete |
 | SRV-11 | Phase 10 | Pending |
 | SRV-12 | Phase 10 | Pending |
 | PSH-01 | Phase 10 | Pending |

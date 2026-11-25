@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 10
 current_phase_name: Push Notifications (FCM)
 status: executing
-stopped_at: Completed 10-01-PLAN.md
-last_updated: "2026-11-25T02:53:51.479Z"
+stopped_at: Completed 10-03-PLAN.md
+last_updated: "2026-11-25T03:12:12.077Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 10 execution started
-state_head: e75bf69f4631a815038143720c733c9e8d8338cb
+state_head: be2fd2a298f8f838d65220458972f9ca44ba1e16
 progress:
   total_phases: 10
   completed_phases: 3
   total_plans: 47
-  completed_plans: 36
+  completed_plans: 37
   percent: 30
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 10 (Push Notifications (FCM)) — EXECUTING
-Plan: 2 of 11
+Plan: 3 of 11
 Status: Ready to execute
 Last activity: 2026-11-25 — Phase 10 execution started
 
@@ -79,6 +79,7 @@ Progress: [███░░░░░░░] 30%
 | Phase 04 P09 | 25 min | 2 tasks | 7 files |
 | Phase 04 P10 | 40min | 3 tasks | 0 files |
 | Phase 10 P01 | 35 min | 3 tasks | 10 files |
+| Phase 10 P03 | 40min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -112,6 +113,7 @@ Recent decisions affecting current work:
 - [Phase 04]: 04-10: SC3 met at facade level (Ethan 2026-11-15). Print submit rejected by production server (request reference invalid) on two attempts; no request created; code path unchanged from 14fbf32, cause unverified
 - [Phase 10]: 10-01: contract option-a approved; migration is 089_phone_push.sql (087 and 088 taken on origin/main 2026-11-25); later plans use 089
 - [Phase 10]: 10-01: failed OAuth exchange in the FCM sender returns code 503 (retry), never a retire; CLAIM re-checks notification_timestamp >= registered_at
+- [Phase 10]: 10-03: only FCM reasons UNREGISTERED and SENDER_ID_MISMATCH retire a phone; 404 without reason and any 400 never retire (config mistake cannot wipe registrations)
 
 ### Roadmap Evolution
 
@@ -157,6 +159,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-25T02:53:50.402Z
-Stopped at: Completed 10-01-PLAN.md
+Last session: 2026-11-25T03:12:10.421Z
+Stopped at: Completed 10-03-PLAN.md
 Resume file: None
