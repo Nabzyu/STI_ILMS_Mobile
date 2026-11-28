@@ -63,3 +63,7 @@ No instrumented tests exist, though the Espresso / Compose UI test dependencies 
 ## Visual verification
 
 UI changes are checked by rendering previews on an emulator through `PreviewActivity`; see `.claude/skills/android-visual-verification/SKILL.md` and [UI and design system](ui-design-system.md#previews).
+
+## Firebase (phone push)
+
+Phone push needs the Firebase client file `app/google-services.json`. Download it from the Firebase console (Project settings, Your apps, package `com.example.stismartlib`) and save it in `app/`. It is git-ignored (`app/.gitignore`) and never committed, because this repo is public. Without the file the app still builds and runs; the `google-services` plugin is applied only when the file exists, and push stays hidden. The Firebase service-account key (used by the server to send) never goes in this repo.
