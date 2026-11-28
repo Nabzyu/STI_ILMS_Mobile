@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 10
 current_phase_name: Push Notifications (FCM)
 status: executing
-stopped_at: Completed 10-07-PLAN.md
-last_updated: "2026-11-28T13:43:50.255Z"
+stopped_at: 10-08 Tasks 1-2 done; awaiting Ethan to push feat/phone-push and open the draft PR (Task 3)
+last_updated: "2026-11-28T13:57:23.857Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 10 execution started
-state_head: 6f89ca6c0e8fa4734e3d98c367224708a886cff4
+state_head: 2db40b1596410890ddb1ff0c35ec9295aaa8c3fc
 progress:
   total_phases: 10
   completed_phases: 3
   total_plans: 47
-  completed_plans: 42
+  completed_plans: 43
   percent: 30
 ---
 
@@ -125,6 +125,7 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-06: only book-request:<id>:ready_for_pickup pushes for a reservation; the older reservation:<id>:ready_for_pickup worker row stays in-app only so a reservation buzzes once
 - [Phase 10]: 10-06: quiet hours are judged when the job runs, so a push retried after 21:00 Manila waits until 07:00
 - [Phase 10]: 10-07: push availability, opt-in card and Profile switch share PushPolicy; release PUSH_DEBUG_AVAILABLE is false, non-200 GET hides all push UI
+- [Phase 10]: 10-08: migration is 089; FCM_TARGET_FIELD stays fid (spike fid-ok); reviews run inline by the executor; role scope, retention and semester end left as questions for John
 
 ### Roadmap Evolution
 
@@ -170,6 +171,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-28T13:43:49.723Z
-Stopped at: Completed 10-07-PLAN.md
-Resume file: None
+Last session: 2026-11-28T13:57:23.362Z
+Stopped at: 10-08 Tasks 1-2 done; awaiting Ethan to push feat/phone-push and open the draft PR (Task 3)
+Resume file: .planning/phases/10-push-notifications-fcm/10-08-SUMMARY.md
