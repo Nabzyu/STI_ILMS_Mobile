@@ -67,8 +67,8 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 Server (StiOrmocLibrary, draft PR for JohnBazty):
 
 - [ ] **SRV-04**: Additive migration for phone push devices and deliveries (RLS on, no grants), idempotent, not required by health checks while the flag is off
-- [ ] **SRV-05**: `MOBILE_PUSH_ENABLED` flag (off by default) and FCM config; phone push availability, register and unregister endpoints; registration needs a session
-- [ ] **SRV-06**: One active phone per account; a registration that moves accounts is rebound and its pending deliveries dropped; sends stop when the phone's session ends
+- [x] **SRV-05**: `MOBILE_PUSH_ENABLED` flag (off by default) and FCM config; phone push availability, register and unregister endpoints; registration needs a session
+- [x] **SRV-06**: One active phone per account; a registration that moves accounts is rebound and its pending deliveries dropped; sends stop when the phone's session ends
 - [ ] **SRV-07**: Only the time-sensitive set pushes (D-01; fines only when the violation carries a fine, D-27), Student and Faculty, only notifications created after registration
 - [ ] **SRV-08**: Quiet hours 21:00-07:00 Asia/Manila; held pushes re-checked at send time
 - [ ] **SRV-09**: At most two pushes per phone per run, each with a count: reminders combined, announcements on their own (D-29)
@@ -161,8 +161,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SRV-02 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
 | SRV-03 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
 | SRV-04 | Phase 10 | Pending |
-| SRV-05 | Phase 10 | Pending |
-| SRV-06 | Phase 10 | Pending |
+| SRV-05 | Phase 10 | Complete |
+| SRV-06 | Phase 10 | Complete |
 | SRV-07 | Phase 10 | Pending |
 | SRV-08 | Phase 10 | Pending |
 | SRV-09 | Phase 10 | Pending |
