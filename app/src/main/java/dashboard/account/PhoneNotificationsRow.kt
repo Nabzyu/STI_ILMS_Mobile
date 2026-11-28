@@ -1,0 +1,108 @@
+package com.example.stismartlib.ui.dashboard.account
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.core.content.ContextCompat
+import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.push.PushChoice
+import com.example.stismartlib.ui.components.ElmsBanner
+import com.example.stismartlib.ui.components.ElmsBannerTone
+import com.example.stismartlib.ui.components.ElmsSectionCard
+import kotlinx.coroutines.launch
+
+/** Profile switch for push on this phone; asks for the Android 13+ notification permission first. */
+@Composable
+fun PhoneNotificationsRow(modifier: Modifier = Modifier) {
+    val repository = rememberLibraryRepository()
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    LaunchedEffect(repository.session.accountId) { repository.loadPhonePushChoice() }
+
+    val enable: () -> Unit = { scope.launch { repository.enablePhonePush() } }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) enable()
+    }
+
+    PhoneNotificationsRowContent(
+        checked = repository.phonePushChoice == PushChoice.Yes,
+        isSaving = repository.isPhonePushSaving,
+        error = repository.phonePushError,
+        modifier = modifier,
+        onCheckedChange = { on ->
+            val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+                PackageManager.PERMISSION_GRANTED
+            when {
+                !on -> scope.launch { repository.disablePhonePush() }
+                needsPermission -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else -> enable()
+            }
+        },
+    )
+}
+
+@Composable
+fun PhoneNotificationsRowContent(
+    checked: Boolean,
+    isSaving: Boolean,
+    error: String?,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    ElmsSectionCard(modifier = modifier) {
+        // The whole row is the switch, so TalkBack reads one control with its label.
+        Row(
+            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp).toggleable(
+                value = checked,
+                enabled = !isSaving,
+                role = Role.Switch,
+                onValueChange = onCheckedChange,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "Phone notifications",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    "Due dates, reservations and announcements",
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                    fontSize = 13.sp,
+                )
+            }
+            Switch(checked = checked, onCheckedChange = null, enabled = !isSaving)
+        }
+        if (error != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            ElmsBanner(message = error, tone = ElmsBannerTone.Error)
+        }
+    }
+}

@@ -18,6 +18,11 @@ import com.example.stismartlib.data.models.ProfileAvatar
 import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.data.models.UserProfile
 import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.push.InMemoryPushChoices
+import com.example.stismartlib.push.NoPushClient
+import com.example.stismartlib.push.PushChoice
+import com.example.stismartlib.push.PushChoiceStore
+import com.example.stismartlib.push.PushClient
 import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.data.models.UserType
 import kotlinx.coroutines.Dispatchers
@@ -30,12 +35,15 @@ import kotlinx.coroutines.withContext
 class LibraryRepository(
     private val sessionStore: SessionStorage,
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
+    pushClient: PushClient = NoPushClient,
+    pushChoices: PushChoiceStore = InMemoryPushChoices(),
 ) {
     internal val auth = AuthSessionRepository(sessionStore, clock) { clearFeatureData() }
     internal val profileRepository = ProfileRepository(auth, sessionStore)
     internal val printing = PrintingRepository(auth)
     internal val lists = DashboardListsRepository(auth)
     internal val catalog = CatalogRepository(auth, lists)
+    internal val push = PushRepository(auth, pushClient, pushChoices)
 
     var session: LibrarySession
         get() = auth.session
@@ -48,6 +56,19 @@ class LibraryRepository(
     val lastRefreshFailures: Int get() = auth.lastRefreshFailures
     val pendingResetToken: String? get() = auth.pendingResetToken
     val pendingActivationGrant: String? get() = auth.pendingActivationGrant
+
+    val phonePushChoice: PushChoice get() = push.currentChoice
+    val isPhonePushSaving: Boolean get() = push.isSaving
+    val phonePushError: String? get() = push.pushError
+
+    /** The "Phone notifications" switch shows for a signed-in student on a phone that can receive push. */
+    val showPhoneSwitch: Boolean get() = auth.session.isAuthenticated && push.isSupported
+
+    fun loadPhonePushChoice() = push.loadChoice()
+
+    suspend fun enablePhonePush() = push.enable()
+
+    suspend fun disablePhonePush() = push.disable()
 
     fun setUserType(userType: UserType) = auth.setUserType(userType)
 
@@ -334,5 +355,6 @@ class LibraryRepository(
         lists.clear()
         printing.clear()
         profileRepository.clear()
+        push.clear()
     }
 }

@@ -39,6 +39,8 @@ import com.example.stismartlib.network.dto.PrintServiceStatusDto
 import com.example.stismartlib.network.dto.ProfileAvatarDto
 import com.example.stismartlib.network.dto.ProfileMeDto
 import com.example.stismartlib.network.dto.ProfileUpdateRequest
+import com.example.stismartlib.network.dto.PushPhoneRegisterDto
+import com.example.stismartlib.network.dto.PushPhoneRegisterRequest
 import com.example.stismartlib.network.dto.RosterBeginRequest
 import com.example.stismartlib.network.dto.RosterChallengeData
 import com.example.stismartlib.network.dto.RosterCompleteData
@@ -220,6 +222,13 @@ interface LibraryApi {
 
     @DELETE("api/v1/notifications")
     suspend fun deleteAllNotifications(): Response<ApiEnvelope<Any>>
+
+    /** Registers this phone for push; the server keeps one phone per account. */
+    @PUT("api/v1/notifications/push/phone")
+    suspend fun registerPushPhone(@Body body: PushPhoneRegisterRequest): Response<ApiEnvelope<PushPhoneRegisterDto>>
+
+    @DELETE("api/v1/notifications/push/phone")
+    suspend fun unregisterPushPhone(): Response<ApiEnvelope<PushPhoneRegisterDto>>
 
     @GET("api/v1/printing/service-status")
     suspend fun printServiceStatus(): Response<ApiEnvelope<PrintServiceStatusDto>>

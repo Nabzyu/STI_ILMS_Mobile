@@ -28,7 +28,7 @@ class LogoutClearsStateTest {
     private fun repository() = LibraryRepository(FakeSessionStore(), clock = { 0L })
 
     /** Every object that declares session-scoped Compose state; add each new feature repository here. */
-    private fun owners(repo: LibraryRepository): List<Any> = listOf(repo, repo.auth, repo.profileRepository, repo.printing, repo.lists, repo.catalog)
+    private fun owners(repo: LibraryRepository): List<Any> = listOf(repo, repo.auth, repo.profileRepository, repo.printing, repo.lists, repo.catalog, repo.push)
 
     /** A Compose state field; [get] reads it from the one owner whose class declares it. */
     private inner class StateField(val reflected: Field) {

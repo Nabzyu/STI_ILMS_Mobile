@@ -313,6 +313,8 @@ fun ProfileScreen() {
                     }
                 }
 
+                if (repository.showPhoneSwitch) item { PhoneNotificationsRow() }
+
                 item {
                     SectionCard {
                         Text(

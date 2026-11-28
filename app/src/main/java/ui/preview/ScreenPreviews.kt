@@ -24,6 +24,7 @@ import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.dashboard.DashboardScreen
 import com.example.stismartlib.ui.dashboard.account.ClearanceScreen
 import com.example.stismartlib.ui.dashboard.account.FinesScreen
+import com.example.stismartlib.ui.dashboard.account.PhoneNotificationsRowContent
 import com.example.stismartlib.ui.dashboard.account.ProfileScreen
 import com.example.stismartlib.ui.dashboard.borrow.BorrowProcessScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookCartScreen
@@ -721,5 +722,28 @@ private fun CopyDetailsDarkPreview() {
 private fun CopyDetailsUnavailablePreview() {
     PreviewApp(seedSampleData = false) {
         NestedPreview { CopyDetailsContent(null, loading = false, failed = true) }
+    }
+}
+
+@Preview(name = "Phone notifications", showBackground = true, showSystemUi = true)
+@Composable
+private fun PhoneNotificationsPreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview { PhoneNotificationsRowContent(checked = true, isSaving = false, error = null, onCheckedChange = {}) }
+    }
+}
+
+@Preview(name = "Phone notifications · Error · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun PhoneNotificationsErrorDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        NestedPreview {
+            PhoneNotificationsRowContent(
+                checked = false,
+                isSaving = false,
+                error = "This feature is not available right now.",
+                onCheckedChange = {},
+            )
+        }
     }
 }
