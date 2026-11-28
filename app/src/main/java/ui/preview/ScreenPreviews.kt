@@ -33,6 +33,7 @@ import com.example.stismartlib.ui.dashboard.catalog.BookDetailScreen
 import com.example.stismartlib.ui.dashboard.history.BorrowingHistoryScreen
 import com.example.stismartlib.ui.dashboard.notifications.NotificationsScreen
 import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
+import com.example.stismartlib.ui.dashboard.overview.PushOptInCardContent
 import com.example.stismartlib.ui.dashboard.printing.PrintingHistoryScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingServiceScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
@@ -722,6 +723,22 @@ private fun CopyDetailsDarkPreview() {
 private fun CopyDetailsUnavailablePreview() {
     PreviewApp(seedSampleData = false) {
         NestedPreview { CopyDetailsContent(null, loading = false, failed = true) }
+    }
+}
+
+@Preview(name = "Push opt-in card", showBackground = true, showSystemUi = true)
+@Composable
+private fun PushOptInCardPreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview { PushOptInCardContent(onTurnOn = {}, onNotNow = {}, isSaving = false) }
+    }
+}
+
+@Preview(name = "Push opt-in card · Saving · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun PushOptInCardSavingDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        NestedPreview { PushOptInCardContent(onTurnOn = {}, onNotNow = {}, isSaving = true) }
     }
 }
 

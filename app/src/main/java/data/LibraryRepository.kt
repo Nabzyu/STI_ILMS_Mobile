@@ -23,6 +23,8 @@ import com.example.stismartlib.push.NoPushClient
 import com.example.stismartlib.push.PushChoice
 import com.example.stismartlib.push.PushChoiceStore
 import com.example.stismartlib.push.PushClient
+import com.example.stismartlib.push.showOptInCard
+import com.example.stismartlib.push.showPhoneSwitch as phoneSwitchAllowed
 import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.data.models.UserType
 import kotlinx.coroutines.Dispatchers
@@ -70,12 +72,12 @@ class LibraryRepository(
      * It also stays while Turn on is running (choice already Yes), so the card's coroutine is not cancelled mid-registration.
      */
     val showPushOptInCard: Boolean
-        get() = auth.session.isAuthenticated && push.isSupported && push.availability == PushAvailability.Available &&
-            (push.currentChoice == PushChoice.Unset || (push.isSaving && push.currentChoice == PushChoice.Yes))
+        get() = (push.isSaving && push.currentChoice == PushChoice.Yes && showPhoneSwitch) ||
+            showOptInCard(auth.session.isAuthenticated, push.isSupported, push.availability == PushAvailability.Available, push.currentChoice)
 
     /** The "Phone notifications" switch shows for a signed-in student on a phone that can receive push, once the server allows it. */
     val showPhoneSwitch: Boolean
-        get() = auth.session.isAuthenticated && push.isSupported && push.availability == PushAvailability.Available
+        get() = phoneSwitchAllowed(auth.session.isAuthenticated, push.isSupported, push.availability == PushAvailability.Available)
 
     fun declinePhonePush() = push.decline()
 

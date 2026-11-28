@@ -1,8 +1,9 @@
 package com.example.stismartlib.ui.dashboard.account
 
 import android.Manifest
-import android.content.pm.PackageManager
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -26,9 +27,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.push.PushAction
 import com.example.stismartlib.push.PushChoice
+import com.example.stismartlib.push.switchOnAction
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.ElmsSectionCard
@@ -45,7 +48,7 @@ fun PhoneNotificationsRow(modifier: Modifier = Modifier) {
 
     val enable: () -> Unit = { scope.launch { repository.enablePhonePush() } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) enable()
+        if (granted) enable() else repository.declinePhonePush()
     }
 
     PhoneNotificationsRowContent(
@@ -54,13 +57,24 @@ fun PhoneNotificationsRow(modifier: Modifier = Modifier) {
         error = repository.phonePushError,
         modifier = modifier,
         onCheckedChange = { on ->
-            val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-                PackageManager.PERMISSION_GRANTED
-            when {
-                !on -> scope.launch { repository.disablePhonePush() }
-                needsPermission -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                else -> enable()
+            if (!on) {
+                scope.launch { repository.disablePhonePush() }
+            } else {
+                val action = switchOnAction(
+                    Build.VERSION.SDK_INT,
+                    NotificationManagerCompat.from(context).areNotificationsEnabled(),
+                    repository.phonePushChoice,
+                )
+                when (action) {
+                    PushAction.Enable -> enable()
+                    PushAction.RequestPermission -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    // Blocked and never to be asked again: the system settings page is the only way back (D-12).
+                    PushAction.OpenSettings -> context.startActivity(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
             }
         },
     )

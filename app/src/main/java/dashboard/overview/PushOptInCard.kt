@@ -29,6 +29,8 @@ import androidx.core.content.ContextCompat
 import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.Lucide
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.push.PushAction
+import com.example.stismartlib.push.turnOnAction
 import com.example.stismartlib.ui.components.ElmsSectionCard
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
@@ -58,10 +60,12 @@ fun PushOptInCard(modifier: Modifier = Modifier) {
 
     PushOptInCardContent(
         onTurnOn = {
-            val needsPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                 PackageManager.PERMISSION_GRANTED
-            if (needsPermission) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else enable()
+            when (turnOnAction(Build.VERSION.SDK_INT, granted)) {
+                PushAction.RequestPermission -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else -> enable()
+            }
         },
         onNotNow = repository::declinePhonePush,
         isSaving = repository.isPhonePushSaving,
