@@ -6,6 +6,11 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// The Firebase client file is git-ignored (public repo); without it the app still builds and push stays hidden.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
 val prodApiBaseUrl = "https://sti-ormoc-smart-library.vercel.app/"
 
 // local.properties is git-ignored; its optional api.baseUrl feeds debug builds only (D-08, D-09).
@@ -103,6 +108,10 @@ dependencies {
     implementation(libs.androidx.security.crypto)
     implementation(libs.coil.compose)
     implementation(libs.coil.svg)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+    // firebase-messaging only brings it at runtime scope; GoogleApiAvailability needs it to compile.
+    implementation(libs.play.services.base)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

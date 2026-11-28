@@ -3,6 +3,7 @@ package com.example.stismartlib
 import android.app.Application
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.push.PushNotifier
 import com.example.stismartlib.session.SessionStore
 
 class STIOrmocLibraryApp : Application() {
@@ -18,6 +19,7 @@ class STIOrmocLibraryApp : Application() {
         ApiClient.initialize(sessionStore)
         libraryRepository = LibraryRepository(sessionStore)
         ApiClient.onSessionEnded = { code -> libraryRepository.onServerSessionEnded(code) }
+        PushNotifier.createChannels(this)
     }
 
     companion object {
