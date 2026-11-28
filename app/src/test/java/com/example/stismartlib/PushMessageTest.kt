@@ -2,8 +2,10 @@ package com.example.stismartlib
 
 import com.example.stismartlib.push.PUBLIC_PUSH_TITLE
 import com.example.stismartlib.push.PushChannel
+import com.example.stismartlib.push.PushDisplay
 import com.example.stismartlib.push.channel
 import com.example.stismartlib.push.parsePush
+import com.example.stismartlib.push.pushDisplayFor
 import com.example.stismartlib.push.title
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -113,5 +115,21 @@ class PushMessageTest {
     fun channelIdsAreStable() {
         assertEquals("reminders", PushChannel.Reminders.id)
         assertEquals("announcements", PushChannel.Announcements.id)
+    }
+
+    @Test
+    fun aPushShowsOnlyForASignedInStudentWhoChoseYes() {
+        val data = push("reservation_ready")
+
+        assertEquals(PushDisplay.Show(parsePush(data)), pushDisplayFor(data, signedIn = true, signedInChoseYes = true))
+        assertEquals(PushDisplay.Drop, pushDisplayFor(data, signedIn = true, signedInChoseYes = false))
+    }
+
+    @Test
+    fun aPushIsDroppedWhenNobodyIsSignedInWhateverTheChoice() {
+        val data = push("reservation_ready")
+
+        assertEquals(PushDisplay.Drop, pushDisplayFor(data, signedIn = false, signedInChoseYes = false))
+        assertEquals(PushDisplay.Drop, pushDisplayFor(data, signedIn = false, signedInChoseYes = true))
     }
 }

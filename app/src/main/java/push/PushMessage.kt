@@ -20,6 +20,19 @@ fun parsePush(data: Map<String, String>): PushMessage =
         count = data["count"]?.trim()?.toIntOrNull()?.coerceIn(1, MAX_COUNT) ?: 1,
     )
 
+sealed interface PushDisplay {
+    data class Show(val message: PushMessage) : PushDisplay
+
+    object Drop : PushDisplay
+}
+
+/**
+ * A push names no account, so the phone decides: nothing shows when nobody is signed in (D-30) or when the signed-in
+ * student has not chosen Yes (D-17, a shared phone).
+ */
+fun pushDisplayFor(data: Map<String, String>, signedIn: Boolean, signedInChoseYes: Boolean): PushDisplay =
+    if (signedIn && signedInChoseYes) PushDisplay.Show(parsePush(data)) else PushDisplay.Drop
+
 /** "updates" is the server's code for a mixed reminder batch; announcements always arrive alone (D-29). */
 fun PushMessage.channel(): PushChannel =
     if (type == "announcement") PushChannel.Announcements else PushChannel.Reminders

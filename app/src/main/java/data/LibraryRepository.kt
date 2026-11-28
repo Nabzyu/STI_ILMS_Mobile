@@ -85,6 +85,15 @@ class LibraryRepository(
 
     fun loadPhonePushChoice() = push.loadChoice()
 
+    /** Firebase reports a new or changed phone id; sent to the server only for a signed-in account that chose Yes. */
+    fun onPushRegistered(installationId: String) = push.onRegistered(installationId)
+
+    /**
+     * The push choice of the account in the stored session, or null when nobody is signed in. Reads the store, not
+     * the in-memory session, because a push can wake the app before MainActivity restores the session (D-30).
+     */
+    fun pushChoiceForSignedIn(): PushChoice? = sessionStore.getSession()?.let { push.storedChoice(it.accountId) }
+
     suspend fun enablePhonePush() = push.enable()
 
     suspend fun disablePhonePush() = push.disable()

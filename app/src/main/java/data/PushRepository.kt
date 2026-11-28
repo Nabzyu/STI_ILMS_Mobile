@@ -10,7 +10,12 @@ import com.example.stismartlib.push.PushChoice
 import com.example.stismartlib.push.PushChoiceStore
 import com.example.stismartlib.push.PushClient
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Whether the server and this phone allow push at all; anything but [Available] hides the card and the switch (D-25, D-26). */
@@ -29,6 +34,9 @@ class PushRepository(
     // Sign-out removes the app's own notifications from the tray, whatever the choice (D-30).
     private val clearTray: () -> Unit = {},
 ) {
+    // Firebase calls onRegistered on its own thread, at any time; the work gets its own scope and never throws.
+    private val callbackScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
+
     var currentChoice by mutableStateOf(PushChoice.Unset)
         private set
     var isSaving by mutableStateOf(false)
@@ -63,6 +71,42 @@ class PushRepository(
         }
         synchronized(auth.sessionWriteLock) {
             if (auth.session.isStillSignedInAs(accountId)) availability = result
+        }
+        // A remembered Yes brings push back after sign-in or restore (D-14); a failure just waits for the next refresh.
+        if (result == PushAvailability.Available && choices.get(accountId) == PushChoice.Yes) {
+            auth.failureOf { auth.tracked(fetch = { registerAndSend(accountId) }, apply = {}) }
+        }
+    }
+
+    /** The choice stored for [accountId]; the push service reads it for the stored session, which may not be restored yet. */
+    fun storedChoice(accountId: Int): PushChoice = choices.get(accountId)
+
+    /** Firebase says this phone's id is new or changed: re-send it, but only for a signed-in account that chose Yes (D-17). */
+    fun onRegistered(installationId: String): Job = callbackScope.launch {
+        val accountId = auth.session.accountId
+        if (!canRegister(accountId)) return@launch
+        auth.failureOf {
+            auth.tracked(
+                fetch = {
+                    // Re-checked right before the call: the student may have switched while this was queued.
+                    if (canRegister(accountId)) ApiClient.unwrap(ApiClient.api.registerPushPhone(PushPhoneRegisterRequest(installationId)))
+                },
+                apply = {},
+            )
+        }
+    }
+
+    private fun canRegister(accountId: Int): Boolean = synchronized(auth.sessionWriteLock) {
+        auth.session.isStillSignedInAs(accountId) &&
+            availability == PushAvailability.Available &&
+            choices.get(accountId) == PushChoice.Yes
+    }
+
+    private suspend fun registerAndSend(accountId: Int) {
+        val id = client.register()
+        // The student may have signed out or switched while Firebase answered.
+        if (auth.session.isStillSignedInAs(accountId)) {
+            ApiClient.unwrap(ApiClient.api.registerPushPhone(PushPhoneRegisterRequest(id)))
         }
     }
 
@@ -105,13 +149,7 @@ class PushRepository(
         try {
             auth.failureOf {
                 auth.tracked(
-                    fetch = {
-                        val id = client.register()
-                        // The student may have signed out or switched while Firebase answered.
-                        if (auth.session.isStillSignedInAs(accountId)) {
-                            ApiClient.unwrap(ApiClient.api.registerPushPhone(PushPhoneRegisterRequest(id)))
-                        }
-                    },
+                    fetch = { registerAndSend(accountId) },
                     setError = { pushError = it },
                     fallback = "Phone notifications could not be turned on. Try again later.",
                     apply = {},
