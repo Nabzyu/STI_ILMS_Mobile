@@ -48,6 +48,9 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Only a debug build run with -Ppush.debugAvailable=true turns this on (see androidComponents below).
+        buildConfigField("boolean", "PUSH_DEBUG_AVAILABLE", "false")
     }
 
     buildTypes {
@@ -58,6 +61,7 @@ android {
                 "proguard-rules.pro"
             )
             buildConfigField("String", "API_BASE_URL", "\"$prodApiBaseUrl\"")
+            buildConfigField("boolean", "PUSH_DEBUG_AVAILABLE", "false")
         }
     }
     compileOptions {
@@ -75,6 +79,12 @@ androidComponents {
         variant.buildConfigFields?.put(
             "API_BASE_URL",
             providers.provider { com.android.build.api.variant.BuildConfigField("String", "\"${debugApiBaseUrl()}\"", null) },
+        )
+        variant.buildConfigFields?.put(
+            "PUSH_DEBUG_AVAILABLE",
+            providers.gradleProperty("push.debugAvailable").map {
+                com.android.build.api.variant.BuildConfigField("boolean", (it == "true").toString(), null)
+            }.orElse(com.android.build.api.variant.BuildConfigField("boolean", "false", null)),
         )
     }
     // Release unit tests are off by default in AGP 9; ApiConfigTest must prove release is production (D-09).

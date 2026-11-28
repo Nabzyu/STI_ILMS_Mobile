@@ -121,6 +121,7 @@ fun DashboardOverviewScreen(
                 ElmsBanner(message = "Some of your library data could not be refreshed.", tone = ElmsBannerTone.Error)
             }
         }
+        if (repository.showPushOptInCard) item { PushOptInCard() }
 
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -493,6 +494,7 @@ private fun FacultyOverview(schedule: LibrarySchedule?, summary: DashboardSummar
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        PushOptInCard()
         ElmsSectionCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Lucide.ShieldCheck, contentDescription = null, tint = ElmsCyan, modifier = Modifier.size(28.dp))

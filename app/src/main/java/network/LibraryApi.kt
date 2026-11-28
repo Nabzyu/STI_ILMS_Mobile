@@ -41,6 +41,7 @@ import com.example.stismartlib.network.dto.ProfileMeDto
 import com.example.stismartlib.network.dto.ProfileUpdateRequest
 import com.example.stismartlib.network.dto.PushPhoneRegisterDto
 import com.example.stismartlib.network.dto.PushPhoneRegisterRequest
+import com.example.stismartlib.network.dto.PushPhoneStatusDto
 import com.example.stismartlib.network.dto.RosterBeginRequest
 import com.example.stismartlib.network.dto.RosterChallengeData
 import com.example.stismartlib.network.dto.RosterCompleteData
@@ -222,6 +223,10 @@ interface LibraryApi {
 
     @DELETE("api/v1/notifications")
     suspend fun deleteAllNotifications(): Response<ApiEnvelope<Any>>
+
+    /** 200 {available:true} when the server can push to phones; any other answer means hide the push UI. */
+    @GET("api/v1/notifications/push/phone")
+    suspend fun pushPhoneStatus(): Response<ApiEnvelope<PushPhoneStatusDto>>
 
     /** Registers this phone for push; the server keeps one phone per account. */
     @PUT("api/v1/notifications/push/phone")

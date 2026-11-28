@@ -30,6 +30,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class LibraryRepository(
@@ -37,13 +38,14 @@ class LibraryRepository(
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
     pushClient: PushClient = NoPushClient,
     pushChoices: PushChoiceStore = InMemoryPushChoices(),
+    pushDebugAvailable: Boolean = false,
 ) {
     internal val auth = AuthSessionRepository(sessionStore, clock) { clearFeatureData() }
     internal val profileRepository = ProfileRepository(auth, sessionStore)
     internal val printing = PrintingRepository(auth)
     internal val lists = DashboardListsRepository(auth)
     internal val catalog = CatalogRepository(auth, lists)
-    internal val push = PushRepository(auth, pushClient, pushChoices)
+    internal val push = PushRepository(auth, pushClient, pushChoices, pushDebugAvailable)
 
     var session: LibrarySession
         get() = auth.session
@@ -61,8 +63,21 @@ class LibraryRepository(
     val isPhonePushSaving: Boolean get() = push.isSaving
     val phonePushError: String? get() = push.pushError
 
-    /** The "Phone notifications" switch shows for a signed-in student on a phone that can receive push. */
-    val showPhoneSwitch: Boolean get() = auth.session.isAuthenticated && push.isSupported
+    val pushAvailability: PushAvailability get() = push.availability
+
+    /**
+     * The one-time opt-in card: signed in, phone and server allow push, and this account has not answered yet (D-10).
+     * It also stays while Turn on is running (choice already Yes), so the card's coroutine is not cancelled mid-registration.
+     */
+    val showPushOptInCard: Boolean
+        get() = auth.session.isAuthenticated && push.isSupported && push.availability == PushAvailability.Available &&
+            (push.currentChoice == PushChoice.Unset || (push.isSaving && push.currentChoice == PushChoice.Yes))
+
+    /** The "Phone notifications" switch shows for a signed-in student on a phone that can receive push, once the server allows it. */
+    val showPhoneSwitch: Boolean
+        get() = auth.session.isAuthenticated && push.isSupported && push.availability == PushAvailability.Available
+
+    fun declinePhonePush() = push.decline()
 
     fun loadPhonePushChoice() = push.loadChoice()
 
@@ -342,7 +357,11 @@ class LibraryRepository(
                 { lists.loadDashboardSummary() },
                 { lists.loadAttendancePass() },
             )
-            val failures = coroutineScope { loads.map { load -> async { auth.failureOf(load) } }.awaitAll() }.filterNotNull()
+            val failures = coroutineScope {
+                // Not one of the lists: it never fails, so it must not count toward "every load failed".
+                launch { push.refresh() }
+                loads.map { load -> async { auth.failureOf(load) } }.awaitAll()
+            }.filterNotNull()
             synchronized(auth.sessionWriteLock) { if (session.isStillSignedInAs(accountId)) auth.lastRefreshFailures = failures.count { (it as? ApiException)?.httpStatus != 404 } }
             if (failures.size == loads.size) throw failures.first()
         } finally {

@@ -8,8 +8,12 @@ import com.example.stismartlib.network.dto.PushPhoneRegisterRequest
 import com.example.stismartlib.push.PushChoice
 import com.example.stismartlib.push.PushChoiceStore
 import com.example.stismartlib.push.PushClient
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** Whether the server and this phone allow push at all; anything but [Available] hides the card and the switch (D-25, D-26). */
+enum class PushAvailability { Unknown, Available, Hidden }
 
 /**
  * The student's "Phone notifications" switch: stores the choice per account, registers or unregisters
@@ -19,12 +23,16 @@ class PushRepository(
     private val auth: AuthSessionRepository,
     private val client: PushClient,
     private val choices: PushChoiceStore,
+    // Debug builds only (PUSH_DEBUG_AVAILABLE): skips the server check so the card can be tried before the server ships.
+    private val debugAvailable: Boolean = false,
 ) {
     var currentChoice by mutableStateOf(PushChoice.Unset)
         private set
     var isSaving by mutableStateOf(false)
         private set
     var pushError by mutableStateOf<String?>(null)
+        private set
+    var availability by mutableStateOf(PushAvailability.Unknown)
         private set
 
     val isSupported: Boolean get() = client.isSupported()
@@ -34,6 +42,44 @@ class PushRepository(
         val accountId = auth.session.accountId
         synchronized(auth.sessionWriteLock) {
             if (auth.session.isStillSignedInAs(accountId)) currentChoice = choices.get(accountId)
+        }
+    }
+
+    /**
+     * Loads the stored choice and asks the server whether push is available. Never throws (except cancellation):
+     * every non-200 reply, a missing network or an unsupported phone just hides the push UI, and the session is untouched.
+     */
+    suspend fun refresh() {
+        val accountId = auth.session.accountId
+        if (!auth.session.isAuthenticated) return
+        loadChoice()
+        val result = when {
+            !isSupported -> PushAvailability.Hidden
+            debugAvailable -> PushAvailability.Available
+            else -> askServer()
+        }
+        synchronized(auth.sessionWriteLock) {
+            if (auth.session.isStillSignedInAs(accountId)) availability = result
+        }
+    }
+
+    private suspend fun askServer(): PushAvailability = withContext(Dispatchers.IO) {
+        try {
+            if (ApiClient.unwrap(ApiClient.api.pushPhoneStatus()).available == true) PushAvailability.Available else PushAvailability.Hidden
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            PushAvailability.Hidden
+        }
+    }
+
+    /** "Not now" or a refused permission: stores No for the signed-in account; no server call (D-12). */
+    fun decline() {
+        synchronized(auth.sessionWriteLock) {
+            val session = auth.session
+            if (!session.isAuthenticated) return
+            choices.set(session.accountId, PushChoice.No)
+            currentChoice = PushChoice.No
         }
     }
 
@@ -82,6 +128,7 @@ class PushRepository(
         currentChoice = PushChoice.Unset
         isSaving = false
         pushError = null
+        availability = PushAvailability.Unknown
     }
 
     /** Stores [choice] for the signed-in account and marks the change running; null when nobody is signed in. */

@@ -19,7 +19,12 @@ class STIOrmocLibraryApp : Application() {
         instance = this
         sessionStore = SessionStore(this)
         ApiClient.initialize(sessionStore)
-        libraryRepository = LibraryRepository(sessionStore, pushClient = FirebasePushClient(this), pushChoices = PushPreferences(this))
+        libraryRepository = LibraryRepository(
+            sessionStore,
+            pushClient = FirebasePushClient(this),
+            pushChoices = PushPreferences(this),
+            pushDebugAvailable = BuildConfig.PUSH_DEBUG_AVAILABLE,
+        )
         ApiClient.onSessionEnded = { code -> libraryRepository.onServerSessionEnded(code) }
         PushNotifier.createChannels(this)
     }
