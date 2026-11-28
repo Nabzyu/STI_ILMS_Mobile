@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 10
 current_phase_name: Push Notifications (FCM)
 status: executing
-stopped_at: Completed 10-04-PLAN.md
-last_updated: "2026-11-28T12:37:04.578Z"
+stopped_at: Completed 10-05-PLAN.md
+last_updated: "2026-11-28T12:55:08.238Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 10 execution started
-state_head: a9a78fb710c1c65e296b97e33a79d1eac51f4710
+state_head: 12f74870ce70ea1c84844687f4f36eaa6f11317d
 progress:
   total_phases: 10
   completed_phases: 3
   total_plans: 47
-  completed_plans: 39
+  completed_plans: 40
   percent: 30
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 10 (Push Notifications (FCM)) — EXECUTING
-Plan: 5 of 11
+Plan: 6 of 11
 Status: Ready to execute
 Last activity: 2026-11-25 — Phase 10 execution started
 
@@ -82,6 +82,7 @@ Progress: [███░░░░░░░] 30%
 | Phase 10 P03 | 40min | 3 tasks | 7 files |
 | Phase 10 P02 | 20min | 3 tasks | 12 files |
 | Phase 10 P04 | 45min | 3 tasks | 6 files |
+| Phase 10 P05 | 2 sessions | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -118,6 +119,7 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-03: only FCM reasons UNREGISTERED and SENDER_ID_MISMATCH retire a phone; 404 without reason and any 400 never retire (config mistake cannot wipe registrations)
 - [Phase 10]: google-services 4.6.0 works with AGP 9.0.1; count overflowing Int defaults to 1 in parsePush
 - [Phase 10]: 10-04: D-16 enforced lazily by sweeping phones whose session, account or user is no longer live (no session-end code edited); register retries once on SQLSTATE 23505
+- [Phase 10]: 10-05: FID mode proven (fid-ok); server FCM_TARGET_FIELD stays FID, 10-08 does not flip it
 
 ### Roadmap Evolution
 
@@ -163,6 +165,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-28T12:37:04.093Z
-Stopped at: Completed 10-04-PLAN.md
+Last session: 2026-11-28T12:55:07.768Z
+Stopped at: Completed 10-05-PLAN.md
 Resume file: None
