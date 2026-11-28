@@ -79,10 +79,10 @@ Server (StiOrmocLibrary, draft PR for JohnBazty):
 App:
 
 - [x] **PSH-01**: Firebase messaging through the version catalog, Firebase Installation ID (FID) registration mode, auto-init off; `google-services.json` kept out of git; the app builds without it
-- [ ] **PSH-02**: Card and switch hidden on phones without Google Play services
-- [ ] **PSH-03**: Card and switch hidden unless the server reports phone push available; that check never ends the session
-- [ ] **PSH-04**: One-time opt-in card after sign-in, the same on Android 8-12 and 13+; Turn on asks permission on 13+ then registers
-- [ ] **PSH-05**: Never re-ask; the switch re-enables, and opens notification settings if Android blocks them
+- [x] **PSH-02**: Card and switch hidden on phones without Google Play services
+- [x] **PSH-03**: Card and switch hidden unless the server reports phone push available; that check never ends the session
+- [x] **PSH-04**: One-time opt-in card after sign-in, the same on Android 8-12 and 13+; Turn on asks permission on 13+ then registers
+- [x] **PSH-05**: Never re-ask; the switch re-enables, and opens notification settings if Android blocks them
 - [x] **PSH-06**: "Phone notifications" switch in Profile; off removes the server and FCM registration
 - [ ] **PSH-07**: Per-account yes/no choice kept across sign-out; everything else is still cleared
 - [ ] **PSH-08**: Sign-out clears local state first, then removes the registration as a best-effort call that never blocks
@@ -170,10 +170,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SRV-11 | Phase 10 | Pending |
 | SRV-12 | Phase 10 | Pending |
 | PSH-01 | Phase 10 | Complete |
-| PSH-02 | Phase 10 | Pending |
-| PSH-03 | Phase 10 | Pending |
-| PSH-04 | Phase 10 | Pending |
-| PSH-05 | Phase 10 | Pending |
+| PSH-02 | Phase 10 | Complete |
+| PSH-03 | Phase 10 | Complete |
+| PSH-04 | Phase 10 | Complete |
+| PSH-05 | Phase 10 | Complete |
 | PSH-06 | Phase 10 | Complete |
 | PSH-07 | Phase 10 | Pending |
 | PSH-08 | Phase 10 | Pending |

@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 10
 current_phase_name: Push Notifications (FCM)
 status: executing
-stopped_at: Completed 10-06-PLAN.md
-last_updated: "2026-11-28T13:22:43.015Z"
+stopped_at: Completed 10-07-PLAN.md
+last_updated: "2026-11-28T13:43:50.255Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 10 execution started
-state_head: afb62cf8b5710009aa098fabd31ae9a48fc806b6
+state_head: 6f89ca6c0e8fa4734e3d98c367224708a886cff4
 progress:
   total_phases: 10
   completed_phases: 3
   total_plans: 47
-  completed_plans: 41
+  completed_plans: 42
   percent: 30
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 10 (Push Notifications (FCM)) — EXECUTING
-Plan: 7 of 11
+Plan: 8 of 11
 Status: Ready to execute
 Last activity: 2026-11-25 — Phase 10 execution started
 
@@ -84,6 +84,7 @@ Progress: [███░░░░░░░] 30%
 | Phase 10 P04 | 45min | 3 tasks | 6 files |
 | Phase 10 P05 | 2 sessions | 3 tasks | 13 files |
 | Phase 10 P06 | 100min | 3 tasks | 8 files |
+| Phase 10 P07 | continued | 3 tasks | 13 files |
 
 ## Accumulated Context
 
@@ -123,6 +124,7 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-05: FID mode proven (fid-ok); server FCM_TARGET_FIELD stays FID, 10-08 does not flip it
 - [Phase 10]: 10-06: only book-request:<id>:ready_for_pickup pushes for a reservation; the older reservation:<id>:ready_for_pickup worker row stays in-app only so a reservation buzzes once
 - [Phase 10]: 10-06: quiet hours are judged when the job runs, so a push retried after 21:00 Manila waits until 07:00
+- [Phase 10]: 10-07: push availability, opt-in card and Profile switch share PushPolicy; release PUSH_DEBUG_AVAILABLE is false, non-200 GET hides all push UI
 
 ### Roadmap Evolution
 
@@ -168,6 +170,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-28T13:22:42.301Z
-Stopped at: Completed 10-06-PLAN.md
+Last session: 2026-11-28T13:43:49.723Z
+Stopped at: Completed 10-07-PLAN.md
 Resume file: None
