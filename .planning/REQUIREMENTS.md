@@ -78,7 +78,7 @@ Server (StiOrmocLibrary, draft PR for JohnBazty):
 
 App:
 
-- [ ] **PSH-01**: Firebase messaging through the version catalog, Firebase Installation ID (FID) registration mode, auto-init off; `google-services.json` kept out of git; the app builds without it
+- [x] **PSH-01**: Firebase messaging through the version catalog, Firebase Installation ID (FID) registration mode, auto-init off; `google-services.json` kept out of git; the app builds without it
 - [ ] **PSH-02**: Card and switch hidden on phones without Google Play services
 - [ ] **PSH-03**: Card and switch hidden unless the server reports phone push available; that check never ends the session
 - [ ] **PSH-04**: One-time opt-in card after sign-in, the same on Android 8-12 and 13+; Turn on asks permission on 13+ then registers
@@ -87,8 +87,8 @@ App:
 - [ ] **PSH-07**: Per-account yes/no choice kept across sign-out; everything else is still cleared
 - [ ] **PSH-08**: Sign-out clears local state first, then removes the registration as a best-effort call that never blocks
 - [ ] **PSH-09**: Sign-in or restore with a remembered yes re-registers; a late reply never writes for the wrong account
-- [ ] **PSH-10**: Data-only message shows a safe title, private on the lock screen; combined text for several updates
-- [ ] **PSH-11**: Two channels: Reminders and Announcements
+- [x] **PSH-10**: Data-only message shows a safe title, private on the lock screen; combined text for several updates
+- [x] **PSH-11**: Two channels: Reminders and Announcements
 - [ ] **PSH-12**: No banner while the app is open and signed in; the list refreshes in place
 - [ ] **PSH-13**: Tap opens the Notifications list, after sign-in if signed out
 
@@ -169,7 +169,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SRV-10 | Phase 10 | Complete |
 | SRV-11 | Phase 10 | Pending |
 | SRV-12 | Phase 10 | Pending |
-| PSH-01 | Phase 10 | Pending |
+| PSH-01 | Phase 10 | Complete |
 | PSH-02 | Phase 10 | Pending |
 | PSH-03 | Phase 10 | Pending |
 | PSH-04 | Phase 10 | Pending |
@@ -178,8 +178,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PSH-07 | Phase 10 | Pending |
 | PSH-08 | Phase 10 | Pending |
 | PSH-09 | Phase 10 | Pending |
-| PSH-10 | Phase 10 | Pending |
-| PSH-11 | Phase 10 | Pending |
+| PSH-10 | Phase 10 | Complete |
+| PSH-11 | Phase 10 | Complete |
 | PSH-12 | Phase 10 | Pending |
 | PSH-13 | Phase 10 | Pending |
 
