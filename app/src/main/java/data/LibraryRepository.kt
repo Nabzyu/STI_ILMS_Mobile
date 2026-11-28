@@ -41,13 +41,15 @@ class LibraryRepository(
     pushClient: PushClient = NoPushClient,
     pushChoices: PushChoiceStore = InMemoryPushChoices(),
     pushDebugAvailable: Boolean = false,
+    pushTray: () -> Unit = {},
 ) {
-    internal val auth = AuthSessionRepository(sessionStore, clock) { clearFeatureData() }
+    // push is built after auth, but the sign-out hook only runs later, when logout() is called.
+    internal val auth: AuthSessionRepository = AuthSessionRepository(sessionStore, clock, pushSignOutStep = { push.signOutStep(it) }) { clearFeatureData() }
     internal val profileRepository = ProfileRepository(auth, sessionStore)
     internal val printing = PrintingRepository(auth)
     internal val lists = DashboardListsRepository(auth)
     internal val catalog = CatalogRepository(auth, lists)
-    internal val push = PushRepository(auth, pushClient, pushChoices, pushDebugAvailable)
+    internal val push: PushRepository = PushRepository(auth, pushClient, pushChoices, pushDebugAvailable, pushTray)
 
     var session: LibrarySession
         get() = auth.session

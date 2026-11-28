@@ -235,6 +235,10 @@ interface LibraryApi {
     @DELETE("api/v1/notifications/push/phone")
     suspend fun unregisterPushPhone(): Response<ApiEnvelope<PushPhoneRegisterDto>>
 
+    /** Sign-out only: removes this phone with the signed-out session's own bearer, so it never refreshes. The reply is never unwrapped. */
+    @DELETE("api/v1/notifications/push/phone")
+    suspend fun signOutPushPhone(@Header("Authorization") bearer: String): Response<Unit>
+
     @GET("api/v1/printing/service-status")
     suspend fun printServiceStatus(): Response<ApiEnvelope<PrintServiceStatusDto>>
 

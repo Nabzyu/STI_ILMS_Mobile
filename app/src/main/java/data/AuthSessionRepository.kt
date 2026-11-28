@@ -50,6 +50,11 @@ import kotlin.coroutines.coroutineContext
 class AuthSessionRepository(
     private val sessionStore: SessionStorage,
     private val clock: () -> Long,
+    /**
+     * Sign-out hook for push: runs under [sessionWriteLock] before the session is cleared and returns the
+     * step that removes the phone's registration, or null when there is nothing to remove (D-15).
+     */
+    private val pushSignOutStep: (accountId: Int) -> (suspend (LibraryApi, String) -> Unit)? = { null },
     /** Clears every feature's state; runs inside [sessionWriteLock] when a session ends. */
     private val clearFeatures: () -> Unit,
 ) {
@@ -447,11 +452,25 @@ class AuthSessionRepository(
     fun logout(): Job? = synchronized(sessionWriteLock) {
         val token = sessionStore.getToken()?.takeIf { it.isNotBlank() }
         val refresh = sessionStore.refreshToken()?.takeIf { it.isNotBlank() }
+        // The stored account, like the token (0 = none): the in-memory session is not read before it is replaced.
+        val pushStep = pushSignOutStep(sessionStore.getSession()?.accountId ?: 0)
         endLocalSession()
         sessionEndReason = null
+        // The push DELETE goes first, while the old bearer still works; its failure never stops the revoke (D-15).
+        val removePhone: suspend (LibraryApi) -> Unit = { api ->
+            if (token != null && pushStep != null) {
+                try {
+                    pushStep(api, token)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    // Best effort: the server also stops pushing once the session below is revoked.
+                }
+            }
+        }
         when {
-            refresh != null -> revokeServerSession { it.revokeRefresh(RefreshRequest(refresh)) }
-            token != null -> revokeServerSession { it.deviceLogout("Bearer $token") }
+            refresh != null -> revokeServerSession { removePhone(it); it.revokeRefresh(RefreshRequest(refresh)) }
+            token != null -> revokeServerSession { removePhone(it); it.deviceLogout("Bearer $token") }
             else -> null
         }
     }

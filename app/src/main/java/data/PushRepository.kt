@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.network.LibraryApi
 import com.example.stismartlib.network.dto.PushPhoneRegisterRequest
 import com.example.stismartlib.push.PushChoice
 import com.example.stismartlib.push.PushChoiceStore
@@ -25,6 +26,8 @@ class PushRepository(
     private val choices: PushChoiceStore,
     // Debug builds only (PUSH_DEBUG_AVAILABLE): skips the server check so the card can be tried before the server ships.
     private val debugAvailable: Boolean = false,
+    // Sign-out removes the app's own notifications from the tray, whatever the choice (D-30).
+    private val clearTray: () -> Unit = {},
 ) {
     var currentChoice by mutableStateOf(PushChoice.Unset)
         private set
@@ -60,6 +63,20 @@ class PushRepository(
         }
         synchronized(auth.sessionWriteLock) {
             if (auth.session.isStillSignedInAs(accountId)) availability = result
+        }
+    }
+
+    /**
+     * Runs from logout() before local state is cleared. Empties the app's tray first (a cheap local call, D-30),
+     * then returns the step that removes this phone from the server with the old bearer and unregisters from FCM,
+     * or null when this account never registered. Each part is best effort.
+     */
+    fun signOutStep(accountId: Int): (suspend (LibraryApi, String) -> Unit)? {
+        clearTray()
+        if (!isSupported || choices.get(accountId) != PushChoice.Yes) return null
+        return { api, token ->
+            auth.failureOf { api.signOutPushPhone("Bearer $token") }
+            auth.failureOf { client.unregister() }
         }
     }
 

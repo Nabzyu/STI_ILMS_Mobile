@@ -175,6 +175,8 @@ class PushRepositoryTest {
         val sent = CompletableDeferred<Unit>()
         val release = CountDownLatch(1)
         serverReplies {
+            // The sign-out's own DELETE is not the reply under test; answer it at once.
+            if (it.method == "DELETE") return@serverReplies 200 to OK
             sent.complete(Unit)
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
             503 to """{"success":false,"message":"Server error"}"""

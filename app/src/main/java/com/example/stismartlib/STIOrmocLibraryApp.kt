@@ -1,6 +1,7 @@
 package com.example.stismartlib
 
 import android.app.Application
+import androidx.core.app.NotificationManagerCompat
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.push.FirebasePushClient
@@ -24,6 +25,8 @@ class STIOrmocLibraryApp : Application() {
             pushClient = FirebasePushClient(this),
             pushChoices = PushPreferences(this),
             pushDebugAvailable = BuildConfig.PUSH_DEBUG_AVAILABLE,
+            // The app posts no other notifications, so everything in the tray is push (D-30).
+            pushTray = { NotificationManagerCompat.from(this).cancelAll() },
         )
         ApiClient.onSessionEnded = { code -> libraryRepository.onServerSessionEnded(code) }
         PushNotifier.createChannels(this)
