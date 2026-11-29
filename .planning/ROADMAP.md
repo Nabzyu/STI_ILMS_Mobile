@@ -277,7 +277,7 @@ Plans:
 ### Phase 11: Loan Renewals
 
 **Goal:** Students and faculty can renew an active loan from Borrowing history, matching the web portal (found missing in the 2026-11-29 web-vs-app comparison). Uses the live server endpoints only, no server change: `GET api/v1/borrowing/{id}/renewals/preflight` (current and proposed due date, renewals used, blocker list, `canRequestRenewal`) and `POST api/v1/borrowing/{id}/renewals` with a `requestKey` reused on retry so a retry never renews twice. A `Rejected` decision (HTTP 200) shows the server's reason; `RENEWAL_RATE_LIMITED` (10 per 15 min) and `LIBRARY_CLOSED_VIEW_ONLY` (submit while the library is closed) show their messages. History rows read `renewalCount`, `maxRenewals`, `canRequestRenewal`, show "Renewed X of Y", and show Renew only when the server allows it. After an approved renewal, history and dashboard reload through `reloadAfterWrite`.
-**Requirements**: TBD
+**Requirements**: RNW-01, RNW-02, RNW-03, RNW-04, RNW-05, RNW-06, RNW-07, RNW-08
 **Depends on:** Phase 4 (repository split; independent of Phases 7 to 10)
 **Plans:** 0 plans
 
