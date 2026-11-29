@@ -18,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.Lucide
 import com.example.stismartlib.data.rememberLibraryRepository
@@ -44,10 +45,10 @@ import kotlinx.coroutines.launch
 fun PushOptInCard(modifier: Modifier = Modifier) {
     val repository = rememberLibraryRepository()
     if (!repository.showPushOptInCard) return
-    val scope = rememberCoroutineScope()
+    // Not the card's own scope: the card leaves as soon as the change ends, which would cancel the error toast below.
+    val scope = LocalLifecycleOwner.current.lifecycleScope
     val context = LocalContext.current
 
-    // The card stays on screen while the change runs (see showPushOptInCard), so this coroutine is not cancelled mid-way.
     val enable: () -> Unit = {
         scope.launch {
             repository.enablePhonePush()
