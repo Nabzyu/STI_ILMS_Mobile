@@ -18,6 +18,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.core.app.NotificationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.push.PushAction
 import com.example.stismartlib.push.PushChoice
@@ -42,6 +47,12 @@ fun PhoneNotificationsRow(modifier: Modifier = Modifier) {
     val repository = rememberLibraryRepository()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    // Re-read on every resume: the student may have blocked or allowed notifications in Android settings meanwhile.
+    var notificationsEnabled by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    LifecycleResumeEffect(Unit) {
+        notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose {}
+    }
 
     val enable: () -> Unit = { scope.launch { repository.enablePhonePush() } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -49,7 +60,8 @@ fun PhoneNotificationsRow(modifier: Modifier = Modifier) {
     }
 
     PhoneNotificationsRowContent(
-        checked = repository.phonePushChoice == PushChoice.Yes,
+        // A Yes that Android blocks posts nothing, so it shows off; switching it on opens the settings page.
+        checked = repository.phonePushChoice == PushChoice.Yes && notificationsEnabled,
         isSaving = repository.isPhonePushSaving,
         error = repository.phonePushError,
         modifier = modifier,
