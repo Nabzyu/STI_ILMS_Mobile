@@ -72,7 +72,7 @@ Phone push needs the Firebase client file `app/google-services.json`. Download i
 
 Until the server's phone push (StiOrmocLibrary PR #48) is live, `scripts/push-demo.mjs` sends a real push straight through Firebase to the app on a connected emulator or phone, with the same data-only `{type, count}` message the server will send.
 
-1. Install the debug build that shows the push UI: `./gradlew :app:installDebug -Ppush.debugAvailable=true`
+1. Install the debug build that shows the push UI: `./gradlew :app:installDebug "-Ppush.debugAvailable=true"` (keep the quotes: PowerShell otherwise splits the flag at the dot)
 2. Sign in, then turn push on once (dashboard card or Profile > Phone notifications). The "not available" banner is expected: production has no push routes yet.
 3. Send, with the service-account key kept outside every repo:
    `node scripts/push-demo.mjs --key <path-to-key.json> --type reservation_ready`

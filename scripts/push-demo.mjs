@@ -4,7 +4,7 @@
 // It mirrors the server's message: data only, {type, count}; the app writes its own text.
 //
 // Before: install a debug build that shows the push UI, sign in, and turn push on once:
-//   ./gradlew :app:installDebug -Ppush.debugAvailable=true
+//   ./gradlew :app:installDebug "-Ppush.debugAvailable=true"   (quotes needed in PowerShell)
 //   (Profile > Phone notifications, or the dashboard card; the "not available" banner is expected)
 //
 // Usage (Git Bash; key = Firebase service-account .json, kept OUTSIDE every repo):
