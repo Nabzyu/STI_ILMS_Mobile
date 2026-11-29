@@ -71,7 +71,7 @@ Only the two reasons that prove a phone is gone retire it, so a configuration mi
 - **Health check** (`schema-readiness.test.ts`): flag off, the phone tables are not required; flag on, missing tables and key columns are reported.
 - **Migration** (`phone-push.test.ts`): 089 applies twice on PGlite, both tables have row level security on, and `anon` and `authenticated` hold no privilege.
 - **Behaviour** on a real Postgres (PGlite): `phone-push.eligibility.test.ts` (one fixture per category row, D-06 timestamps, quiet hours, caps), `phone-push.lifecycle.test.ts` (revoked session, bumped `auth_version`, deactivated account or user, `remembered_until`, one phone per account, rebind, ownership join), `phone-push.routes.test.ts` (every reply code), `phone-push.rules.test.ts`, `fcm-sender.test.ts` (token cache, 401 retry, no secret in any error).
-- 85 tests across those seven phone push files pass. Whole API suite on this branch: 1317 tests, 1313 pass. The 4 failures are on `main` too and unrelated: `attendance-confirmation.service.test.ts`, `paper-pricing.pg.test.ts`, `printing-cash.integration.test.ts`, `printing-deferred.integration.test.ts`. Web: 894 tests, 893 pass; the one failure (`MoveCopiesDialog.test.tsx`) is already fixed on `main` by 34dac1a. `npm run typecheck` and `npm run build` are clean.
+- 90 tests across those phone push files and the sender tests pass. Whole API suite on this branch: 1322 tests, 1318 pass. The 4 failures are on `main` too and unrelated: `attendance-confirmation.service.test.ts`, `paper-pricing.pg.test.ts`, `printing-cash.integration.test.ts`, `printing-deferred.integration.test.ts`. Web: 894 tests, 893 pass; the one failure (`MoveCopiesDialog.test.tsx`) is already fixed on `main` by 34dac1a. `npm run typecheck` and `npm run build` are clean.
 
 Commands, from the repo root:
 
@@ -90,6 +90,27 @@ cd apps/api && node --test src/modules/notifications/phone-push.darkdeploy.test.
 5. **Role scope.** `/api/v1/notifications` is open to Student, Faculty, Librarian, Staff and Admin, like the web push routes next to it, so a staff account could register a phone by calling the API. The app only offers it to Students and Faculty. Do you want the server to refuse other roles?
 6. **Retention.** Finished deliveries (Accepted, Failed, Retired, Dropped) and inactive phone rows are not purged; the volume is small (a few rows per phone per day). A cleanup like Phase 7's purge job can follow if you want one.
 7. **Concurrent runs.** The claim uses `FOR UPDATE SKIP LOCKED` and bumps the retry time in the same short transaction, so two overlapping runs cannot send the same row. PGlite has one connection, so tests cannot exercise two real connections; this is by reading the SQL, not by a concurrent test.
+
+## Independent security review (2026-11-28)
+
+Plan check, security and database reviews were done inline by the session that built the branch. One independent security review followed. Result: no CRITICAL or HIGH findings.
+
+Fixed before this PR (server commit "fix(notifications): harden phone push after independent security review"):
+
+- The FCM response cap now destroys the request and fails the call, and a 10 second total-time limit sits beside the 4 second idle one, so a server that drips bytes cannot hold a run open.
+- After one failed access-token exchange (a bad key, or a 401 whose refresh also fails) the run stops sending: the remaining claimed rows stay Pending with the normal backoff (never Retired) and the token endpoint is not called again in that run.
+- The delivery attempt is counted when the row is claimed, so a run that crashes after claiming cannot retry a row forever; a row claimed five times with no recorded result becomes Failed. A normal send still ends Failed after five attempts.
+
+Accepted by Ethan, so you know they are deliberate:
+
+- **M1.** A phone whose session went idle-expired but was not revoked keeps getting type and count pushes until revoke, password change, deactivation or takeover. The owner is the same student (RESEARCH Pitfall 1).
+- **M2.** Registration trusts the FCM id with no proof of possession. Ids are high-entropy and the payload is only a type and a count, so nothing leaks.
+
+Extra questions for John from that review:
+
+8. **Rate limit.** `PUT` and `DELETE /push/phone` have no limiter, same as the other routes next to them. Do you want one?
+9. **Dedupe patterns.** The ILIKE patterns that dedupe notices let `%` cross a `:`. The keys are server-generated, so this is not injectable; an anchored regex would be tighter. Worth switching?
+10. **Migration 089.** `account_id` has a foreign key with no `ON DELETE`, so deleting an account that has a phone row fails. There is no index on `phone_push_devices(session_id)`. Please also confirm the grants for the API's database role against `service_role`.
 
 ## Independence from PR #39 and rebase
 

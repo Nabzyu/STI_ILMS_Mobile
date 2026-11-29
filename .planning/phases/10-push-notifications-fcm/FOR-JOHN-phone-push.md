@@ -42,10 +42,18 @@ With the flag on, `/api/health` also checks `phone_push_devices` and `phone_push
 
 ## What I already checked
 
-- **Tests.** 85 tests in the seven phone push files pass, including a dark-deploy test on a database without 089. The whole API suite has 4 failures that fail on `main` too (`attendance-confirmation.service.test.ts`, `paper-pricing.pg.test.ts`, `printing-cash.integration.test.ts`, `printing-deferred.integration.test.ts`). The web suite has 1 failure that `main` already fixed (34dac1a). Typecheck and build are clean.
+- **Tests.** 90 tests in the phone push and sender test files pass, including a dark-deploy test on a database without 089. The whole API suite has 4 failures that fail on `main` too (`attendance-confirmation.service.test.ts`, `paper-pricing.pg.test.ts`, `printing-cash.integration.test.ts`, `printing-deferred.integration.test.ts`). The web suite has 1 failure that `main` already fixed (34dac1a). Typecheck and build are clean.
 - **Migration.** 089 applies twice on PGlite, both tables have row level security on, and `anon` and `authenticated` hold no privilege.
-- **Reviews.** Plan check, security review and database review were done by the same agent session that built it, not by separate reviewers. Findings and fixes are listed in the work summary on Ethan's side.
+- **Reviews.** Plan check, security and database reviews were done inline by the session that built it, plus one independent security review afterwards (see below).
 - **Not tested.** Two real database connections racing for the same rows (PGlite has one). The SQL uses `FOR UPDATE SKIP LOCKED` and bumps the retry time in the same short transaction. Worth a look in your database review.
+
+## Independent security review (2026-11-28)
+
+Plan check, security and database reviews were done inline by the session that built it, plus one independent security review afterwards. No CRITICAL or HIGH findings.
+
+- **Fixed before you see it:** the FCM response cap now destroys the request, with a 10 second total-time limit; one failed access-token exchange stops sending for the rest of that run (rows stay Pending with backoff, never Retired); the delivery attempt is counted at claim time so a crash cannot loop a row forever.
+- **Accepted by Ethan:** (M1) a phone whose session went idle-expired but not revoked keeps getting type and count pushes until revoke, password change, deactivation or takeover; the owner is the same student. (M2) registration trusts the FCM id with no proof of possession; ids are high-entropy and the payload is a type and a count only.
+- **For you:** (a) rate limit on `PUT` and `DELETE /push/phone`, none today, same as the neighbouring routes. (b) ILIKE `%` crosses `:` in the dedupe patterns; keys are server-generated so it is not injectable, an anchored regex would be tighter. (c) Migration 089: `account_id` has no `ON DELETE`, so deleting an account with a phone row fails; no index on `phone_push_devices(session_id)`; please confirm the API's database role grants against `service_role`.
 
 ## Rebase
 

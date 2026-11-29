@@ -115,6 +115,20 @@ FID send: fid-ok (10-05). `FCM_TARGET_FIELD` stays `'fid'`, recorded in the PR b
 
 No code change followed the reviews beyond the two doc fixes, because every LOW is either a product question for John or has no practical effect today; each is listed in the PR body or the note, not hidden.
 
+## Independent security review and hardening (2026-11-28, Ethan approved)
+
+An independent security review followed the inline reviews above and found no CRITICAL or HIGH issues. Three small fixes landed in the server worktree before the push, test first (red, then green), in one commit, server `3605062` (`fix(notifications): harden phone push after independent security review`):
+
+1. `fcm-sender.ts`: a response past the 16 KB cap now destroys the request and rejects with the generic error (it is never a success); a 10 second total-time timer sits beside the 4 second idle one. `httpsTransport` is now built by `createHttpsTransport` so tests can drive it with a stub requester.
+2. Circuit break: `send()` reports `tokenFailed` when the OAuth exchange fails or a 401 retry's refresh fails (a thrown exchange is an `FcmTokenError`); `deliver()` then sends nothing more that run. Remaining rows go through the normal 503 backoff (Pending, never Retired). Test: 20 phones with a bad key make at most two token calls and every row stays Pending.
+3. `phone-push.ts`: the claim bump now increments `attempts`; result updates no longer do; the failure branch fails at 5 and keeps the same backoff schedule; rows never started (time budget) get the attempt handed back; a sweep fails rows claimed five times with no result. Test: five claim-then-crash runs leave `attempts=5`, and the next run marks the row Failed without sending.
+
+Results: sender plus phone push files 90 of 90 (was 85, plus 5 new); full API suite 1322 tests, 1318 pass, the same 4 baseline failures (`attendance-confirmation.service.test.ts`, `paper-pricing.pg.test.ts`, `printing-cash.integration.test.ts`, `printing-deferred.integration.test.ts`); `npm run typecheck` clean.
+
+Accepted by Ethan (recorded in `10-SERVER-PR.md` and `FOR-JOHN-phone-push.md`): M1 idle-expired but unrevoked sessions keep receiving type and count pushes (same owner); M2 registration has no proof of possession (high-entropy ids, type and count only). Open for John: rate limit on the phone routes, ILIKE `%` crossing `:` in dedupe patterns, migration 089 notes (no `ON DELETE` on `account_id`, no `session_id` index, role grants versus `service_role`). The statement that reviews were only inline is replaced by: inline by the building session, plus one independent security review.
+
+Task 3 (Ethan pushes and opens the draft PR) is still pending; status stays partial. Nothing pushed.
+
 ## Task Commits
 
 | Task | Name | Commit |
@@ -122,6 +136,7 @@ No code change followed the reviews beyond the two doc fixes, because every LOW 
 | 1 | Tracer: flag off on a database without 089 behaves like main | server `c99a499` |
 | 2a | Trackers, work doc, field comment | server `8895fd1` |
 | 2b | PR body and the note for John | app `fbc110f` |
+| 2c | Security hardening (three fixes, tests first) | server `3605062` |
 | 3 | Ethan pushes feat/phone-push and opens the draft PR | pending (human action) |
 
 ## Deviations from Plan
@@ -168,6 +183,6 @@ Pushed by Ethan: (pending)
 
 ## Self-Check: PASSED
 
-- Server commits `c99a499` and `8895fd1` are ancestors of the worktree HEAD (`8895fd1`); app commit `fbc110f` is an ancestor of the app HEAD.
+- Server commits `c99a499`, `8895fd1` and `3605062` are ancestors of the worktree HEAD (`3605062`); app commit `fbc110f` is an ancestor of the app HEAD.
 - Files exist: `10-SERVER-PR.md`, `FOR-JOHN-phone-push.md`, and in the worktree `phone-push.darkdeploy.test.ts`, `schema-readiness.ts`, `docs/mobile-push.md`.
 - Worktree `git status --porcelain` prints nothing; the clone `C:/Users/Ethan/Documents/github/StiOrmocLibrary` was only read.
