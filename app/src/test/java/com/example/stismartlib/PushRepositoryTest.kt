@@ -12,6 +12,7 @@ import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -195,6 +196,23 @@ class PushRepositoryTest {
         assertNull(repository.phonePushError)
         assertEquals(PushChoice.Unset, repository.phonePushChoice)
         assertFalse(repository.isPhonePushSaving)
+    }
+
+    @Test
+    fun aSlowPushRegistrationNeverHoldsUpTheDashboardRefresh() {
+        val gate = CompletableDeferred<Unit>()
+        signIn(FakePushClient(gate = gate))
+        choices.set(1, PushChoice.Yes)
+        serverReplies {
+            if (it.url.encodedPath == PHONE_PATH && it.method == "GET") 200 to """{"success":true,"data":{"available":true}}""" else 200 to OK
+        }
+
+        // The lists may fail on this stub reply; only a timeout (the spinner waiting on Firebase) fails the test.
+        val outcome = runCatching { runBlocking { withTimeout(WAIT_MS) { repository.refreshStudentData() } } }
+        gate.complete(Unit)
+
+        assertFalse(outcome.exceptionOrNull() is TimeoutCancellationException)
+        assertFalse(repository.isLoading)
     }
 
     @Test

@@ -89,6 +89,9 @@ class PushRepository(
         }
     }
 
+    /** [refresh] without waiting for it: the dashboard refresh runs it beside the lists, off its loading spinner. */
+    fun refreshInBackground(): Job = callbackScope.launch { refresh() }
+
     /** The choice stored for [accountId]; the push service reads it for the stored session, which may not be restored yet. */
     fun storedChoice(accountId: Int): PushChoice = choices.get(accountId)
 

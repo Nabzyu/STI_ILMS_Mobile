@@ -389,9 +389,9 @@ class LibraryRepository(
                 { lists.loadDashboardSummary() },
                 { lists.loadAttendancePass() },
             )
+            // Not one of the lists and not awaited: a slow FCM register must not hold the loading spinner.
+            push.refreshInBackground()
             val failures = coroutineScope {
-                // Not one of the lists: it never fails, so it must not count toward "every load failed".
-                launch { push.refresh() }
                 loads.map { load -> async { auth.failureOf(load) } }.awaitAll()
             }.filterNotNull()
             synchronized(auth.sessionWriteLock) { if (session.isStillSignedInAs(accountId)) auth.lastRefreshFailures = failures.count { (it as? ApiException)?.httpStatus != 404 } }
