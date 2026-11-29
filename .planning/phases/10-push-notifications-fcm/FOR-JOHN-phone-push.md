@@ -1,6 +1,6 @@
 # Phone push: what I need from you
 
-Hi John. This is the short version of the draft PR `feat/phone-push`. The PR body has the full detail.
+Hi John. This is the short version of the PR `feat/phone-push` (ready for review). The PR body has the full detail.
 
 ## What it does
 

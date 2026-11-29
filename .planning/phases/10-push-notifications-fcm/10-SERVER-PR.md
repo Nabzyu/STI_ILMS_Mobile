@@ -1,10 +1,10 @@
-# Draft PR for JohnBazty/StiOrmocLibrary
+# PR for JohnBazty/StiOrmocLibrary (ready for review)
 
-Branch: `feat/phone-push` (base `main`). Open as a **draft**. Ethan pushes and opens it (plan 10-08, Task 3). Copy only the part below "Title" into `gh pr create`: the title goes in `--title`, everything from "## What and why" to the end goes in `--body-file`.
+Branch: `feat/phone-push` (base `main`). Open as a normal PR, ready for review (not a draft; decided 2026-11-29). Ethan pushes and opens it (plan 10-08, Task 3). Copy only the part below "Title" into `gh pr create`: the title goes in `--title`, everything from "## What and why" to the end goes in `--body-file`.
 
 ## Title
 
-feat(notifications): phone push for the STI ILMS app (draft for review)
+feat(notifications): phone push for the STI ILMS app (ready for review)
 
 ## Body
 
