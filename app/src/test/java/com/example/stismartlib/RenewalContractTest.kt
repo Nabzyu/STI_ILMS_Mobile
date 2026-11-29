@@ -3,6 +3,7 @@ package com.example.stismartlib
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
@@ -11,6 +12,7 @@ import com.example.stismartlib.ui.dashboard.history.confirmRenewal
 import com.example.stismartlib.ui.dashboard.history.loadRenewalPreflight
 import com.example.stismartlib.ui.dashboard.history.renewalsUsedText
 import com.example.stismartlib.ui.dashboard.history.renewedNotice
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
 import okio.Buffer
@@ -19,7 +21,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import java.util.UUID
@@ -36,9 +40,12 @@ class RenewalContractTest {
     private val postBodies = ConcurrentLinkedQueue<String>()
     private val posted = AtomicBoolean(false)
 
-    /** A test replaces this to answer a path differently; null falls through to the default table. */
+    /** A test replaces this to answer a request differently; null falls through to the default table. */
     @Volatile
     private var override: (Request) -> Pair<Int, String>? = { null }
+
+    private val reloadPaths = setOf("/api/v1/borrowing/history", "/api/v1/borrowing/my-books", "/api/v1/notifications")
+    private val serverError = 500 to """{"success":false,"code":"SERVER_ERROR","message":"Try again."}"""
 
     @Before
     fun setUp() {
@@ -69,9 +76,14 @@ class RenewalContractTest {
 
     private fun ok(data: String) = 200 to """{"success":true,"data":$data}"""
 
-    private fun historyItem(status: String = "Borrowed", due: String, count: Int = 0, canRenew: Boolean? = true) =
-        """{"transactionId":31,"titleId":5,"title":"Test Book Renew","status":"$status","dueDate":"$due",""" +
-            """"renewalCount":$count,"maxRenewals":2,"canRequestRenewal":$canRenew}"""
+    private fun historyItem(
+        status: String = "Borrowed",
+        due: String,
+        count: Int = 0,
+        canRenew: Boolean? = true,
+        id: Int = 31,
+    ) = """{"transactionId":$id,"titleId":5,"title":"Test Book Renew","status":"$status","dueDate":"$due",""" +
+        """"renewalCount":$count,"maxRenewals":2,"canRequestRenewal":$canRenew}"""
 
     private fun reply(request: Request): Pair<Int, String> = override(request) ?: when (request.url.encodedPath) {
         "/api/v1/borrowing/history" -> {
@@ -158,5 +170,157 @@ class RenewalContractTest {
         val decision = runBlocking { repository.submitRenewal("31", "key-1") }
         assertFalse(eligible.copy(renewed = decision).canConfirm)
         assertFalse(eligible.copy(refusal = decision.copy(status = "Rejected")).canConfirm)
+    }
+
+    @Test
+    fun historyRowWithoutRenewalFieldsOffersNoRenew() {
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/borrowing/history") {
+                ok("""{"items":[{"transactionId":31,"titleId":5,"title":"Test Book Renew","status":"Borrowed"}]}""")
+            } else {
+                null
+            }
+        }
+
+        runBlocking { repository.loadBorrowingHistory() }
+
+        val record = repository.borrowingHistory.single()
+        assertNull(record.renewalCount)
+        assertNull(record.maxRenewals)
+        assertFalse(record.canRequestRenewal)
+        assertFalse(record.canRenew)
+    }
+
+    @Test
+    fun rowRulesRenewOnlyForBorrowedAndServerAllowed() {
+        val due = "2026-11-20T09:00:00.000Z"
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/borrowing/history") {
+                val items = listOf(
+                    historyItem("Overdue", due, id = 1),
+                    historyItem("Returned", due, id = 2),
+                    historyItem("Pending", due, id = 3),
+                    historyItem("Cancelled", due, id = 4),
+                    historyItem("Borrowed", due, canRenew = false, id = 5),
+                    historyItem("Borrowed", due, canRenew = true, id = 6),
+                )
+                ok("""{"items":[${items.joinToString(",")}]}""")
+            } else {
+                null
+            }
+        }
+
+        runBlocking { repository.loadBorrowingHistory() }
+
+        val renewable = repository.borrowingHistory.associate { it.id to it.canRenew }
+        assertEquals(mapOf("1" to false, "2" to false, "3" to false, "4" to false, "5" to false, "6" to true), renewable)
+    }
+
+    @Test
+    fun requestKeyIsSentAloneAndReusedOnRetry() {
+        val key = UUID.randomUUID().toString()
+
+        runBlocking {
+            repository.submitRenewal("31", key)
+            repository.submitRenewal("31", key)
+        }
+
+        val bodies = postBodies.toList()
+        assertEquals(2, bodies.size)
+        assertEquals(bodies[0], bodies[1])
+        assertEquals("""{"requestKey":"$key"}""", bodies[0])
+    }
+
+    @Test
+    fun requestKeyUuidMatchesServerRule() {
+        val rule = Regex("^[A-Za-z0-9_-]{1,64}$")
+        repeat(200) {
+            val key = UUID.randomUUID().toString()
+            assertTrue(key, rule.matches(key))
+        }
+    }
+
+    @Test
+    fun requestKeyBadIdSendsNothing() {
+        assertThrows(ApiException::class.java) { runBlocking { repository.submitRenewal("", "key-1") } }
+        assertThrows(ApiException::class.java) { runBlocking { repository.submitRenewal("abc", "key-1") } }
+        assertThrows(ApiException::class.java) { runBlocking { repository.preflightRenewal("x") } }
+
+        assertTrue(requests.toList().toString(), requests.isEmpty())
+    }
+
+    @Test
+    fun requestKeyReplayedApprovalIsStillApproved() {
+        override = { request ->
+            if (request.method == "POST") {
+                ok(
+                    """{"status":"Approved","idempotent":true,"decisionSummary":"The loan was renewed successfully.",""" +
+                        """"newDueAt":"2026-11-27T09:00:00.000Z","blockers":[]}""",
+                )
+            } else {
+                null
+            }
+        }
+
+        val decision = runBlocking { repository.submitRenewal("31", "key-1") }
+        val state = runBlocking { confirmRenewal(RenewDialogState(loading = false, busy = true)) { decision } }
+
+        assertTrue(decision.approved)
+        assertNotNull(state.renewed)
+        assertNull(state.error)
+        assertNull(state.refusal)
+    }
+
+    @Test
+    fun approvedFailedReloadStillReturnsTheDecision() {
+        override = { request -> if (request.url.encodedPath in reloadPaths) serverError else null }
+
+        val state = runBlocking {
+            confirmRenewal(RenewDialogState(loading = false, busy = true)) { repository.submitRenewal("31", "key-1") }
+        }
+
+        assertNull(state.error)
+        assertTrue(state.renewed?.approved == true)
+        assertEquals(requests.toList().toString(), 3, requests.count { it.startsWith("GET") })
+    }
+
+    @Test
+    fun approvedLateReloadAfterSignOutWritesNothing() {
+        override = { request ->
+            if (request.url.encodedPath in reloadPaths) {
+                repository.logout()
+                if (request.url.encodedPath == "/api/v1/borrowing/history") {
+                    ok("""{"items":[${historyItem(due = "2026-11-27T09:00:00.000Z", count = 1)}]}""")
+                } else {
+                    ok("""{"items":[{"transactionId":31,"titleId":5,"title":"Test Book Renew","status":"Borrowed"}]}""")
+                }
+            } else {
+                null
+            }
+        }
+
+        val decision = runBlocking { repository.submitRenewal("31", "key-1") }
+
+        assertTrue(decision.approved)
+        assertTrue(repository.borrowingHistory.isEmpty())
+        assertTrue(repository.myBooks.isEmpty())
+    }
+
+    @Test
+    fun errorsCancellationIsRethrown() {
+        runBlocking {
+            try {
+                confirmRenewal(RenewDialogState(busy = true)) { throw CancellationException("cancelled") }
+                fail("confirmRenewal swallowed the cancellation")
+            } catch (_: CancellationException) {
+                // expected
+            }
+            try {
+                loadRenewalPreflight(RenewDialogState()) { throw CancellationException("cancelled") }
+                fail("loadRenewalPreflight swallowed the cancellation")
+            } catch (_: CancellationException) {
+                // expected
+            }
+        }
     }
 }
