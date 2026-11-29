@@ -67,3 +67,15 @@ UI changes are checked by rendering previews on an emulator through `PreviewActi
 ## Firebase (phone push)
 
 Phone push needs the Firebase client file `app/google-services.json`. Download it from the Firebase console (Project settings, Your apps, package `com.example.stismartlib`) and save it in `app/`. It is git-ignored (`app/.gitignore`) and never committed, because this repo is public. Without the file the app still builds and runs; the `google-services` plugin is applied only when the file exists, and push stays hidden. The Firebase service-account key (used by the server to send) never goes in this repo.
+
+### Push demo mode (before the server is deployed)
+
+Until the server's phone push (StiOrmocLibrary PR #48) is live, `scripts/push-demo.mjs` sends a real push straight through Firebase to the app on a connected emulator or phone, with the same data-only `{type, count}` message the server will send.
+
+1. Install the debug build that shows the push UI: `./gradlew :app:installDebug -Ppush.debugAvailable=true`
+2. Sign in, then turn push on once (dashboard card or Profile > Phone notifications). The "not available" banner is expected: production has no push routes yet.
+3. Send, with the service-account key kept outside every repo:
+   `node scripts/push-demo.mjs --key <path-to-key.json> --type reservation_ready`
+   Types: `announcement`, `reservation_ready`, `due_soon`, `overdue`, `fine`, `clearance`, `print_ready`, `updates` (with `--count 2..999` for a combined push).
+
+It prints only the FCM status. The app drops a push while signed out, and each channel (Reminders, Announcements) shows one current notification, so a newer reminder replaces the older one.
