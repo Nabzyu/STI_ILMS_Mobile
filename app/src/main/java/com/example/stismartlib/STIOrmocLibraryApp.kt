@@ -17,6 +17,8 @@ class STIOrmocLibraryApp : Application() {
     lateinit var libraryRepository: LibraryRepository
         private set
 
+    // Written on the main thread, read by onMessageReceived on a Firebase thread.
+    @Volatile
     private var startedActivities = 0
 
     /** True while any activity is on screen; counted without a new dependency (D-22). */
