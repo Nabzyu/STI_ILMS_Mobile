@@ -77,6 +77,22 @@ internal suspend fun confirmRenewal(
     )
 }
 
+/**
+ * The server's reasons for a "no", in its order. The server copies blockers[0].message into decisionSummary,
+ * so repeats are dropped; the app never works out eligibility itself.
+ */
+internal fun renewalBlockedLines(state: RenewDialogState): List<String> {
+    state.refusal?.let { refusal ->
+        return (listOfNotNull(refusal.decisionSummary?.takeIf { it.isNotBlank() }) + refusal.blockers.map { it.message })
+            .distinct()
+            .ifEmpty { listOf(CANNOT_RENEW_NOW) }
+    }
+    val preflight = state.preflight?.takeIf { !it.canRequestRenewal } ?: return emptyList()
+    return preflight.blockers.map { it.message }.distinct().ifEmpty { listOf(CANNOT_RENEW_NOW) }
+}
+
+private const val CANNOT_RENEW_NOW = "This loan cannot be renewed right now."
+
 /** Null when the server sent no count; a null [max] means unlimited (web wording). */
 internal fun renewalsUsedText(count: Int?, max: Int?): String? = when {
     count == null -> null
@@ -150,12 +166,15 @@ internal fun RenewLoanDialogContent(
                     Spacer(modifier = Modifier.height(8.dp))
                     ElmsBanner(message = message, tone = ElmsBannerTone.Error)
                 }
-                state.refusal?.let { refusal ->
+                val blocked = renewalBlockedLines(state)
+                if (blocked.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    ElmsBanner(
-                        message = refusal.decisionSummary ?: "This loan could not be renewed.",
-                        tone = ElmsBannerTone.Error,
+                    Text(
+                        "Renewal blocked",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.error,
                     )
+                    ElmsBanner(message = blocked.joinToString("\n"), tone = ElmsBannerTone.Error)
                 }
             }
         },

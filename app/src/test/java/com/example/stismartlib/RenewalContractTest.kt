@@ -10,6 +10,7 @@ import com.example.stismartlib.support.signedInSession
 import com.example.stismartlib.ui.dashboard.history.RenewDialogState
 import com.example.stismartlib.ui.dashboard.history.confirmRenewal
 import com.example.stismartlib.ui.dashboard.history.loadRenewalPreflight
+import com.example.stismartlib.ui.dashboard.history.renewalBlockedLines
 import com.example.stismartlib.ui.dashboard.history.renewalsUsedText
 import com.example.stismartlib.ui.dashboard.history.renewedNotice
 import kotlinx.coroutines.CancellationException
@@ -322,5 +323,110 @@ class RenewalContractTest {
                 // expected
             }
         }
+    }
+
+    private val waiting = "Another borrower is waiting for this title."
+
+    private fun rejectOnPost(status: String? = "Rejected", summary: String? = waiting) {
+        val statusJson = status?.let { """"status":"$it",""" }.orEmpty()
+        val summaryJson = summary?.let { """"decisionSummary":"$it",""" }.orEmpty()
+        override = { request ->
+            if (request.method == "POST") {
+                ok(
+                    "{$statusJson$summaryJson" +
+                        """"blockers":[{"code":"RENEWAL_RESERVATION_WAITING","message":"$waiting"}]}""",
+                )
+            } else {
+                null
+            }
+        }
+    }
+
+    private fun preflightWith(blockersJson: String, canRequest: Boolean) {
+        override = { request ->
+            if (request.url.encodedPath.endsWith("/preflight")) {
+                ok("""{"renewalCount":0,"maxRenewals":2,"blockers":[$blockersJson],"canRequestRenewal":$canRequest}""")
+            } else {
+                null
+            }
+        }
+    }
+
+    @Test
+    fun rejectedReturnsDecisionWithoutReload() {
+        rejectOnPost()
+
+        val decision = runBlocking { repository.submitRenewal("31", "key-1") }
+
+        assertFalse(decision.approved)
+        assertEquals(waiting, decision.decisionSummary)
+        assertEquals(listOf("RENEWAL_RESERVATION_WAITING"), decision.blockers.map { it.code })
+        assertEquals(listOf("POST /api/v1/borrowing/31/renewals"), requests.toList())
+    }
+
+    @Test
+    fun rejectedDisablesConfirmAndShowsNoSuccess() {
+        rejectOnPost()
+        val ready = RenewDialogState(loading = false, preflight = runBlocking { repository.preflightRenewal("31") })
+
+        val state = runBlocking { confirmRenewal(ready.copy(busy = true)) { repository.submitRenewal("31", "key-1") } }
+
+        assertNotNull(state.refusal)
+        assertNull(state.renewed)
+        assertFalse(state.canConfirm)
+        // The server copies blockers[0].message into decisionSummary; the dialog must not say it twice.
+        assertEquals(listOf(waiting), renewalBlockedLines(state))
+    }
+
+    @Test
+    fun rejectedUnknownStatusIsNotApproved() {
+        for (status in listOf("Denied", "", null)) {
+            rejectOnPost(status = status)
+            val ready = RenewDialogState(loading = false, preflight = runBlocking { repository.preflightRenewal("31") })
+
+            val state = runBlocking { confirmRenewal(ready) { repository.submitRenewal("31", "key-1") } }
+
+            assertFalse("status $status", state.refusal?.approved == true)
+            assertNotNull("status $status", state.refusal)
+            assertNull("status $status", state.renewed)
+        }
+    }
+
+    @Test
+    fun preflightBlockersKeepServerOrder() {
+        preflightWith(
+            """{"code":"B1","message":"First reason."},{"code":"B2","message":"Second reason."},""" +
+                """{"code":"B4","message":"  "},{"code":"B3","message":"Third reason."},""" +
+                """{"code":"B5","message":"Broken {internal} text"}""",
+            canRequest = false,
+        )
+
+        val state = runBlocking { loadRenewalPreflight(RenewDialogState()) { repository.preflightRenewal("31") } }
+
+        assertEquals(listOf("B1", "B2", "B3", "B5"), state.preflight?.blockers?.map { it.code })
+        assertFalse(state.canConfirm)
+        assertEquals(
+            listOf("First reason.", "Second reason.", "Third reason.", "This loan cannot be renewed right now."),
+            renewalBlockedLines(state),
+        )
+    }
+
+    @Test
+    fun preflightNotEligibleWithoutBlockersShowsFallback() {
+        preflightWith("", canRequest = false)
+
+        val state = runBlocking { loadRenewalPreflight(RenewDialogState()) { repository.preflightRenewal("31") } }
+
+        assertFalse(state.canConfirm)
+        assertEquals(listOf("This loan cannot be renewed right now."), renewalBlockedLines(state))
+    }
+
+    @Test
+    fun preflightEligibleShowsNoBlockedLines() {
+        val state = runBlocking { loadRenewalPreflight(RenewDialogState()) { repository.preflightRenewal("31") } }
+
+        assertTrue(state.canConfirm)
+        assertTrue(renewalBlockedLines(state).isEmpty())
+        assertTrue(renewalBlockedLines(RenewDialogState()).isEmpty())
     }
 }
