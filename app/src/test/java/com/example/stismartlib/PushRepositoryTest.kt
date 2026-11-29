@@ -206,9 +206,11 @@ class PushRepositoryTest {
             withTimeout(WAIT_MS) {
                 val running = async { repository.enablePhonePush() }
                 while (!repository.isPhonePushSaving) yield()
-                repository.logout()?.join()
+                // The sign-out's FCM unregister waits for the register in flight, so it is joined after Firebase answers.
+                val signOut = repository.logout()
                 gate.complete(Unit)
                 running.await()
+                signOut?.join()
             }
         }
 

@@ -12,7 +12,10 @@ import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import okhttp3.Request
@@ -35,6 +38,26 @@ private const val LEGACY_REVOKE_PATH = "/api/v1/auth/device/logout"
 private const val REFRESH_REVOKE_PATH = "/api/v1/auth/refresh/revoke"
 private const val OK = """{"success":true,"data":{"signedOut":true}}"""
 private const val LONG_AGO = 1_000L
+private const val RACE_WINDOW_MS = 300L
+
+/** Records FCM calls in order; unregister() waits for [gate]. */
+private class OrderedPushClient(val gate: CompletableDeferred<Unit>) : PushClient {
+    val calls = ConcurrentLinkedQueue<String>()
+    val unregisterStarted = CompletableDeferred<Unit>()
+
+    override fun isSupported() = true
+
+    override suspend fun register(): String {
+        calls.add("register")
+        return "fid-2"
+    }
+
+    override suspend fun unregister() {
+        unregisterStarted.complete(Unit)
+        gate.await()
+        calls.add("unregister")
+    }
+}
 
 /** PSH-08: sign-out removes the phone's registration with the old bearer, never slows sign-out and never costs the next session. */
 class PushSignOutTest {
@@ -211,6 +234,56 @@ class PushSignOutTest {
         assertTrue(job.isCancelled)
         assertEquals(listOf("DELETE $PHONE_PATH"), sent())
         assertEquals(0, client.unregisterCalls)
+    }
+
+    /** The next student signs in on this phone and chose Yes. */
+    private fun signInAs(accountId: Int) {
+        store.save("token-$accountId", accountId, "TEST000$accountId", "Test $accountId", "Student")
+        repository.session = LibrarySession(isAuthenticated = true, accountId = accountId, schoolId = "TEST000$accountId")
+        choices.set(accountId, PushChoice.Yes)
+    }
+
+    @Test
+    fun aSignInBeforeTheLateUnregisterKeepsTheNewRegistration() {
+        val revokeSent = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        replyWith {
+            if (it.url.encodedPath == LEGACY_REVOKE_PATH) {
+                revokeSent.countDown()
+                release.await(WAIT_MS, TimeUnit.MILLISECONDS)
+            }
+            200 to OK
+        }
+
+        val job = repository.logout()
+        assertTrue(revokeSent.await(WAIT_MS, TimeUnit.MILLISECONDS))
+        signInAs(2)
+        runBlocking { repository.enablePhonePush() }
+        release.countDown()
+        join(job)
+
+        assertEquals(1, client.registerCalls)
+        assertEquals("account 1's late unregister must not undo account 2's register", 0, client.unregisterCalls)
+    }
+
+    @Test
+    fun aSignInDuringTheUnregisterRegistersOnlyAfterIt() {
+        val fcm = OrderedPushClient(gate = CompletableDeferred())
+        signIn(PushChoice.Yes, pushClient = fcm)
+
+        val job = repository.logout()
+        runBlocking {
+            withTimeout(WAIT_MS) { fcm.unregisterStarted.await() }
+            signInAs(2)
+            val enabling = launch(Dispatchers.IO) { repository.enablePhonePush() }
+            // Without the lock account 2 would register at once, before account 1's unregister finishes.
+            delay(RACE_WINDOW_MS)
+            fcm.gate.complete(Unit)
+            withTimeout(WAIT_MS) { enabling.join() }
+        }
+        join(job)
+
+        assertEquals(listOf("unregister", "register"), fcm.calls.toList())
     }
 
     @Test

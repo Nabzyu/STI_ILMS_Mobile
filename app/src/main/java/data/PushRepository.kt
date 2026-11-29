@@ -16,6 +16,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Sign-out push work (D-15): [removeFromServer] runs with the old bearer before the session revoke, [afterRevoke] after it. */
@@ -42,6 +44,9 @@ class PushRepository(
 ) {
     // Firebase calls onRegistered on its own thread, at any time; the work gets its own scope and never throws.
     private val callbackScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
+
+    // One FCM register or sign-out unregister at a time, so a signed-out account's late unregister cannot follow the next sign-in's register.
+    private val fcmLock = Mutex()
 
     var currentChoice by mutableStateOf(PushChoice.Unset)
         private set
@@ -109,7 +114,7 @@ class PushRepository(
     }
 
     private suspend fun registerAndSend(accountId: Int) {
-        val id = client.register()
+        val id = fcmLock.withLock { client.register() }
         // The student may have signed out or switched while Firebase answered.
         if (auth.session.isStillSignedInAs(accountId)) {
             ApiClient.unwrap(ApiClient.api.registerPushPhone(PushPhoneRegisterRequest(id)))
@@ -126,7 +131,8 @@ class PushRepository(
         if (!isSupported || choices.get(accountId) != PushChoice.Yes) return null
         return PushSignOutStep(
             removeFromServer = { api, token -> api.signOutPushPhone("Bearer $token") },
-            afterRevoke = { client.unregister() },
+            // A sign-in that came first (this or another account) owns FCM delivery now: its register must not be undone.
+            afterRevoke = { fcmLock.withLock { if (!auth.session.isAuthenticated) client.unregister() } },
         )
     }
 
