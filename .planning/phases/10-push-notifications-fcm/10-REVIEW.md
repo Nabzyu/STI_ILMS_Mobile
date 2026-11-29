@@ -205,3 +205,28 @@ private fun requestOpenIfTapped(intent: Intent?) {
 _Reviewed: 2026-11-29_
 _Reviewer: Claude (gsd-code-reviewer)_
 _Depth: standard_
+
+---
+
+## Fixes applied
+
+**Fixed:** 2026-11-29 by gsd-code-fixer (scope: all, approved by Ethan 2026-11-29). All 11 findings fixed, none skipped.
+**Where verification ran:** the main checkout (`workflow.use_worktrees=false`). `./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest` passed with 381 tests per variant (baseline 375; 6 new). The debug suite was rerun 5 times with `--rerun`. `:app:assembleDebug` passed and `graphify update .` ran.
+
+| Finding | Commit(s) | What changed |
+|---------|-----------|--------------|
+| WR-01 | `6acdb38` | Sign-out order is now: local clear, push DELETE with the old bearer, session revoke, FCM unregister last (`PushSignOutStep.removeFromServer` / `afterRevoke`). In `logout()` each push step is best effort and stops only when the job itself is cancelled (`coroutineContext.ensureActive()`). `FirebasePushClient.blocking` turns a cancelled Firebase task into `PUSH_UNAVAILABLE` unless the caller is really cancelled. The old `aCancelledPushStepPropagatesInsteadOfBeingSwallowed` is replaced by three tests: a cancelled Firebase task still sends the revoke, the slow unregister starts only after the revoke, and a really cancelled job stops before the revoke. |
+| WR-02 | `30ac06b` | The client unregister is kept but guarded. FCM `register()` and the sign-out unregister share one `Mutex`, and the unregister is skipped when any session is signed in by the time it runs. Two new tests cover a sign-in before the late unregister (no unregister) and a sign-in during the unregister (the register waits for it). Each test was confirmed by a mutation. Accepted limit: if the next account chose No or Unset, the phone stays FCM-registered but has no server row, so nothing is sent (D-30 also drops a stray push). |
+| WR-03 | `edc97ab`, `d7762c9` | `refreshStudentData` starts `push.refreshInBackground()` on the push callback scope instead of awaiting it, so the spinner no longer waits on Firebase. New test, confirmed by a mutation: a gated register no longer holds up the refresh, and the remembered Yes is still registered. Follow-up: an internal `pushCheck` Job handle lets tests join the background check. Without it, `PushChoiceSurvivesLogoutTest` and `PushAvailabilityTest` raced it, and its late requests leaked into `RefreshConcurrencyTest`, which failed intermittently. |
+| WR-04 | `465e27c` | The remembered-Yes registration in `refresh()` passes `setError = { pushError = it }` with the Turn on fallback, so a later success clears the old banner. New test, confirmed by a mutation. Side effect: a failed background registration for a remembered Yes now shows that banner in Profile. |
+| WR-05 | `4c91aac` | `requestOpenIfTapped` ignores `FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY` and removes `open_notifications` once read. Needs a device check (no JVM test is possible). |
+| WR-06 | `9cad533` | Background-refresh tests assert `!job.isCancelled`; deleting the try/catch fails 2 tests. The late-reply test now answers with a 401 `JWT_INVALID` for account 1's old bearer and asserts that account 2's session survives and that the single PUT carried `token-a`. Disabling the old-token check in `ApiClient` fails it. |
+| WR-07 | `64a10da` | The row's `LaunchedEffect` and `LibraryRepository.loadPhonePushChoice` were removed, and `PushRepository.loadChoice` is now private to `refresh()`. This is safe because the row composes only when availability is `Available`, which `refresh()` sets only after loading the same account's choice, and `clear()` resets both. Tests call `push.refresh()` instead. |
+| IN-01 | `a40edf0` | `startedActivities` is `@Volatile`. The gap during rotation is accepted. |
+| IN-02 | `79b0b6f` | `pushRefreshScope` has a no-op `CoroutineExceptionHandler`. |
+| IN-03 | `38ff5a5` | Turn on runs on the dashboard destination's `LocalLifecycleOwner.current.lifecycleScope` instead of the card's `rememberCoroutineScope`, so the card leaving composition no longer cancels the coroutine before the toast. Uses `androidx.lifecycle.compose` from navigation-compose (no new catalog entry). Only `PushOptInCard.kt` changed (D-28). Needs a device check. |
+| IN-04 | `13f1129` | The Profile switch is on only when the choice is Yes and `areNotificationsEnabled()`, re-read on every resume (`LifecycleResumeEffect`). A blocked Yes shows off, and turning it on goes to the existing `OpenSettings` path. Needs a device check. |
+
+`DashboardScreen.kt` and `DashboardOverviewScreen.kt` were not touched (D-28). In `AuthSessionRepository` only `logout()`, `revokeServerSession()` (new defaulted `afterRevoke` parameter), the new `bestEffort()` helper and the hook type changed, which keeps the overlap with PR #39 small.
+
+_Fixer: Claude (gsd-code-fixer), iteration 1_
