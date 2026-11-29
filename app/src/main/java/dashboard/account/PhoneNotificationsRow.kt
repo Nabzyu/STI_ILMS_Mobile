@@ -18,7 +18,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,8 +42,6 @@ fun PhoneNotificationsRow(modifier: Modifier = Modifier) {
     val repository = rememberLibraryRepository()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-
-    LaunchedEffect(repository.session.accountId) { repository.loadPhonePushChoice() }
 
     val enable: () -> Unit = { scope.launch { repository.enablePhonePush() } }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->

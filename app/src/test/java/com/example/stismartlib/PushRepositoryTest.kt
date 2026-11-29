@@ -155,7 +155,7 @@ class PushRepositoryTest {
         choices.set(1, PushChoice.Yes)
         choices.set(2, PushChoice.No)
 
-        repository.loadPhonePushChoice()
+        runBlocking { repository.push.refresh() }
 
         assertEquals(PushChoice.Yes, repository.phonePushChoice)
     }

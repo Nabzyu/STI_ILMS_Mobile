@@ -86,8 +86,6 @@ class LibraryRepository(
 
     fun declinePhonePush() = push.decline()
 
-    fun loadPhonePushChoice() = push.loadChoice()
-
     /** Firebase reports a new or changed phone id; sent to the server only for a signed-in account that chose Yes. */
     fun onPushRegistered(installationId: String) = push.onRegistered(installationId)
 

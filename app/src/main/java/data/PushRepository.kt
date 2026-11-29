@@ -62,7 +62,7 @@ class PushRepository(
     val isSupported: Boolean get() = client.isSupported()
 
     /** Shows the stored answer of the signed-in account (the state itself resets at sign-out). */
-    fun loadChoice() {
+    private fun loadChoice() {
         val accountId = auth.session.accountId
         synchronized(auth.sessionWriteLock) {
             if (auth.session.isStillSignedInAs(accountId)) currentChoice = choices.get(accountId)

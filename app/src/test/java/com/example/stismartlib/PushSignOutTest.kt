@@ -111,7 +111,8 @@ class PushSignOutTest {
 
     @Test
     fun signOutClearsLocallyThenDeletesThenRevokes() {
-        repository.loadPhonePushChoice()
+        runBlocking { repository.push.refresh() }
+        requests.clear()
         assertEquals(PushChoice.Yes, repository.phonePushChoice)
 
         val job = repository.logout()
