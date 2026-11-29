@@ -429,4 +429,107 @@ class RenewalContractTest {
         assertTrue(renewalBlockedLines(state).isEmpty())
         assertTrue(renewalBlockedLines(RenewDialogState()).isEmpty())
     }
+
+    private fun failPost(status: Int, code: String, message: String) {
+        override = { request ->
+            if (request.method == "POST") status to """{"success":false,"code":"$code","message":"$message"}""" else null
+        }
+    }
+
+    private fun confirmOnce(state: RenewDialogState, key: String = "key-1") =
+        runBlocking { confirmRenewal(state.copy(busy = true)) { repository.submitRenewal("31", key) } }
+
+    private fun eligible() = runBlocking { loadRenewalPreflight(RenewDialogState()) { repository.preflightRenewal("31") } }
+
+    @Test
+    fun errorsRateLimitKeepsServerCopy() {
+        val message = "Too many renewal requests. Please wait 15 minutes."
+        failPost(429, "RENEWAL_RATE_LIMITED", message)
+        val ready = eligible()
+
+        val first = confirmOnce(ready)
+        val second = confirmOnce(first)
+
+        assertEquals(message, first.error)
+        assertNotNull(first.preflight)
+        assertTrue(first.canConfirm)
+        assertFalse(first.stopped)
+        assertEquals(2, postBodies.size)
+        assertEquals(postBodies.first(), postBodies.last())
+        assertNotNull(second.error)
+    }
+
+    @Test
+    fun errorsLibraryClosedKeepsSessionAndCopy() {
+        val message = "The library is currently closed (Sunday). Student and faculty accounts are in view-only mode."
+        failPost(403, "LIBRARY_CLOSED_VIEW_ONLY", message)
+
+        val state = confirmOnce(eligible())
+
+        assertEquals(message, state.error)
+        assertTrue(state.canConfirm)
+        assertTrue(repository.session.isAuthenticated)
+        assertNotNull(store.getToken())
+    }
+
+    @Test
+    fun errorsKeyConflictMapsToCloseAndRetryCopy() {
+        failPost(409, "RENEWAL_REQUEST_KEY_CONFLICT", "This request key is already in use.")
+
+        val state = confirmOnce(eligible())
+
+        assertEquals("This renewal could not be completed. Close this window and try again.", state.error)
+        assertTrue(state.stopped)
+        assertFalse(state.canConfirm)
+    }
+
+    @Test
+    fun errorsFinalCodesStopConfirm() {
+        val cases = listOf(
+            Triple(409, "RENEWAL_CONCURRENT_UPDATE", "The loan changed during renewal. No changes were made."),
+            Triple(404, "RENEWAL_LOAN_NOT_FOUND", "This loan was not found."),
+        )
+        for ((status, code, message) in cases) {
+            failPost(status, code, message)
+
+            val state = confirmOnce(eligible())
+
+            assertEquals(code, message, state.error)
+            assertTrue(code, state.stopped)
+            assertFalse(code, state.canConfirm)
+        }
+    }
+
+    @Test
+    fun errorsServerFailureStaysRetryable() {
+        failPost(500, "SERVER_ERROR", "Try again.")
+
+        val state = confirmOnce(eligible())
+
+        assertNotNull(state.error)
+        assertFalse(state.stopped)
+        assertTrue(state.canConfirm)
+    }
+
+    @Test
+    fun errorsOfflineShowsOfflineCopy() {
+        override = { request -> if (request.method == "POST") throw java.io.IOException("no route") else null }
+
+        val state = confirmOnce(eligible())
+
+        assertEquals("Unable to reach the library service. Check your internet connection and try again.", state.error)
+        assertTrue(state.canConfirm)
+    }
+
+    @Test
+    fun errorsPreflightFailureLeavesConfirmDisabled() {
+        override = { request -> if (request.url.encodedPath.endsWith("/preflight")) serverError else null }
+
+        val state = eligible()
+
+        assertNotNull(state.error)
+        assertFalse(state.loading)
+        assertNull(state.preflight)
+        assertFalse(state.canConfirm)
+    }
 }

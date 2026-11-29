@@ -41,4 +41,25 @@ class UserFacingErrorsTest {
             userFacingMessage(IOException("failed to connect")),
         )
     }
+
+    @Test
+    fun renewalKeyConflict() {
+        assertEquals(
+            "This renewal could not be completed. Close this window and try again.",
+            userFacingMessage(ApiException("This request key is already in use.", "RENEWAL_REQUEST_KEY_CONFLICT")),
+        )
+    }
+
+    @Test
+    fun renewalRateLimitedKeepsServerCopy() {
+        val message = "Too many renewal requests. Please wait 15 minutes."
+        assertEquals(message, userFacingMessage(ApiException(message, "RENEWAL_RATE_LIMITED")))
+    }
+
+    @Test
+    fun libraryClosedKeepsServerCopy() {
+        val message = "The library is currently closed (Sunday). Student and faculty accounts are in view-only mode " +
+            "and cannot submit borrowing, check-in, reservation, or printing transactions until the library reopens."
+        assertEquals(message, userFacingMessage(ApiException(message, "LIBRARY_CLOSED_VIEW_ONLY")))
+    }
 }

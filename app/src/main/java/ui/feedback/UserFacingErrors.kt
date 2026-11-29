@@ -66,6 +66,8 @@ fun userFacingMessage(
                 "This sign-in changed or timed out. Sign in again to continue."
             "DEVICE_ORIGIN" ->
                 "Sign-in from the app is not available right now. Please use the library website."
+            "RENEWAL_REQUEST_KEY_CONFLICT" ->
+                "This renewal could not be completed. Close this window and try again."
             in SessionEndingCodes, SESSION_IDLE_CODE ->
                 sessionEndedMessage(error.code)
             "JWT_ROLE_FORBIDDEN" ->

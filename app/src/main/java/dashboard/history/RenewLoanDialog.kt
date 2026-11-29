@@ -21,6 +21,7 @@ import com.example.stismartlib.data.models.BorrowingRecord
 import com.example.stismartlib.data.models.RenewalDecision
 import com.example.stismartlib.data.models.RenewalPreflight
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.feedback.userFacingMessage
@@ -37,10 +38,12 @@ internal data class RenewDialogState(
     val refusal: RenewalDecision? = null,
     val renewed: RenewalDecision? = null,
     val busy: Boolean = false,
+    /** Set by an error the server answers the same way every time; Confirm stays off for this dialog. */
+    val stopped: Boolean = false,
 ) {
     /** Only the server's preflight verdict enables Confirm; a refusal or a finished renewal closes the door. */
     val canConfirm: Boolean
-        get() = preflight?.canRequestRenewal == true && refusal == null && renewed == null && !busy && !loading
+        get() = preflight?.canRequestRenewal == true && refusal == null && renewed == null && !busy && !loading && !stopped
 }
 
 internal suspend fun loadRenewalPreflight(
@@ -56,6 +59,17 @@ internal suspend fun loadRenewalPreflight(
         error = userFacingMessage(error, "Renewal details could not be loaded. Close this window and try again."),
     )
 }
+
+// The server answers this key or this loan the same way every time, so Confirm stays off; closing and
+// reopening gives a fresh preflight and a new key.
+private val FINAL_RENEWAL_CODES = setOf(
+    "RENEWAL_REQUEST_KEY_CONFLICT",
+    "RENEWAL_CONCURRENT_UPDATE",
+    "RENEWAL_STATE_INCONSISTENT",
+    "RENEWAL_LOAN_NOT_FOUND",
+    "RENEWAL_VALIDATION_FAILED",
+    "RENEWAL_PROFILE_NOT_LINKED",
+)
 
 /** A failed send keeps the preflight, so Confirm works again with the same request key. */
 internal suspend fun confirmRenewal(
@@ -74,6 +88,7 @@ internal suspend fun confirmRenewal(
     state.copy(
         busy = false,
         error = userFacingMessage(error, "The renewal request could not be sent. Please try again."),
+        stopped = (error as? ApiException)?.code in FINAL_RENEWAL_CODES,
     )
 }
 
