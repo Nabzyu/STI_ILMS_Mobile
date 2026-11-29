@@ -53,6 +53,17 @@ Filled in by the planner per task. Behaviour-to-test map from research:
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
+Per-task assignment (planner, 2026-11-29):
+
+| Task | Requirements | Tests added | Verify |
+|------|--------------|-------------|--------|
+| 11-01 T1 (tracer) | RNW-01..05, RNW-08 | historyRowParsesRenewalFieldsAndOffersRenew, approvedRenewalPostsKeyAndReloadsInOrder, approvedNoticeAndUsageCopy, preflightConfirmOnlyWhenEligibleAndIdle | RenewalContractTest + LogoutClearsStateTest + LibraryRepositoryFacadeTest + assembleDebug |
+| 11-01 T2 | RNW-01, RNW-02, RNW-04, RNW-05, RNW-08 | historyRowWithoutRenewalFields…, rowRulesRenewOnly…, requestKey* (4), approvedFailedReload…, approvedLateReloadAfterSignOut…, errorsCancellationIsRethrown | RenewalContractTest + LogoutClearsStateTest, then full suite |
+| 11-02 T1 | RNW-03, RNW-06 | rejected* (3), preflightBlockersKeepServerOrder, preflightNotEligibleWithoutBlockersShowsFallback | RenewalContractTest + LogoutClearsStateTest + assembleDebug |
+| 11-02 T2 | RNW-07, RNW-08 | errors* (7) in RenewalContractTest, including final codes stopping Confirm; 3 in UserFacingErrorsTest | quick run command, then full suite |
+| 11-03 T1 | RNW-02, RNW-03, RNW-08 | rowRulesRenewedLabelNeedsBothCounts; PreviewActivity captures in build/uishots/ | RenewalContractTest + assembleDebug, full suite, capture listing |
+| 11-03 T2 | RNW-05 (live) | none (Ethan's approved production renewal) | resume signal |
+
 ---
 
 ## Wave 0 Requirements

@@ -325,15 +325,21 @@ Web reference copy to mirror (verified `RenewLoanDialog.tsx` / `BorrowingHistory
 
 All other claims above are tagged `[VERIFIED]` against files opened this session (server `renewal.service.ts`, `renewal.validation.ts`, `renewal.repository.ts`, `circulation.routes.ts`, `circulation.controller.ts`, `circulation.service.ts`, `app.js`, `library-schedule-guard.ts`, `env.js`; web `types.ts`, `circulation-api.ts`, `RenewLoanDialog.tsx`, `BorrowingHistory.tsx`, `loan-time.ts`; app `DashboardListsRepository.kt`, `RepositoryHelpers.kt`, `BorrowingHistoryScreen.kt`, `LibraryDtos.kt`, `ApiClient.kt`, `SessionErrors.kt`, `UserFacingErrors.kt`, `LogoutClearsStateTest.kt`, `TestDoubles.kt`).
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Live approved-renewal UAT.**
    - Known: a real approval needs a Borrowed loan on the test account (a librarian checks a book out), and a renewal writes to production (decision row, `renewal_count+1`, staff notification). That is a production write, close to the "no borrow submits on production" rule.
    - Unclear: whether Ethan will accept one real renewal on a librarian-checked-out loan during library hours.
    - Recommendation: make it a single `checkpoint:human-verify` task at the end of the phase; everything else is covered by unit tests with `routedLibraryApi`.
+   - **RESOLVED:** Ethan accepted one real renewal, approved by him and performed by him: 11-03-PLAN.md Task 2 (`checkpoint:human-verify`, gate blocking).
 2. **History date shows the UTC date (`take(10)`).** Latent for early-morning due times; outside Phase 11. Recommend noting it in a backlog item, not fixing here.
+   - **RESOLVED:** not fixed in Phase 11; recorded as the backlog note required in the 11-03-PLAN.md `<output>` (11-03-SUMMARY.md).
 3. **Faculty "Renewed X of Y" mismatch with preflight.** Server-side inconsistency (history uses `policy.maxRenewals`, preflight uses the faculty role limit). Tell John; app follows the server flag.
+   - **RESOLVED:** the app shows the server's numbers as sent (11-03-PLAN.md Task 1, `renewedRowLabel`); reported under "Findings for John" in the 11-03-PLAN.md `<output>` (11-03-SUMMARY.md).
 4. **ROADMAP wording:** change "A `Denied` decision (HTTP 200)" to "A `Rejected` decision". One-line doc edit by the planner/orchestrator.
+   - **RESOLVED:** the ROADMAP.md Phase 11 goal already says "A `Rejected` decision (HTTP 200)"; no edit needed. The app treats anything but Approved as a refusal (11-01-PLAN.md Task 1 step 3, 11-02-PLAN.md Task 1).
+5. **Phase 10 push for the renewal notification** (from "Other app state"): whether the server's renewal-approved notification row also triggers a phone push.
+   - **RESOLVED:** out of scope for Phase 11; it depends on John's PR #48 dispatcher, which is not on `origin/main`. The app only reloads the notifications list after an approval (11-01-PLAN.md Task 1 step 4).
 
 ## Environment Availability
 
