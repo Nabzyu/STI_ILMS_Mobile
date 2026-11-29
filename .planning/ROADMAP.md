@@ -21,7 +21,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 7: Mobile Session Refresh Token**
 - [ ] **Phase 8: App Update Check**
 - [ ] **Phase 9: Offline Attendance QR**
-- [ ] **Phase 10: Push Notifications (FCM)**
+- [x] **Phase 10: Push Notifications (FCM)** (completed 2026-11-29)
 
 ## Phase Details
 
@@ -185,7 +185,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 7. Mobile Session Refresh Token | 10/11 | In Progress | - |
 | 8. App Update Check | 0/TBD | Not started | - |
 | 9. Offline Attendance QR | 0/TBD | Not started | - |
-| 10. Push Notifications (FCM) | 11/11 | In Progress | - |
+| 10. Push Notifications (FCM) | 11/11 | Complete    | 2026-11-29 |
 
 ### Phase 7: Mobile Session Refresh Token
 
@@ -245,7 +245,7 @@ Plans:
 **Goal:** Students get phone notifications (reservation ready, due soon, overdue) through Firebase Cloud Messaging, even with the app closed. Reverses the 2026-11-16 "no FCM, SMTP email only" decision (2026-11-24). Server side (StiOrmocLibrary, draft PR for JohnBazty off `main`, independent of PR #39; migration only after his approval): device-token table, register/unregister endpoints, FCM sends from the existing cron jobs. App side: Firebase messaging, Android 13+ notification permission, token unregistered on sign-out so a shared phone never gets the previous account's notifications, generic lock-screen text with details loaded in the app. Ethan or John creates the Firebase project; the service-account key lives only as a Vercel secret.
 **Requirements**: SRV-04, SRV-05, SRV-06, SRV-07, SRV-08, SRV-09, SRV-10, SRV-11, SRV-12, PSH-01, PSH-02, PSH-03, PSH-04, PSH-05, PSH-06, PSH-07, PSH-08, PSH-09, PSH-10, PSH-11, PSH-12, PSH-13
 **Depends on:** Phase 6 (independent of Phase 7; sign-out edit may need a small rebase after PR #39 merges)
-**Plans:** 11/11 plans executed
+**Plans:** 11/11 plans complete
 
 Plans:
 **Wave 1**
