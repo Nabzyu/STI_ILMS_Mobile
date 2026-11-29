@@ -90,7 +90,7 @@ App:
 - [x] **PSH-10**: Data-only message shows a safe title, private on the lock screen; combined text for several updates
 - [x] **PSH-11**: Two channels: Reminders and Announcements
 - [ ] **PSH-12**: No banner while the app is open and signed in; the list refreshes in place
-- [ ] **PSH-13**: Tap opens the Notifications list, after sign-in if signed out
+- [x] **PSH-13**: Tap opens the Notifications list, after sign-in if signed out
 
 ## v2 Requirements
 
@@ -181,7 +181,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PSH-10 | Phase 10 | Complete |
 | PSH-11 | Phase 10 | Complete |
 | PSH-12 | Phase 10 | Pending |
-| PSH-13 | Phase 10 | Pending |
+| PSH-13 | Phase 10 | Complete |
 
 **Coverage:**
 - v1 requirements: 56 total (10 added 2026-11-16 for Phase 7, 22 added 2026-11-24 for Phase 10)
