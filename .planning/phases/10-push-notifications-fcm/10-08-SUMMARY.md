@@ -129,6 +129,17 @@ Accepted by Ethan (recorded in `10-SERVER-PR.md` and `FOR-JOHN-phone-push.md`): 
 
 Task 3 (Ethan pushes and opens the draft PR) is still pending; status stays partial. Nothing pushed.
 
+## Decided questions built (2026-11-29, D-32 to D-35)
+
+Ethan answered John's open PR questions (10-CONTEXT.md D-32..D-35). Tests first (7 red), then code, one server commit `6397326` (`feat(notifications): phone push skips ended semesters, Students and Faculty only, migration cascade`).
+
+- **D-32 semester ended.** The rule of `semesterAccessEnded` (`enrollment-policy.ts`: the account's latest `enrollment_semester_members` row, semester `ended_at` set or `scheduled_end_at` passed) is now a clause of the shared `LIVE_DEVICE_SQL`, so ENQUEUE, CLAIM, the held count and the sweep all use it; the sweep switches the phone off on the next run. Choice: inside the shared liveness SQL (not a separate sweep), because every statement already composes it. It applies to Student and Faculty (the existing rule exempts neither) and only while `ENROLLMENT_ROSTER_ENABLED` is on, like the function (`bind()` strips the clause otherwise, since the SQL cannot read the env). One difference: it compares with the job clock instead of `clock_timestamp()`, so tests can fix the time; in production they are equal.
+- **D-33 roles.** `register` throws 403 `PHONE_PUSH_ROLE_NOT_ALLOWED` for any identity role except Student and Faculty (after the availability check, before the session check). `GET` and `DELETE` unchanged.
+- **D-34 migration 089** (still an unapplied draft): `account_id ... ON DELETE CASCADE` written into the `CREATE TABLE`, plus `CREATE INDEX IF NOT EXISTS phone_push_devices_session_idx`. Safe to run twice (tested).
+- **Tests added (9):** ended-early and past-scheduled-end for Student and Faculty get no push and the phone goes inactive (4), a running semester still pushes, only the latest semester counts, enrollment off changes nothing (3), role matrix on `PUT` (Student, Faculty 200; Librarian, Staff, Admin 403, with `GET` and `DELETE` 200), migration index plus account-delete cascade.
+- **Results:** phone push files plus `fcm-sender.test.ts` 99 of 99 (was 90); full API suite 1331 tests, 1327 pass, the same 4 baseline failures (`attendance-confirmation.service.test.ts`, `paper-pricing.pg.test.ts`, `printing-cash.integration.test.ts`, `printing-deferred.integration.test.ts`); `npm run typecheck` clean. `docs/mobile-push.md` updated.
+- **Planning docs:** `10-SERVER-PR.md` and `FOR-JOHN-phone-push.md` now carry a "Decided with Ethan (2026-11-29)" list instead of open questions: 1, 5, 10 built; 2, 3, 4, 7 kept as built; 6, 8, 9 decided not now (John may still ask). Grants against `service_role` remain a confirmation for John.
+
 ## Task Commits
 
 | Task | Name | Commit |
@@ -137,6 +148,7 @@ Task 3 (Ethan pushes and opens the draft PR) is still pending; status stays part
 | 2a | Trackers, work doc, field comment | server `8895fd1` |
 | 2b | PR body and the note for John | app `fbc110f` |
 | 2c | Security hardening (three fixes, tests first) | server `3605062` |
+| 2d | Decided questions built: semester end, role gate, migration cascade and index (D-32..D-34) | server `6397326` |
 | 3 | Ethan pushes feat/phone-push and opens the draft PR | pending (human action) |
 
 ## Deviations from Plan

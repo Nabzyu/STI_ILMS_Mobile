@@ -10,7 +10,7 @@ feat(notifications): phone push for the STI ILMS app (draft for review)
 
 ## What and why
 
-The STI ILMS Android app can now show a phone notification when something time-sensitive happens, even with the app closed. The web's browser push and the emails are unchanged. This PR is the server half. It is for Students and Faculty.
+The STI ILMS Android app can now show a phone notification when something time-sensitive happens, even with the app closed. The web's browser push and the emails are unchanged. This PR is the server half. It is for Students and Faculty: `PUT /push/phone` answers 403 `PHONE_PUSH_ROLE_NOT_ALLOWED` for other roles.
 
 What gets a push (the set is fixed, decided with Ethan): a new announcement, a reservation ready for pickup, a loan due soon (12 hours and 1 hour reminders, also after a renewal), an overdue loan, a new fine, a clearance change (cleared, blocked or revoked), and a print job ready for pickup. Fines follow one rule: a violation pushes only when it carries a fine. A warning with no fine stays in the in-app list only. Everything else (attendance, returns, receipts, payments, system notices, other reservation and print statuses) stays in-app only.
 
@@ -27,7 +27,7 @@ How it works in short: a phone registers once (`PUT /api/v1/notifications/push/p
 
 Everything new is behind `MOBILE_PUSH_ENABLED`. With the flag unset the server behaves like `main`: `GET`, `PUT` and `DELETE` on `/push/phone` answer 404 `PHONE_PUSH_DISABLED`, the `phone-push` job returns `{configured:false}` without running any SQL, and `/api/health` does not require the new tables. So the code can be deployed before the migration is applied.
 
-1. Apply `database/supabase/089_phone_push.sql` (additive, safe to run twice, row level security on, no access for `anon` or `authenticated`).
+1. Apply `database/supabase/089_phone_push.sql` (additive, safe to run twice, row level security on, no access for `anon` or `authenticated`, account foreign key `ON DELETE CASCADE`, index on `session_id`).
 2. Deploy the code with the flag off.
 3. Set `FCM_PROJECT_ID` and `FCM_SERVICE_ACCOUNT_JSON` as Vercel secrets. The second one is a service-account key for the Firebase project, as one JSON string. Never put it in git.
 4. Turn `MOBILE_PUSH_ENABLED=true` on.
@@ -39,6 +39,7 @@ With the flag on, `/api/health` requires `phone_push_devices` and `phone_push_de
 ## How a phone stays tied to its sign-in (D-16, D-17)
 
 - **Lazy liveness, no session-end path changed.** Nothing hooks sign-out, password reset or deactivation. Each run of the job first switches off every phone whose account, user or exact sign-in session (`library_login_sessions` row, `revoked_at`, `remembered_until`) is no longer live, and drops every pending push of an inactive phone. There is no idle-time clause: a session that has been quiet for hours still receives (a test pins this). The liveness predicate reads `remembered_until` (migration 032, written at sign-in by `login-security.service.ts`) the same way `DEVICE_DEADLINE_SQL` does, so PR #39's 30-day value applies with no change here.
+- **Semester end (D-32).** While enrollment is on, a Student or Faculty whose latest semester ended or passed its scheduled end is not live either (same rule as `semesterAccessEnded`).
 - **One phone per account.** Registering a new phone moves push to it. A partial unique index enforces it; a lost race is retried once.
 - **A shared phone is rebound.** An id that moves to another account is rebound to the new one, its registration time is reset, and the old account's pending pushes are deleted, so the old account's alerts never reach it.
 - **Only notifications created after the phone registered can push** (`notification_timestamp`, the creation time, not `delivered_at`). A student never gets a flood of old notices on first opt-in, and a notice queued for the desk before registration never pushes even if released after.
@@ -69,9 +70,9 @@ Only the two reasons that prove a phone is gone retire it, so a configuration mi
 
 - **Dark deploy** (`phone-push.darkdeploy.test.ts`, 3 tests): on a PGlite database built without 089 and with the FCM settings present but `MOBILE_PUSH_ENABLED` unset, `GET`, `PUT` and `DELETE` answer 404 `PHONE_PUSH_DISABLED` and the job returns `{sent:0,retired:0,failed:0,held:0,configured:false}`; the recorded SQL contains no `phone_push` statement. A third test shows the same database does reach the phone tables once the flag is on, so the proof is not vacuous.
 - **Health check** (`schema-readiness.test.ts`): flag off, the phone tables are not required; flag on, missing tables and key columns are reported.
-- **Migration** (`phone-push.test.ts`): 089 applies twice on PGlite, both tables have row level security on, and `anon` and `authenticated` hold no privilege.
+- **Migration** (`phone-push.test.ts`): 089 applies twice on PGlite, both tables have row level security on, `anon` and `authenticated` hold no privilege, the `session_id` index exists, and deleting an account removes its phone row and that phone's deliveries.
 - **Behaviour** on a real Postgres (PGlite): `phone-push.eligibility.test.ts` (one fixture per category row, D-06 timestamps, quiet hours, caps), `phone-push.lifecycle.test.ts` (revoked session, bumped `auth_version`, deactivated account or user, `remembered_until`, one phone per account, rebind, ownership join), `phone-push.routes.test.ts` (every reply code), `phone-push.rules.test.ts`, `fcm-sender.test.ts` (token cache, 401 retry, no secret in any error).
-- 90 tests across those phone push files and the sender tests pass. Whole API suite on this branch: 1322 tests, 1318 pass. The 4 failures are on `main` too and unrelated: `attendance-confirmation.service.test.ts`, `paper-pricing.pg.test.ts`, `printing-cash.integration.test.ts`, `printing-deferred.integration.test.ts`. Web: 894 tests, 893 pass; the one failure (`MoveCopiesDialog.test.tsx`) is already fixed on `main` by 34dac1a. `npm run typecheck` and `npm run build` are clean.
+- 99 tests across those phone push files and the sender tests pass (the semester, role and migration cases are in `phone-push.lifecycle.test.ts`, `phone-push.routes.test.ts` and `phone-push.test.ts`). Whole API suite on this branch: 1331 tests, 1327 pass. The 4 failures are on `main` too and unrelated: `attendance-confirmation.service.test.ts`, `paper-pricing.pg.test.ts`, `printing-cash.integration.test.ts`, `printing-deferred.integration.test.ts`. Web: 894 tests, 893 pass; the one failure (`MoveCopiesDialog.test.tsx`) is already fixed on `main` by 34dac1a. `npm run typecheck` and `npm run build` are clean.
 
 Commands, from the repo root:
 
@@ -81,15 +82,20 @@ npm run typecheck
 cd apps/api && node --test src/modules/notifications/phone-push.darkdeploy.test.ts src/core/schema-readiness.test.ts
 ```
 
-## Questions for John
+## Decided with Ethan (2026-11-29)
 
-1. **Semester-ended students.** The liveness predicate checks account, user, session and `remembered_until`, not `semesterAccessEnded`. A student whose semester access ended but whose account is still Active would keep getting pushes. Should an ended semester switch the phone off?
-2. **The 400 rule** (table above): fail that delivery once and keep the phone. Agreed?
-3. **Run caps** (200 phones, 8 in flight, 30 seconds). Fine, or other values?
-4. **Admin label.** I added "Phone alerts" for the `phone-push` job in the Scheduled jobs panel (one line in `ScheduledJobsPanel.tsx`). Rename if you prefer.
-5. **Role scope.** `/api/v1/notifications` is open to Student, Faculty, Librarian, Staff and Admin, like the web push routes next to it, so a staff account could register a phone by calling the API. The app only offers it to Students and Faculty. Do you want the server to refuse other roles?
-6. **Retention.** Finished deliveries (Accepted, Failed, Retired, Dropped) and inactive phone rows are not purged; the volume is small (a few rows per phone per day). A cleanup like Phase 7's purge job can follow if you want one.
-7. **Concurrent runs.** The claim uses `FOR UPDATE SKIP LOCKED` and bumps the retry time in the same short transaction, so two overlapping runs cannot send the same row. PGlite has one connection, so tests cannot exercise two real connections; this is by reading the SQL, not by a concurrent test.
+Ethan answered the open questions before this PR was opened. They are no longer open; John may still ask for a change.
+
+1. **Semester-ended students: built.** A Student or Faculty whose latest semester ended, or passed its scheduled end, gets no push. The phone-push liveness SQL reuses the rule of `semesterAccessEnded` (`enrollment-policy.ts`) and applies it only while enrollment is on, as that function does. Enqueue, claim and the sweep all share the liveness SQL, so the next run switches the phone off. Faculty are not exempt, because the existing rule does not exempt them.
+2. **The 400 rule: kept as built.** A 400 fails that one delivery and keeps the phone.
+3. **Run caps: kept as built.** 200 phones, 8 in flight, 30 seconds.
+4. **Admin label: kept as built.** "Phone alerts".
+5. **Role scope: built.** `PUT /push/phone` answers 403 `PHONE_PUSH_ROLE_NOT_ALLOWED` for every role except Student and Faculty. `GET` and `DELETE` stay open to all roles, so a staff app never gets stuck.
+6. **Retention: decided not now.** No cleanup job for finished deliveries and inactive phones. A Phase 7 style purge can follow if you want one.
+7. **Concurrent runs: kept as built.** `FOR UPDATE SKIP LOCKED` plus the retry bump in the same short transaction. Argued from the SQL, not by a two-connection test (PGlite has one connection).
+8. **Rate limit on `PUT` and `DELETE`: decided not now.** Same as the neighbouring web push routes.
+9. **Dedupe patterns (ILIKE `%` crossing `:`): decided not now.** Keys are server-generated, so this is not injectable; an anchored regex would be tighter.
+10. **Migration 089: built.** `phone_push_devices.account_id` is `ON DELETE CASCADE` (deleting an account removes its phone row and, through the existing cascade, its deliveries), and `phone_push_devices(session_id)` has an index (`phone_push_devices_session_idx`). Still a confirmation for John: the grants for the API's database role against `service_role`.
 
 ## Independent security review (2026-11-28)
 
@@ -106,11 +112,7 @@ Accepted by Ethan, so you know they are deliberate:
 - **M1.** A phone whose session went idle-expired but was not revoked keeps getting type and count pushes until revoke, password change, deactivation or takeover. The owner is the same student (RESEARCH Pitfall 1).
 - **M2.** Registration trusts the FCM id with no proof of possession. Ids are high-entropy and the payload is only a type and a count, so nothing leaks.
 
-Extra questions for John from that review:
-
-8. **Rate limit.** `PUT` and `DELETE /push/phone` have no limiter, same as the other routes next to them. Do you want one?
-9. **Dedupe patterns.** The ILIKE patterns that dedupe notices let `%` cross a `:`. The keys are server-generated, so this is not injectable; an anchored regex would be tighter. Worth switching?
-10. **Migration 089.** `account_id` has a foreign key with no `ON DELETE`, so deleting an account that has a phone row fails. There is no index on `phone_push_devices(session_id)`. Please also confirm the grants for the API's database role against `service_role`.
+The three review questions (rate limit, dedupe patterns, migration notes) are answered in "Decided with Ethan" above.
 
 ## Independence from PR #39 and rebase
 
