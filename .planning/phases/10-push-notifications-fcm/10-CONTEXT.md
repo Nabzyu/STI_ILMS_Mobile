@@ -70,6 +70,12 @@ Carried forward: draft PR for JohnBazty with no live migration until approval (P
 ### Decided during execution (Ethan, 2026-11-28)
 - **D-31:** Refines D-18. The lock screen follows each student's Android setting: the notification stays VISIBILITY_PRIVATE with the public version "STI Library: new update", so a phone set to "Hide sensitive content" shows only the public text, while a phone on Android's default (show all content) shows the safe category title (e.g. "Reservation ready"). Titles never carry names, book titles or amounts, so this is acceptable. No code change. Found in 10-05 (E3): the Pixel_5 default `lock_screen_allow_private_notifications=1` shows the private title. Lock-screen checks (E3 and later) must set "Hide sensitive content" to see the public text.
 
+### Decided for John's open PR questions (Ethan, 2026-11-29)
+- **D-32:** A student whose semester access ended gets no phone pushes, even while the account is still Active. The push job reuses the server's existing semester-access rule (PR question 1).
+- **D-33:** Only Students and Faculty can register a phone: `PUT /push/phone` answers 403 for other roles; `GET`/`DELETE` stay harmless for them (PR question 5).
+- **D-34:** Migration 089: `phone_push_devices.account_id` gets `ON DELETE CASCADE` and `phone_push_devices(session_id)` gets an index (PR question 10; grants vs `service_role` stays a confirmation for John).
+- **D-35:** Kept as built: a 400 fails that delivery and keeps the phone; run caps 200 phones / 8 in flight / 30 s; admin label "Phone alerts"; concurrency by `FOR UPDATE SKIP LOCKED` (PR questions 2, 3, 4, 7). Decided "not now": rate limit on register/unregister, a cleanup job for finished deliveries, anchored regex instead of ILIKE (PR questions 6, 8, 9).
+
 ### Claude's Discretion
 - Server shape: extend `web_push_devices` / `web_push_deliveries` with a device kind, or add parallel phone tables, as long as D-16 and D-17 hold and it follows StiOrmocLibrary conventions (migration numbering from the current `main`, which is past `058`).
 - FCM HTTP v1 sender: sign the service-account JWT with `node:crypto` like `vapidHeaders`, or add a library, whichever fits the server's no-extra-dependency style best. Retry, backoff and token retirement follow the existing `deliver()` pattern (retire on FCM's unregistered-token reply).
