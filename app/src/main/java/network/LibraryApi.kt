@@ -23,6 +23,9 @@ import com.example.stismartlib.network.dto.LoginVerifyRequest
 import com.example.stismartlib.network.dto.MeUser
 import com.example.stismartlib.network.dto.NotificationListDto
 import com.example.stismartlib.network.dto.CancelBorrowRequestDto
+import com.example.stismartlib.network.dto.RenewalDecisionDto
+import com.example.stismartlib.network.dto.RenewalPreflightDto
+import com.example.stismartlib.network.dto.RenewalRequestDto
 import com.example.stismartlib.network.dto.ClearanceRecordDto
 import com.example.stismartlib.network.dto.PasswordRecoveryChallengeData
 import com.example.stismartlib.network.dto.PasswordRecoveryRequest
@@ -179,6 +182,17 @@ interface LibraryApi {
         @Path("transactionId") transactionId: Int,
         @Body body: CancelBorrowRequestDto = CancelBorrowRequestDto(),
     ): Response<ApiEnvelope<Any>>
+
+    @GET("api/v1/borrowing/{transactionId}/renewals/preflight")
+    suspend fun renewalPreflight(
+        @Path("transactionId") transactionId: Int,
+    ): Response<ApiEnvelope<RenewalPreflightDto>>
+
+    @POST("api/v1/borrowing/{transactionId}/renewals")
+    suspend fun requestRenewal(
+        @Path("transactionId") transactionId: Int,
+        @Body body: RenewalRequestDto,
+    ): Response<ApiEnvelope<RenewalDecisionDto>>
 
     @GET("api/v1/reservations")
     suspend fun reservations(): Response<ApiEnvelope<List<ReservationItemDto>>>

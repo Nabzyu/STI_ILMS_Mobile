@@ -302,6 +302,11 @@ class LibraryRepository(
 
     suspend fun reportLostBook(transactionId: String) = lists.reportLostBook(transactionId)
 
+    suspend fun preflightRenewal(transactionId: String) = lists.preflightRenewal(transactionId)
+
+    suspend fun submitRenewal(transactionId: String, requestKey: String) =
+        lists.submitRenewal(transactionId, requestKey)
+
     suspend fun loadClearance() = lists.loadClearance()
 
     suspend fun loadAttendancePass() = lists.loadAttendancePass()

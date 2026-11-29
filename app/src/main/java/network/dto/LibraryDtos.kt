@@ -96,6 +96,9 @@ data class BorrowingItemDto(
     val status: String? = null,
     val lostReportStatus: String? = null,
     val coverImagePath: String? = null,
+    val renewalCount: Int? = null,
+    val maxRenewals: Int? = null,
+    val canRequestRenewal: Boolean? = null,
 )
 
 data class ReservationItemDto(
@@ -223,6 +226,32 @@ data class BorrowSubmitRequest(
 
 data class CancelBorrowRequestDto(
     val reason: String? = null,
+)
+
+/** `POST borrowing/{id}/renewals` body: the key alone; the server refuses any note from students and faculty. */
+data class RenewalRequestDto(val requestKey: String)
+
+data class RenewalBlockerDto(
+    val code: String? = null,
+    val message: String? = null,
+)
+
+/** `GET borrowing/{id}/renewals/preflight`; a null [maxRenewals] means unlimited. */
+data class RenewalPreflightDto(
+    val currentDueAt: String? = null,
+    val proposedDueAt: String? = null,
+    val renewalCount: Int? = null,
+    val maxRenewals: Int? = null,
+    val blockers: List<RenewalBlockerDto>? = null,
+    val canRequestRenewal: Boolean? = null,
+)
+
+/** `POST borrowing/{id}/renewals` reply: status is "Approved" or "Rejected"; both come as HTTP 200. */
+data class RenewalDecisionDto(
+    val status: String? = null,
+    val decisionSummary: String? = null,
+    val newDueAt: String? = null,
+    val blockers: List<RenewalBlockerDto>? = null,
 )
 
 data class BorrowRequestReceiptDto(

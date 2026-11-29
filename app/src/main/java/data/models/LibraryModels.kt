@@ -61,6 +61,9 @@ data class BorrowingRecord(
     val borrowStatus: BorrowStatus,
     val fineStatus: FineStatus,
     val lostReportStatus: String? = null,
+    val renewalCount: Int? = null,
+    val maxRenewals: Int? = null,
+    val canRequestRenewal: Boolean = false,
 ) {
     /** The server's lost-report status wins over the loan status, as on the web. */
     val statusLabel: String get() = lostReportStatus?.takeIf { it.isNotBlank() } ?: borrowStatus.label
@@ -69,6 +72,9 @@ data class BorrowingRecord(
     val canReportLost: Boolean
         get() = (borrowStatus == BorrowStatus.BORROWED || borrowStatus == BorrowStatus.OVERDUE) &&
             lostReportStatus.isNullOrBlank()
+
+    /** Renew follows the server's flag only; the app never re-derives eligibility. */
+    val canRenew: Boolean get() = borrowStatus == BorrowStatus.BORROWED && canRequestRenewal
 }
 
 /** Server-side loan counts for the history stat cards; null limit means unlimited. */
@@ -79,6 +85,28 @@ data class BorrowingSummary(
     val nextDueAt: String?,
     val dueCutoffLabel: String?,
 )
+
+data class RenewalBlocker(val code: String, val message: String)
+
+/** The server's view of a renewal before it is asked for; a null [maxRenewals] means unlimited. */
+data class RenewalPreflight(
+    val currentDueAt: String?,
+    val proposedDueAt: String?,
+    val renewalCount: Int?,
+    val maxRenewals: Int?,
+    val blockers: List<RenewalBlocker>,
+    val canRequestRenewal: Boolean,
+)
+
+data class RenewalDecision(
+    val status: String,
+    val decisionSummary: String?,
+    val newDueAt: String?,
+    val blockers: List<RenewalBlocker>,
+) {
+    /** Anything but "Approved", including blank or unknown, is a refusal; the server sends Rejected, not Denied. */
+    val approved: Boolean get() = status.equals("Approved", ignoreCase = true)
+}
 
 enum class BorrowStatus(val label: String) {
     PENDING("Pending"),

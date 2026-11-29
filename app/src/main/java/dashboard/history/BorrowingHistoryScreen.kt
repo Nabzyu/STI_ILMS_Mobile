@@ -27,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -74,6 +75,10 @@ fun BorrowingHistoryScreen() {
     var cancelTarget by remember { mutableStateOf<BorrowingRecord?>(null) }
     var cancelReason by remember { mutableStateOf("") }
     var lostTarget by remember { mutableStateOf<BorrowingRecord?>(null) }
+    // The open dialog survives rotation, so its saved requestKey is reused; BorrowingRecord is not saveable, so save the id.
+    var renewTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    val renewTarget = renewTargetId?.let { id -> records.firstOrNull { it.id == id } }
+    var renewNotice by remember { mutableStateOf<String?>(null) }
     val borrowedCount = records.count {
         it.borrowStatus == BorrowStatus.BORROWED || it.borrowStatus == BorrowStatus.OVERDUE
     }
@@ -197,6 +202,17 @@ fun BorrowingHistoryScreen() {
         )
     }
 
+    renewTarget?.let { target ->
+        RenewLoanDialog(
+            target = target,
+            onClose = { renewTargetId = null },
+            onRenewed = { decision ->
+                renewTargetId = null
+                renewNotice = renewedNotice(target.book.title, decision.newDueAt)
+            },
+        )
+    }
+
     LaunchedEffect(Unit) { runCatching { repository.loadInLibraryUses() } }
 
     ElmsPullRefresh(
@@ -280,6 +296,9 @@ fun BorrowingHistoryScreen() {
             actionMessage?.let { message ->
                 item { ElmsBanner(message = message, tone = ElmsBannerTone.Info) }
             }
+            renewNotice?.let { message ->
+                item { ElmsBanner(message = message, tone = ElmsBannerTone.Success) }
+            }
             when {
                 loading -> item { ElmsLoadingBlock() }
                 loadFailed -> Unit
@@ -324,6 +343,19 @@ fun BorrowingHistoryScreen() {
                             PortalButton(
                                 text = if (busyId == record.id) "Cancelling…" else "Cancel request",
                                 onClick = { cancelTarget = record },
+                                variant = PortalButtonVariant.Secondary,
+                                enabled = busyId == null,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        if (record.canRenew) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            PortalButton(
+                                text = "Renew",
+                                onClick = {
+                                    renewNotice = null
+                                    renewTargetId = record.id
+                                },
                                 variant = PortalButtonVariant.Secondary,
                                 enabled = busyId == null,
                                 modifier = Modifier.fillMaxWidth(),

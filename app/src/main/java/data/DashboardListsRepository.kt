@@ -24,6 +24,9 @@ import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.MyBook
 import com.example.stismartlib.data.models.NotificationCategory
 import com.example.stismartlib.data.models.NotificationItem
+import com.example.stismartlib.data.models.RenewalBlocker
+import com.example.stismartlib.data.models.RenewalDecision
+import com.example.stismartlib.data.models.RenewalPreflight
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiConfig
 import com.example.stismartlib.network.ApiException
@@ -37,6 +40,11 @@ import com.example.stismartlib.network.dto.ClearanceRecordDto
 import com.example.stismartlib.network.dto.FineObligationDto
 import com.example.stismartlib.network.dto.FineReceiptDto
 import com.example.stismartlib.network.dto.InLibraryUseDto
+import com.example.stismartlib.network.dto.RenewalBlockerDto
+import com.example.stismartlib.network.dto.RenewalDecisionDto
+import com.example.stismartlib.network.dto.RenewalPreflightDto
+import com.example.stismartlib.network.dto.RenewalRequestDto
+import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -183,6 +191,9 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
             borrowStatus = borrowStatus,
             fineStatus = FineStatus.NONE,
             lostReportStatus = lostReportStatus,
+            renewalCount = renewalCount,
+            maxRenewals = maxRenewals,
+            canRequestRenewal = canRequestRenewal == true,
         )
     }
 
@@ -347,6 +358,55 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
                 throw error
             }
         }
+
+    /** Read-only look at what a renewal would do; stateless, so the dialog owns its own error text. */
+    suspend fun preflightRenewal(transactionId: String): RenewalPreflight = withContext(Dispatchers.IO) {
+        val id = transactionId.toIntOrNull() ?: throw ApiException("This loan could not be renewed.")
+        ApiClient.unwrap(ApiClient.api.renewalPreflight(id)).toRenewalPreflight()
+    }
+
+    /**
+     * Sends one renewal request. The same [requestKey] replays the server's stored decision, so a retry
+     * after a lost reply never renews twice. Reloads run only after an Approved decision.
+     */
+    suspend fun submitRenewal(transactionId: String, requestKey: String): RenewalDecision =
+        withContext(Dispatchers.IO) {
+            val id = transactionId.toIntOrNull() ?: throw ApiException("This loan could not be renewed.")
+            val decision = ApiClient.unwrap(ApiClient.api.requestRenewal(id, RenewalRequestDto(requestKey)))
+                .toRenewalDecision()
+            if (decision.approved) {
+                // The server adds a renewal-approved notification and the unread badge reads notifications;
+                // the dashboard return reminder reads borrowingHistory, so no dashboard-summary reload is needed.
+                reloadAfterWrite { loadBorrowingHistory(pages = historyCursor.page) }
+                reloadAfterWrite { loadMyBooks() }
+                reloadAfterWrite { loadNotifications() }
+            }
+            decision
+        }
+
+    private fun List<RenewalBlockerDto>?.toRenewalBlockers(): List<RenewalBlocker> =
+        orEmpty().filter { !it.message.isNullOrBlank() }.map {
+            RenewalBlocker(
+                code = it.code.orEmpty(),
+                message = sanitizeApiMessage(it.message) ?: "This loan cannot be renewed right now.",
+            )
+        }
+
+    private fun RenewalPreflightDto.toRenewalPreflight() = RenewalPreflight(
+        currentDueAt = currentDueAt,
+        proposedDueAt = proposedDueAt,
+        renewalCount = renewalCount,
+        maxRenewals = maxRenewals,
+        blockers = blockers.toRenewalBlockers(),
+        canRequestRenewal = canRequestRenewal == true,
+    )
+
+    private fun RenewalDecisionDto.toRenewalDecision() = RenewalDecision(
+        status = status.orEmpty(),
+        decisionSummary = sanitizeApiMessage(decisionSummary),
+        newDueAt = newDueAt,
+        blockers = blockers.toRenewalBlockers(),
+    )
 
     suspend fun reportLostBook(transactionId: String) = withContext(Dispatchers.IO) {
         val id = transactionId.toIntOrNull()
