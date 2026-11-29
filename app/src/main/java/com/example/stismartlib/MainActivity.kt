@@ -1,5 +1,6 @@
 package com.example.stismartlib
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.stismartlib.data.ProvideLibraryRepository
 import com.example.stismartlib.navigation.AppNavGraph
 import com.example.stismartlib.navigation.Screen
+import com.example.stismartlib.push.PushNavigation
 import com.example.stismartlib.ui.theme.LocalThemeController
 import com.example.stismartlib.ui.theme.STIOrmocLibraryTheme
 import com.example.stismartlib.ui.theme.isAppDarkTheme
@@ -43,6 +45,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        // A recreation (rotation) replays the launch intent; only a fresh launch may ask for the list.
+        if (savedInstanceState == null) requestOpenIfTapped(intent)
+
         lifecycleScope.launch {
             val restored = repository.restoreSession()
             startDestination = when {
@@ -66,5 +71,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestOpenIfTapped(intent)
+    }
+
+    private fun requestOpenIfTapped(intent: Intent?) {
+        PushNavigation.onLaunch(intent?.getBooleanExtra(PushNavigation.EXTRA_OPEN_NOTIFICATIONS, false) == true)
     }
 }

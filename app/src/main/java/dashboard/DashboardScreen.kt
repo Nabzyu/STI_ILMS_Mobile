@@ -145,6 +145,7 @@ fun DashboardScreen(
         }
     }
     val dashboardNavController = rememberNavController()
+    PushOpenEffect { dashboardNavController.openStackedRoute(DashboardRoute.Notifications.route) }
     val navBackStackEntry by dashboardNavController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val drawerState = rememberDrawerState(DrawerValue.Closed)
