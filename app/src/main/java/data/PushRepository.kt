@@ -18,6 +18,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Sign-out push work (D-15): [removeFromServer] runs with the old bearer before the session revoke, [afterRevoke] after it. */
+class PushSignOutStep(
+    val removeFromServer: suspend (LibraryApi, String) -> Unit,
+    val afterRevoke: suspend () -> Unit,
+)
+
 /** Whether the server and this phone allow push at all; anything but [Available] hides the card and the switch (D-25, D-26). */
 enum class PushAvailability { Unknown, Available, Hidden }
 
@@ -112,16 +118,16 @@ class PushRepository(
 
     /**
      * Runs from logout() before local state is cleared. Empties the app's tray first (a cheap local call, D-30),
-     * then returns the step that removes this phone from the server with the old bearer and unregisters from FCM,
-     * or null when this account never registered. Each part is best effort.
+     * then returns the steps that remove this phone from the server with the old bearer and, after the session
+     * revoke, unregister from FCM; null when this account never registered. logout() runs each as best effort.
      */
-    fun signOutStep(accountId: Int): (suspend (LibraryApi, String) -> Unit)? {
+    fun signOutStep(accountId: Int): PushSignOutStep? {
         clearTray()
         if (!isSupported || choices.get(accountId) != PushChoice.Yes) return null
-        return { api, token ->
-            auth.failureOf { api.signOutPushPhone("Bearer $token") }
-            auth.failureOf { client.unregister() }
-        }
+        return PushSignOutStep(
+            removeFromServer = { api, token -> api.signOutPushPhone("Bearer $token") },
+            afterRevoke = { client.unregister() },
+        )
     }
 
     private suspend fun askServer(): PushAvailability = withContext(Dispatchers.IO) {

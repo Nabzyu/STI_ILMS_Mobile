@@ -54,7 +54,7 @@ class AuthSessionRepository(
      * Sign-out hook for push: runs under [sessionWriteLock] before the session is cleared and returns the
      * step that removes the phone's registration, or null when there is nothing to remove (D-15).
      */
-    private val pushSignOutStep: (accountId: Int) -> (suspend (LibraryApi, String) -> Unit)? = { null },
+    private val pushSignOutStep: (accountId: Int) -> PushSignOutStep? = { null },
     /** Clears every feature's state; runs inside [sessionWriteLock] when a session ends. */
     private val clearFeatures: () -> Unit,
 ) {
@@ -456,26 +456,28 @@ class AuthSessionRepository(
         val pushStep = pushSignOutStep(sessionStore.getSession()?.accountId ?: 0)
         endLocalSession()
         sessionEndReason = null
-        // The push DELETE goes first, while the old bearer still works; its failure never stops the revoke (D-15).
+        // The push DELETE goes first, while the old bearer still works; the slow FCM unregister runs after the revoke, and no push failure stops the revoke (D-15).
         val removePhone: suspend (LibraryApi) -> Unit = { api ->
-            if (token != null && pushStep != null) {
-                try {
-                    pushStep(api, token)
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    // Best effort: the server also stops pushing once the session below is revoked.
-                }
-            }
+            if (token != null && pushStep != null) bestEffort { pushStep.removeFromServer(api, token) }
         }
+        val afterRevoke: suspend () -> Unit = { pushStep?.let { bestEffort(it.afterRevoke) } }
         when {
-            refresh != null -> revokeServerSession { removePhone(it); it.revokeRefresh(RefreshRequest(refresh)) }
-            token != null -> revokeServerSession { removePhone(it); it.deviceLogout("Bearer $token") }
+            refresh != null -> revokeServerSession(afterRevoke) { removePhone(it); it.revokeRefresh(RefreshRequest(refresh)) }
+            token != null -> revokeServerSession(afterRevoke) { removePhone(it); it.deviceLogout("Bearer $token") }
             else -> null
         }
     }
 
-    private fun revokeServerSession(call: suspend (LibraryApi) -> Unit): Job {
+    // A cancelled Firebase task throws the coroutine CancellationException type too; only a cancelled job stops here.
+    private suspend fun bestEffort(step: suspend () -> Unit) {
+        try {
+            step()
+        } catch (_: Exception) {
+            coroutineContext.ensureActive()
+        }
+    }
+
+    private fun revokeServerSession(afterRevoke: suspend () -> Unit = {}, call: suspend (LibraryApi) -> Unit): Job {
         val api = ApiClient.api
         return backgroundScope.launch {
             // shortcut: best effort; if the request never lands (offline, app killed) the server keeps the session live (up to 10 minutes for the legacy call, 30 days for a refresh token) and a re-sign-in may still show the other-device message; upgrade to the /auth/device/switch flow if that is reported
@@ -485,6 +487,7 @@ class AuthSessionRepository(
             } catch (_: IOException) {
                 // Offline: nothing to retry; local state is already cleared.
             }
+            afterRevoke()
         }
     }
 

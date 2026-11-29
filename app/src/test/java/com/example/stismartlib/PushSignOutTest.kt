@@ -11,6 +11,7 @@ import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -25,6 +26,8 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private const val WAIT_MS = 5_000L
 private const val PHONE_PATH = "/api/v1/notifications/push/phone"
@@ -145,21 +148,69 @@ class PushSignOutTest {
     }
 
     @Test
-    fun aCancelledPushStepPropagatesInsteadOfBeingSwallowed() {
+    fun aCancelledFirebaseTaskNeitherStopsTheRevokeNorCancelsTheJob() {
+        // Tasks.await throws this type when the Firebase task is cancelled, though nothing cancelled the coroutine.
         val cancelling = object : PushClient {
             override fun isSupported() = true
 
             override suspend fun register() = "unused"
 
-            override suspend fun unregister() = throw CancellationException("cancelled")
+            override suspend fun unregister() = throw CancellationException("firebase task cancelled")
         }
         signIn(PushChoice.Yes, pushClient = cancelling)
 
         val job = repository.logout()
-        runBlocking { withTimeout(WAIT_MS) { job!!.join() } }
+        join(job)
 
-        assertTrue(job!!.isCancelled)
+        assertFalse(checkNotNull(job).isCancelled)
+        assertEquals(listOf("DELETE $PHONE_PATH", "POST $LEGACY_REVOKE_PATH"), sent())
+    }
+
+    @Test
+    fun theSlowFcmUnregisterRunsOnlyAfterTheRevoke() {
+        val release = CompletableDeferred<Unit>()
+        val sentWhenUnregistering = CompletableDeferred<List<String>>()
+        val slow = object : PushClient {
+            override fun isSupported() = true
+
+            override suspend fun register() = "unused"
+
+            override suspend fun unregister() {
+                sentWhenUnregistering.complete(sent())
+                release.await()
+            }
+        }
+        signIn(PushChoice.Yes, pushClient = slow)
+
+        val job = repository.logout()
+
+        val sentBefore = runBlocking { withTimeout(WAIT_MS) { sentWhenUnregistering.await() } }
+        assertEquals(listOf("DELETE $PHONE_PATH", "POST $LEGACY_REVOKE_PATH"), sentBefore)
+        release.complete(Unit)
+        join(job)
+    }
+
+    @Test
+    fun aCancelledSignOutJobStopsBeforeTheRevoke() {
+        val deleteSent = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        replyWith {
+            if (it.method == "DELETE") {
+                deleteSent.countDown()
+                release.await(WAIT_MS, TimeUnit.MILLISECONDS)
+            }
+            200 to OK
+        }
+
+        val job = checkNotNull(repository.logout())
+        assertTrue(deleteSent.await(WAIT_MS, TimeUnit.MILLISECONDS))
+        job.cancel()
+        release.countDown()
+        join(job)
+
+        assertTrue(job.isCancelled)
         assertEquals(listOf("DELETE $PHONE_PATH"), sent())
+        assertEquals(0, client.unregisterCalls)
     }
 
     @Test

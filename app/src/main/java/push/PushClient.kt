@@ -10,6 +10,7 @@ import com.google.firebase.installations.FirebaseInstallations
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
@@ -55,10 +56,10 @@ class FirebasePushClient(private val context: Context) : PushClient {
     private suspend fun <T> blocking(call: () -> T): T = withContext(Dispatchers.IO) {
         try {
             call()
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            // ExecutionException, TimeoutException, InterruptedException or a Firebase runtime error: one safe message.
+        } catch (error: Exception) {
+            // A cancelled Firebase task throws the same CancellationException type; only a cancelled caller propagates it.
+            if (error is CancellationException) ensureActive()
+            // ExecutionException, TimeoutException, InterruptedException, a cancelled task or a Firebase runtime error: one safe message.
             throw ApiException("Phone notifications could not be set up. Check your connection and try again.", PUSH_UNAVAILABLE)
         }
     }
