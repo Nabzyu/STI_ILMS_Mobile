@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 10
 current_phase_name: Push Notifications (FCM)
 status: executing
-stopped_at: 10-08 Tasks 1-2 done; awaiting Ethan to push feat/phone-push and open the draft PR (Task 3)
-last_updated: "2026-11-28T13:57:23.857Z"
+stopped_at: Completed 10-09-PLAN.md
+last_updated: "2026-11-29T01:49:47.034Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 10 execution started
-state_head: 2db40b1596410890ddb1ff0c35ec9295aaa8c3fc
+state_head: 2f793a969dff21e0d4e03ab5582e21024b45ca93
 progress:
   total_phases: 10
   completed_phases: 3
   total_plans: 47
-  completed_plans: 43
+  completed_plans: 44
   percent: 30
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 10 (Push Notifications (FCM)) — EXECUTING
-Plan: 8 of 11
+Plan: 9 of 11
 Status: Ready to execute
 Last activity: 2026-11-25 — Phase 10 execution started
 
@@ -85,6 +85,7 @@ Progress: [███░░░░░░░] 30%
 | Phase 10 P05 | 2 sessions | 3 tasks | 13 files |
 | Phase 10 P06 | 100min | 3 tasks | 8 files |
 | Phase 10 P07 | continued | 3 tasks | 13 files |
+| Phase 10 P09 | about 2h wall (two agents, rate-limit gap) | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -126,6 +127,7 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-06: quiet hours are judged when the job runs, so a push retried after 21:00 Manila waits until 07:00
 - [Phase 10]: 10-07: push availability, opt-in card and Profile switch share PushPolicy; release PUSH_DEBUG_AVAILABLE is false, non-200 GET hides all push UI
 - [Phase 10]: 10-08: migration is 089; FCM_TARGET_FIELD stays fid (spike fid-ok); reviews run inline by the executor; role scope, retention and semester end left as questions for John
+- [Phase 10]: 10-09: sign-out DELETE push/phone then FCM unregister then revoke; choice store untouched; push dropped when no stored session or account not Yes
 
 ### Roadmap Evolution
 
@@ -171,6 +173,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-28T13:57:23.362Z
-Stopped at: 10-08 Tasks 1-2 done; awaiting Ethan to push feat/phone-push and open the draft PR (Task 3)
-Resume file: .planning/phases/10-push-notifications-fcm/10-08-SUMMARY.md
+Last session: 2026-11-29T01:49:46.567Z
+Stopped at: Completed 10-09-PLAN.md
+Resume file: None

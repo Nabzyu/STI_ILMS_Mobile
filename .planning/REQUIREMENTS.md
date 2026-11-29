@@ -84,9 +84,9 @@ App:
 - [x] **PSH-04**: One-time opt-in card after sign-in, the same on Android 8-12 and 13+; Turn on asks permission on 13+ then registers
 - [x] **PSH-05**: Never re-ask; the switch re-enables, and opens notification settings if Android blocks them
 - [x] **PSH-06**: "Phone notifications" switch in Profile; off removes the server and FCM registration
-- [ ] **PSH-07**: Per-account yes/no choice kept across sign-out; everything else is still cleared
-- [ ] **PSH-08**: Sign-out clears local state first, then removes the registration as a best-effort call that never blocks
-- [ ] **PSH-09**: Sign-in or restore with a remembered yes re-registers; a late reply never writes for the wrong account
+- [x] **PSH-07**: Per-account yes/no choice kept across sign-out; everything else is still cleared
+- [x] **PSH-08**: Sign-out clears local state first, then removes the registration as a best-effort call that never blocks
+- [x] **PSH-09**: Sign-in or restore with a remembered yes re-registers; a late reply never writes for the wrong account
 - [x] **PSH-10**: Data-only message shows a safe title, private on the lock screen; combined text for several updates
 - [x] **PSH-11**: Two channels: Reminders and Announcements
 - [ ] **PSH-12**: No banner while the app is open and signed in; the list refreshes in place
@@ -175,9 +175,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PSH-04 | Phase 10 | Complete |
 | PSH-05 | Phase 10 | Complete |
 | PSH-06 | Phase 10 | Complete |
-| PSH-07 | Phase 10 | Pending |
-| PSH-08 | Phase 10 | Pending |
-| PSH-09 | Phase 10 | Pending |
+| PSH-07 | Phase 10 | Complete |
+| PSH-08 | Phase 10 | Complete |
+| PSH-09 | Phase 10 | Complete |
 | PSH-10 | Phase 10 | Complete |
 | PSH-11 | Phase 10 | Complete |
 | PSH-12 | Phase 10 | Pending |
