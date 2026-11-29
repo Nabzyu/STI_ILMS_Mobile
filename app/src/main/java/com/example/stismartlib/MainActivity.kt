@@ -80,6 +80,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestOpenIfTapped(intent: Intent?) {
-        PushNavigation.onLaunch(intent?.getBooleanExtra(PushNavigation.EXTRA_OPEN_NOTIFICATIONS, false) == true)
+        // Reopening from Recents replays the task's base intent, which may be an old push tap.
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        PushNavigation.onLaunch(intent.getBooleanExtra(PushNavigation.EXTRA_OPEN_NOTIFICATIONS, false))
+        // Consumed: a later recreation of this activity must not read the tap again.
+        intent.removeExtra(PushNavigation.EXTRA_OPEN_NOTIFICATIONS)
     }
 }
