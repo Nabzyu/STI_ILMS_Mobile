@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 10
 current_phase_name: Push Notifications (FCM)
 status: executing
-stopped_at: Completed 10-10-PLAN.md
-last_updated: "2026-11-29T02:00:52.679Z"
+stopped_at: Completed 10-11-PLAN.md
+last_updated: "2026-11-29T02:12:24.380Z"
 last_activity: 2026-11-25
 last_activity_desc: Phase 10 execution started
-state_head: 836164b2b35358976670c893516cad98d71fd07a
+state_head: 2ab294a4f340798d21f91aad76edde96c62dc249
 progress:
   total_phases: 10
   completed_phases: 3
   total_plans: 47
-  completed_plans: 45
+  completed_plans: 46
   percent: 30
 ---
 
@@ -28,7 +28,7 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 ## Current Position
 
 Phase: 10 (Push Notifications (FCM)) — EXECUTING
-Plan: 10 of 11
+Plan: 11 of 11
 Status: Ready to execute
 Last activity: 2026-11-25 — Phase 10 execution started
 
@@ -87,6 +87,7 @@ Progress: [███░░░░░░░] 30%
 | Phase 10 P07 | continued | 3 tasks | 13 files |
 | Phase 10 P09 | about 2h wall (two agents, rate-limit gap) | 3 tasks | 12 files |
 | Phase 10 P10 | 35min | 2 tasks | 7 files |
+| Phase 10 P11 | 40min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -129,6 +130,7 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-07: push availability, opt-in card and Profile switch share PushPolicy; release PUSH_DEBUG_AVAILABLE is false, non-200 GET hides all push UI
 - [Phase 10]: 10-08: migration is 089; FCM_TARGET_FIELD stays fid (spike fid-ok); reviews run inline by the executor; role scope, retention and semester end left as questions for John
 - [Phase 10]: 10-09: sign-out DELETE push/phone then FCM unregister then revoke; choice store untouched; push dropped when no stored session or account not Yes
+- [Phase 10]: 10-11: signed-out and not-Yes pushes drop before the foreground rule; an open app reloads its list in place, no banner
 
 ### Roadmap Evolution
 
@@ -174,6 +176,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T02:00:52.210Z
-Stopped at: Completed 10-10-PLAN.md
+Last session: 2026-11-29T02:12:23.903Z
+Stopped at: Completed 10-11-PLAN.md
 Resume file: None

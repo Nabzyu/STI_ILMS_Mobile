@@ -89,7 +89,7 @@ App:
 - [x] **PSH-09**: Sign-in or restore with a remembered yes re-registers; a late reply never writes for the wrong account
 - [x] **PSH-10**: Data-only message shows a safe title, private on the lock screen; combined text for several updates
 - [x] **PSH-11**: Two channels: Reminders and Announcements
-- [ ] **PSH-12**: No banner while the app is open and signed in; the list refreshes in place
+- [x] **PSH-12**: No banner while the app is open and signed in; the list refreshes in place
 - [x] **PSH-13**: Tap opens the Notifications list, after sign-in if signed out
 
 ## v2 Requirements
@@ -180,7 +180,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PSH-09 | Phase 10 | Complete |
 | PSH-10 | Phase 10 | Complete |
 | PSH-11 | Phase 10 | Complete |
-| PSH-12 | Phase 10 | Pending |
+| PSH-12 | Phase 10 | Complete |
 | PSH-13 | Phase 10 | Complete |
 
 **Coverage:**
