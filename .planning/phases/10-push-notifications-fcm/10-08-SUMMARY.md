@@ -46,9 +46,9 @@ key-decisions:
   - "ScheduledJobsPanel label added (inside this plan's file list), not left as a follow-up"
   - "Role scope, retention and semester end are questions for John, not code changes"
 
-requirements-completed: [SRV-04, SRV-11]
+requirements-completed: [SRV-04, SRV-11, SRV-12]
 
-status: partial
+status: complete
 checkpoint: "Task 3 awaits Ethan: push feat/phone-push and open the draft PR"
 completed: 2026-11-28
 ---
@@ -198,3 +198,9 @@ Pushed by Ethan: (pending)
 - Server commits `c99a499`, `8895fd1` and `3605062` are ancestors of the worktree HEAD (`3605062`); app commit `fbc110f` is an ancestor of the app HEAD.
 - Files exist: `10-SERVER-PR.md`, `FOR-JOHN-phone-push.md`, and in the worktree `phone-push.darkdeploy.test.ts`, `schema-readiness.ts`, `docs/mobile-push.md`.
 - Worktree `git status --porcelain` prints nothing; the clone `C:/Users/Ethan/Documents/github/StiOrmocLibrary` was only read.
+
+## Task 3: PR opened by Ethan (recorded 2026-11-29)
+
+- Pushed by Ethan: `feat/phone-push` at 6397326 on JohnBazty/StiOrmocLibrary.
+- PR: https://github.com/JohnBazty/StiOrmocLibrary/pull/48 (open). It was created as a draft with the old "(draft for review)" title, 21 minutes before the rule changed to "ready for review" (198d04a); Ethan marks it ready and may retitle it.
+- Nothing merged, no migration applied, nothing deployed. John has the FOR-JOHN note; Ethan adds him as Firebase Owner before deploy.

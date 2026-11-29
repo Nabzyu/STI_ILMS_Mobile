@@ -66,15 +66,15 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 
 Server (StiOrmocLibrary, draft PR for JohnBazty):
 
-- [ ] **SRV-04**: Additive migration for phone push devices and deliveries (RLS on, no grants), idempotent, not required by health checks while the flag is off
+- [x] **SRV-04**: Additive migration for phone push devices and deliveries (RLS on, no grants), idempotent, not required by health checks while the flag is off
 - [x] **SRV-05**: `MOBILE_PUSH_ENABLED` flag (off by default) and FCM config; phone push availability, register and unregister endpoints; registration needs a session
 - [x] **SRV-06**: One active phone per account; a registration that moves accounts is rebound and its pending deliveries dropped; sends stop when the phone's session ends
 - [x] **SRV-07**: Only the time-sensitive set pushes (D-01; fines only when the violation carries a fine, D-27), Student and Faculty, only notifications created after registration
 - [x] **SRV-08**: Quiet hours 21:00-07:00 Asia/Manila; held pushes re-checked at send time
 - [x] **SRV-09**: At most two pushes per phone per run, each with a count: reminders combined, announcements on their own (D-29)
 - [x] **SRV-10**: FCM HTTP v1 sender with no new dependency; data-only `{type, count}` payload; dead registrations retired; no ids or personal data in logs
-- [ ] **SRV-11**: `phone-push` job in the job runner; email jobs and browser push unchanged
-- [ ] **SRV-12**: Draft PR off `main` for JohnBazty, independent of #39, with tests and a note; no migration applied, nothing deployed
+- [x] **SRV-11**: `phone-push` job in the job runner; email jobs and browser push unchanged
+- [x] **SRV-12**: Draft PR off `main` for JohnBazty, independent of #39, with tests and a note; no migration applied, nothing deployed
 
 App:
 
@@ -160,15 +160,15 @@ Which phases cover which requirements. Updated during roadmap creation.
 | SRV-01 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
 | SRV-02 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
 | SRV-03 | Phase 7 | In draft PR JohnBazty/StiOrmocLibrary#39 |
-| SRV-04 | Phase 10 | Pending |
+| SRV-04 | Phase 10 | Complete |
 | SRV-05 | Phase 10 | Complete |
 | SRV-06 | Phase 10 | Complete |
 | SRV-07 | Phase 10 | Complete |
 | SRV-08 | Phase 10 | Complete |
 | SRV-09 | Phase 10 | Complete |
 | SRV-10 | Phase 10 | Complete |
-| SRV-11 | Phase 10 | Pending |
-| SRV-12 | Phase 10 | Pending |
+| SRV-11 | Phase 10 | Complete |
+| SRV-12 | Phase 10 | In PR JohnBazty/StiOrmocLibrary#48 |
 | PSH-01 | Phase 10 | Complete |
 | PSH-02 | Phase 10 | Complete |
 | PSH-03 | Phase 10 | Complete |
