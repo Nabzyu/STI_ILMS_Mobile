@@ -56,6 +56,10 @@ import com.example.stismartlib.ui.format.formatDateMedium
 import com.example.stismartlib.ui.format.formatDateShort
 import kotlinx.coroutines.launch
 
+/** Shown as the server sends it: a faculty row can read "Renewed 2 of 1" (server quirk, reported to John). */
+internal fun renewedRowLabel(renewalCount: Int?, maxRenewals: Int?): String? =
+    if (renewalCount != null && maxRenewals != null) "Renewed $renewalCount of $maxRenewals" else null
+
 @Composable
 fun BorrowingHistoryScreen() {
     val repository = rememberLibraryRepository()
@@ -321,8 +325,11 @@ fun BorrowingHistoryScreen() {
                     ElmsSectionCard(contentPadding = 8.dp) {
                         ElmsListRow(
                             title = record.book.title,
-                            subtitle = "Borrowed ${formatDateShort(record.borrowDate)} · Due ${formatDateMedium(record.dueDate)}",
-                            subtitleMaxLines = 2,
+                            subtitle = listOfNotNull(
+                                "Borrowed ${formatDateShort(record.borrowDate)} · Due ${formatDateMedium(record.dueDate)}",
+                                renewedRowLabel(record.renewalCount, record.maxRenewals),
+                            ).joinToString("\n"),
+                            subtitleMaxLines = 3,
                             leading = {
                                 BookCoverPlaceholder(
                                     title = record.book.title,

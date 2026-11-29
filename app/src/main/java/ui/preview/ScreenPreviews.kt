@@ -13,6 +13,8 @@ import com.example.stismartlib.ui.auth.PasswordResetStage
 import com.example.stismartlib.ui.auth.ActivateAccountScreen
 import com.example.stismartlib.ui.auth.ActivationStage
 import com.example.stismartlib.data.models.MyBook
+import com.example.stismartlib.data.models.RenewalBlocker
+import com.example.stismartlib.data.models.RenewalPreflight
 import com.example.stismartlib.network.dto.BookLocationDto
 import com.example.stismartlib.network.dto.FloorPlanImageDto
 import com.example.stismartlib.ui.dashboard.catalog.CopyDetailsContent
@@ -31,6 +33,8 @@ import com.example.stismartlib.ui.dashboard.catalog.BookCartScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookCatalogScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookDetailScreen
 import com.example.stismartlib.ui.dashboard.history.BorrowingHistoryScreen
+import com.example.stismartlib.ui.dashboard.history.RenewDialogState
+import com.example.stismartlib.ui.dashboard.history.RenewLoanDialogContent
 import com.example.stismartlib.ui.dashboard.notifications.NotificationsScreen
 import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
 import com.example.stismartlib.ui.dashboard.overview.PushOptInCardContent
@@ -405,6 +409,66 @@ private fun BorrowingHistoryScreenPreview() {
             BorrowingHistoryScreen()
         }
     }
+}
+
+// Synthetic renewal data only; nothing here reaches the network.
+private val sampleRenewalPreflight = RenewalPreflight(
+    currentDueAt = "2026-11-20T09:00:00.000Z",
+    proposedDueAt = "2026-11-27T09:00:00.000Z",
+    renewalCount = 1,
+    maxRenewals = 2,
+    blockers = emptyList(),
+    canRequestRenewal = true,
+)
+
+@Composable
+private fun RenewDialogPreview(state: RenewDialogState, dark: Boolean = false) {
+    PreviewApp(darkTheme = dark) {
+        NestedPreview {
+            RenewLoanDialogContent(title = "Clean Code", state = state, onConfirm = NoOp, onClose = NoOp)
+        }
+    }
+}
+
+@Preview(name = "Renew dialog · Ready", showBackground = true, showSystemUi = true)
+@Composable
+private fun RenewLoanDialogReadyPreview() {
+    RenewDialogPreview(RenewDialogState(loading = false, preflight = sampleRenewalPreflight))
+}
+
+@Preview(name = "Renew dialog · Blocked", showBackground = true, showSystemUi = true)
+@Composable
+private fun RenewLoanDialogBlockedPreview() {
+    RenewDialogPreview(
+        RenewDialogState(
+            loading = false,
+            preflight = sampleRenewalPreflight.copy(
+                canRequestRenewal = false,
+                blockers = listOf(
+                    RenewalBlocker("RESERVED", "Another borrower is waiting for this title."),
+                    RenewalBlocker("FINE_OUTSTANDING", "Settle your outstanding fine before renewing."),
+                ),
+            ),
+        ),
+    )
+}
+
+@Preview(name = "Renew dialog · Error", showBackground = true, showSystemUi = true)
+@Composable
+private fun RenewLoanDialogErrorPreview() {
+    RenewDialogPreview(
+        RenewDialogState(
+            loading = false,
+            preflight = sampleRenewalPreflight,
+            error = "Too many renewal requests. Please wait 15 minutes.",
+        ),
+    )
+}
+
+@Preview(name = "Renew dialog · Ready · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun RenewLoanDialogReadyDarkPreview() {
+    RenewDialogPreview(RenewDialogState(loading = false, preflight = sampleRenewalPreflight), dark = true)
 }
 
 @Preview(name = "Borrowing history empty", showBackground = true, showSystemUi = true)

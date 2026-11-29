@@ -121,6 +121,9 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 returnDate = null,
                 borrowStatus = BorrowStatus.BORROWED,
                 fineStatus = FineStatus.NONE,
+                renewalCount = 1,
+                maxRenewals = 2,
+                canRequestRenewal = true,
             ),
         )
         repository.borrowingHistory.add(

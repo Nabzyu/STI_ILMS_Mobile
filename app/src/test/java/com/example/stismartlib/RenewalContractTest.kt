@@ -13,6 +13,7 @@ import com.example.stismartlib.ui.dashboard.history.loadRenewalPreflight
 import com.example.stismartlib.ui.dashboard.history.renewalBlockedLines
 import com.example.stismartlib.ui.dashboard.history.renewalsUsedText
 import com.example.stismartlib.ui.dashboard.history.renewedNotice
+import com.example.stismartlib.ui.dashboard.history.renewedRowLabel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
@@ -531,5 +532,16 @@ class RenewalContractTest {
         assertFalse(state.loading)
         assertNull(state.preflight)
         assertFalse(state.canConfirm)
+    }
+
+    @Test
+    fun rowRulesRenewedLabelNeedsBothCounts() {
+        assertEquals("Renewed 1 of 2", renewedRowLabel(1, 2))
+        assertEquals("Renewed 0 of 2", renewedRowLabel(0, 2))
+        // Shown as the server sends it: a faculty row can exceed the student limit.
+        assertEquals("Renewed 2 of 1", renewedRowLabel(2, 1))
+        assertNull(renewedRowLabel(null, 2))
+        assertNull(renewedRowLabel(1, null))
+        assertNull(renewedRowLabel(null, null))
     }
 }
