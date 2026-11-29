@@ -26,6 +26,8 @@ class PushSignOutStep(
     val afterRevoke: suspend () -> Unit,
 )
 
+private const val TURN_ON_FAILED = "Phone notifications could not be turned on. Try again later."
+
 /** Whether the server and this phone allow push at all; anything but [Available] hides the card and the switch (D-25, D-26). */
 enum class PushAvailability { Unknown, Available, Hidden }
 
@@ -84,8 +86,11 @@ class PushRepository(
             if (auth.session.isStillSignedInAs(accountId)) availability = result
         }
         // A remembered Yes brings push back after sign-in or restore (D-14); a failure just waits for the next refresh.
+        // The result replaces any old Turn on error, so the switch and the banner never disagree.
         if (result == PushAvailability.Available && choices.get(accountId) == PushChoice.Yes) {
-            auth.failureOf { auth.tracked(fetch = { registerAndSend(accountId) }, apply = {}) }
+            auth.failureOf {
+                auth.tracked(fetch = { registerAndSend(accountId) }, setError = { pushError = it }, fallback = TURN_ON_FAILED, apply = {})
+            }
         }
     }
 
@@ -166,7 +171,7 @@ class PushRepository(
                 auth.tracked(
                     fetch = { registerAndSend(accountId) },
                     setError = { pushError = it },
-                    fallback = "Phone notifications could not be turned on. Try again later.",
+                    fallback = TURN_ON_FAILED,
                     apply = {},
                 )
             }

@@ -199,6 +199,22 @@ class PushRepositoryTest {
     }
 
     @Test
+    fun aLaterSuccessfulRegistrationClearsTheTurnOnError() {
+        serverReplies { 500 to """{"success":false,"message":"Server error"}""" }
+        runBlocking { repository.enablePhonePush() }
+        assertNotNull(repository.phonePushError)
+
+        serverReplies {
+            if (it.url.encodedPath == PHONE_PATH && it.method == "GET") 200 to """{"success":true,"data":{"available":true}}""" else 200 to OK
+        }
+        runBlocking { repository.push.refresh() }
+
+        assertEquals("the failed Turn on and the refresh's retry", 2, phoneRequests("PUT").size)
+        assertNull(repository.phonePushError)
+        assertEquals(PushChoice.Yes, repository.phonePushChoice)
+    }
+
+    @Test
     fun aSlowPushRegistrationNeverHoldsUpTheDashboardRefresh() {
         val gate = CompletableDeferred<Unit>()
         signIn(FakePushClient(gate = gate))
