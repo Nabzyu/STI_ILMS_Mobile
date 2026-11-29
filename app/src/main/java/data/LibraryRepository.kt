@@ -28,6 +28,7 @@ import com.example.stismartlib.push.showPhoneSwitch as phoneSwitchAllowed
 import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.data.models.UserType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -261,7 +262,8 @@ class LibraryRepository(
 
     suspend fun loadNotifications() = lists.loadNotifications()
 
-    private val pushRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // The handler keeps a non-Exception throwable from the FCM-triggered reload from crashing the process.
+    private val pushRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
 
     /**
      * A push arrived while the app is open: reload the list quietly (D-22). Returns at once; a failed reload is left
