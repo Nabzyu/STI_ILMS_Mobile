@@ -1,20 +1,20 @@
 ---
-status: partial
+status: complete
 phase: 04-dead-code-removal-and-repository-split
 source: [04-VERIFICATION.md]
 started: 2026-11-29T15:30:00+08:00
-updated: 2026-11-29T15:40:00+08:00
+updated: 2026-11-29T07:40:59.083Z
 ---
 
 ## Current Test
 
-[testing paused — 1 item outstanding]
+[testing complete]
 
 ## Tests
 
 ### 1. Review the 18 smoke screenshots (build/uishots/04-smoke-*.png)
 expected: Dashboard, catalog, book detail, cart, activity, printing quote and sign-out screens look the same as before the split, with no unexpected error banner.
-result: [pending]
+result: pass — Ethan reviewed all 18 04-smoke-*.png screenshots on 2026-11-29: they look the same as before the split, no unexpected error banners.
 
 ### 2. Submit one print request and cancel it
 expected: The request is created, appears in print history, and cancel works.
@@ -24,9 +24,9 @@ reason: Production server fault, not the app (checked 2026-11-29 on Pixel_5 with
 ## Summary
 
 total: 2
-passed: 0
+passed: 1
 issues: 0
-pending: 1
+pending: 0
 skipped: 1
 blocked: 0
 
