@@ -42,7 +42,7 @@ covered_files:
   - "app/src/main/java/push/PushPolicy.kt"
   - "app/src/main/java/push/PushPreferences.kt"
   - "gradle/libs.versions.toml"
-covered_digest: "v4:sha256:83acdb48cd1744198ef2722a1db7b14aa65dccb2d0f47d4c9a5e7c99f8062976"
+covered_digest: "v4:sha256:3ccac9bccf3db7a3742df663af7d5462c8d29b174b01d65bf10715686a88417a"
 behavior_unverified: 3
 overrides_applied: 0
 behavior_unverified_items:
@@ -91,7 +91,7 @@ No requirement failed. The code, the migration and the tests exist and behave as
 
 ## Correction to the briefing
 
-The brief said plan 10-08 Task 3 (push the branch, open the PR) was not done. It is done: `git ls-remote origin feat/phone-push` shows 6397326 on JohnBazty/StiOrmocLibrary, and PR #48 is open (author Nabzyu, base `main`, head 6397326, created 2026-11-29T01:55Z, **isDraft: true**, 23 files). It was opened 21 minutes before commit 198d04a changed the rule to "ready for review". The one human step left is therefore "mark #48 ready for review", not "push and open". 10-08-SUMMARY still says `partial` and should be updated by the orchestrator.
+The brief said plan 10-08 Task 3 (push the branch, open the PR) was not done. It is done: `git ls-remote origin feat/phone-push` shows 6397326 on JohnBazty/StiOrmocLibrary, and PR #48 is open (author Nabzyu, base `main`, head 6397326, created 2026-11-29T01:55Z, **isDraft: true**, 23 files). It was opened 21 minutes before commit 198d04a changed the rule to "ready for review". The one human step left is therefore "mark #48 ready for review", not "push and open". The orchestrator has since closed the bookkeeping (commit ecb4169): 10-08-SUMMARY frontmatter is `status: complete` with `requirements-completed: [SRV-04, SRV-11, SRV-12]` and a "Task 3: PR opened by Ethan" section recording PR #48; the human items are persisted in `10-UAT.md`. The older body text in 10-08-SUMMARY ("status is partial", "Awaiting: Task 3") is stale history, not a status.
 
 ## Goal Achievement
 
@@ -107,7 +107,7 @@ The brief said plan 10-08 Task 3 (push the branch, open the PR) was not done. It
 | 6 | SRV-09 at most two pushes per phone per run, with a count | VERIFIED | `deliver()` splits claimed rows into non-announcement and announcement parts per device; `groupForSend` returns `{type, count<=999}`, `updates` for mixed codes. Caps 200 phones / 8 in flight / 30 s. Tests pass. |
 | 7 | SRV-10 FCM HTTP v1, no new dependency, data-only `{type,count}`, dead registrations retired, no ids or personal data in logs | VERIFIED | `fcm-sender.ts` uses only `node:crypto` and `node:https`; body is `{message:{fid, data:{type,count}, android}}` with no `notification` block; retire only on `UNREGISTERED`/`SENDER_ID_MISMATCH`; transport allow-lists Google hosts; errors carry no provider text; `phone-push.ts` has no `console`/logger calls. `fcm-sender.test.ts` passes. |
 | 8 | SRV-11 `phone-push` job, email jobs and browser push unchanged | VERIFIED | `job-runner.jobs.ts` adds `'phone-push'` to `JOB_NAMES` and a handler returning `counts(...)`. Diff a8641bd..6397326 touches no `web-push.ts` or email worker. `job-runner.jobs.test.ts` passes. |
-| 9 | SRV-12 PR off `main` for JohnBazty, independent of #39, tests and a note; nothing applied or deployed | VERIFIED (pending item) | PR #48 exists (draft, base `main`, head 6397326), 14 commits on top of a8641bd, body and `FOR-JOHN-phone-push.md` written, no secrets found. Branch is not stacked on #39. Open: the 2026-11-29 rule says opened ready for review, see Human Verification. |
+| 9 | SRV-12 PR off `main` for JohnBazty, independent of #39, tests and a note; nothing applied or deployed | VERIFIED (pending item) | PR #48 exists (draft, base `main`, head 6397326), 14 commits on top of a8641bd, body and `FOR-JOHN-phone-push.md` written, no secrets found. Branch is not stacked on #39. The 2026-11-29 rule says opened ready for review: still a draft, see Human Verification. |
 | 10 | PSH-01 Firebase via catalog, FID mode, auto-init off, key out of git, builds without it | VERIFIED | `libs.versions.toml` (firebase-bom 35.2.0, google-services plugin); manifest `firebase_messaging_installation_id_enabled=true`, `firebase_messaging_auto_init_enabled=false`; `app/.gitignore` ignores `google-services.json` (`git check-ignore` confirms, `git ls-files` finds none); `build.gradle.kts` applies the plugin only `if (file("google-services.json").exists())`. Device E1/E2 run on the built APK. |
 | 11 | PSH-02 hidden without Google Play services | VERIFIED | `FirebasePushClient.isSupported()` needs a Firebase app and `ConnectionResult.SUCCESS`; `showPhoneSwitch(signedIn, supported, available)` gates card and switch; `PushPolicyTest` passes. |
 | 12 | PSH-03 hidden unless server reports available; check never ends the session | VERIFIED | `PushRepository.askServer()` maps any exception to `Hidden`, rethrows only cancellation; `PushAvailabilityTest` passes. Device E8 passed on today's production (hidden). |
@@ -189,10 +189,10 @@ All 22 IDs in the phase plans' `requirements` fields (10-01 SRV-04/05/11; 10-02 
 
 | Requirement | REQUIREMENTS.md box | Verified | Note |
 |-------------|--------------------|----------|------|
-| SRV-04 | `[ ]` Pending | Satisfied | 10-08-SUMMARY lists it complete; box not ticked. Bookkeeping only. |
+| SRV-04 | `[x]` Complete (ecb4169) | Satisfied | Verified in code and PGlite tests. |
 | SRV-05..SRV-10 | `[x]` | Satisfied | |
-| SRV-11 | `[ ]` Pending | Satisfied | Same as SRV-04. |
-| SRV-12 | `[ ]` Pending | Satisfied as written ("Draft PR ... nothing deployed") | Tick after Ethan confirms #48; the stricter 2026-11-29 rule still wants it marked ready. |
+| SRV-11 | `[x]` Complete (ecb4169) | Satisfied | Verified in code and tests. |
+| SRV-12 | `[x]`, traceability "In PR JohnBazty/StiOrmocLibrary#48" (ecb4169) | Satisfied | Draft PR #48 exists, nothing applied or deployed. The 2026-11-29 rule wants it marked ready for review (human item 1). |
 | PSH-01..PSH-13 | `[x]` | Satisfied | |
 
 ### Anti-Patterns Found
@@ -221,7 +221,7 @@ No code gaps. Phase 10 delivers its goal in code and tests on both sides:
 - Server: the dark-deployable `feat/phone-push` branch (migration 089, `/push/phone`, FCM sender, `phone-push` job, quiet hours, caps, semester and role rules), 108 push tests green, typecheck clean, full suite equal to the recorded baseline.
 - App: 381/381 tests per variant, Firebase wiring that builds without the key file, opt-in card, Profile switch, safe notifications, sign-out safety, foreground refresh and tap routing, with E1 to E8 device checks recorded as passing in the summaries.
 
-What remains is human: ready-for-review state of PR #48, three post-fix device checks, and the two post-deploy checks. Planning bookkeeping for the orchestrator: tick SRV-04 and SRV-11 in REQUIREMENTS.md (verified here), tick SRV-12 once Ethan confirms the PR, and update 10-08-SUMMARY from `partial` to complete now that the PR exists.
+What remains is human: ready-for-review state of PR #48, three post-fix device checks, and the two post-deploy checks. Planning bookkeeping (REQUIREMENTS.md boxes, 10-08-SUMMARY status, 10-UAT.md) was applied by the orchestrator in ecb4169 and re-read here: SRV-04, SRV-11 and SRV-12 are ticked, 10-08 is complete, and the four human items plus the post-deploy E1/E7 note are in 10-UAT.md.
 
 ---
 
