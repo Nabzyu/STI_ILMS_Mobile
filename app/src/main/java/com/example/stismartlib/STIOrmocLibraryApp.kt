@@ -1,6 +1,8 @@
 package com.example.stismartlib
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import androidx.core.app.NotificationManagerCompat
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.network.ApiClient
@@ -15,9 +17,23 @@ class STIOrmocLibraryApp : Application() {
     lateinit var libraryRepository: LibraryRepository
         private set
 
+    private var startedActivities = 0
+
+    /** True while any activity is on screen; counted without a new dependency (D-22). */
+    val isInForeground: Boolean get() = startedActivities > 0
+
     override fun onCreate() {
         super.onCreate()
         instance = this
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) { startedActivities++ }
+            override fun onActivityStopped(activity: Activity) { startedActivities-- }
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
         sessionStore = SessionStore(this)
         ApiClient.initialize(sessionStore)
         libraryRepository = LibraryRepository(

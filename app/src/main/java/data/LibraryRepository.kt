@@ -27,8 +27,11 @@ import com.example.stismartlib.push.showOptInCard
 import com.example.stismartlib.push.showPhoneSwitch as phoneSwitchAllowed
 import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.data.models.UserType
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -259,6 +262,22 @@ class LibraryRepository(
     suspend fun loadFineReceiptPdf(receiptId: String): ByteArray = lists.loadFineReceiptPdf(receiptId)
 
     suspend fun loadNotifications() = lists.loadNotifications()
+
+    private val pushRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * A push arrived while the app is open: reload the list quietly (D-22). Returns at once; a failed reload is left
+     * for the list screen to show on its next load, so nothing escapes into the FCM callback.
+     */
+    fun refreshNotificationsInBackground(): Job = pushRefreshScope.launch {
+        try {
+            lists.loadNotifications()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // tracked() already recorded notificationsError for the signed-in account.
+        }
+    }
 
     /** Occupancy and the current announcement; the dashboard hides them while this is null. */
     suspend fun loadDashboardSummary() = lists.loadDashboardSummary()

@@ -23,15 +23,26 @@ fun parsePush(data: Map<String, String>): PushMessage =
 sealed interface PushDisplay {
     data class Show(val message: PushMessage) : PushDisplay
 
+    /** The app is open: reload the notification list in place instead of posting a banner (D-22). */
+    object Refresh : PushDisplay
+
     object Drop : PushDisplay
 }
 
 /**
  * A push names no account, so the phone decides: nothing shows when nobody is signed in (D-30) or when the signed-in
- * student has not chosen Yes (D-17, a shared phone).
+ * student has not chosen Yes (D-17, a shared phone). Those drops come before the foreground check.
  */
-fun pushDisplayFor(data: Map<String, String>, signedIn: Boolean, signedInChoseYes: Boolean): PushDisplay =
-    if (signedIn && signedInChoseYes) PushDisplay.Show(parsePush(data)) else PushDisplay.Drop
+fun pushDisplayFor(
+    data: Map<String, String>,
+    signedIn: Boolean,
+    signedInChoseYes: Boolean,
+    foreground: Boolean,
+): PushDisplay = when {
+    !signedIn || !signedInChoseYes -> PushDisplay.Drop
+    foreground -> PushDisplay.Refresh
+    else -> PushDisplay.Show(parsePush(data))
+}
 
 /** "updates" is the server's code for a mixed reminder batch; announcements always arrive alone (D-29). */
 fun PushMessage.channel(): PushChannel =

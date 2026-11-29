@@ -13,8 +13,19 @@ class LibraryMessagingService : FirebaseMessagingService() {
     // Data-only messages: only the code and count are read, every word shown is local text (D-18, D-19).
     override fun onMessageReceived(message: RemoteMessage) {
         // The stored session, not the in-memory one: a push can wake a killed app before the session is restored (D-30).
-        val choice = STIOrmocLibraryApp.instance.libraryRepository.pushChoiceForSignedIn()
-        val display = pushDisplayFor(message.data, signedIn = choice != null, signedInChoseYes = choice == PushChoice.Yes)
-        if (display is PushDisplay.Show) PushNotifier.show(this, display.message)
+        val app = STIOrmocLibraryApp.instance
+        val choice = app.libraryRepository.pushChoiceForSignedIn()
+        val display = pushDisplayFor(
+            message.data,
+            signedIn = choice != null,
+            signedInChoseYes = choice == PushChoice.Yes,
+            foreground = app.isInForeground,
+        )
+        when (display) {
+            is PushDisplay.Show -> PushNotifier.show(this, display.message)
+            // Launched and returned at once: no network wait inside the FCM callback.
+            PushDisplay.Refresh -> app.libraryRepository.refreshNotificationsInBackground()
+            PushDisplay.Drop -> Unit
+        }
     }
 }

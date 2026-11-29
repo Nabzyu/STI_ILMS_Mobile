@@ -121,15 +121,31 @@ class PushMessageTest {
     fun aPushShowsOnlyForASignedInStudentWhoChoseYes() {
         val data = push("reservation_ready")
 
-        assertEquals(PushDisplay.Show(parsePush(data)), pushDisplayFor(data, signedIn = true, signedInChoseYes = true))
-        assertEquals(PushDisplay.Drop, pushDisplayFor(data, signedIn = true, signedInChoseYes = false))
+        assertEquals(PushDisplay.Show(parsePush(data)), pushDisplayFor(data, signedIn = true, signedInChoseYes = true, foreground = false))
+        assertEquals(PushDisplay.Drop, pushDisplayFor(data, signedIn = true, signedInChoseYes = false, foreground = false))
     }
 
     @Test
-    fun aPushIsDroppedWhenNobodyIsSignedInWhateverTheChoice() {
+    fun aPushRefreshesTheListInPlaceWhileTheAppIsOpen() {
         val data = push("reservation_ready")
 
-        assertEquals(PushDisplay.Drop, pushDisplayFor(data, signedIn = false, signedInChoseYes = false))
-        assertEquals(PushDisplay.Drop, pushDisplayFor(data, signedIn = false, signedInChoseYes = true))
+        assertEquals(PushDisplay.Refresh, pushDisplayFor(data, signedIn = true, signedInChoseYes = true, foreground = true))
+    }
+
+    @Test
+    fun aPushIsDroppedWhenNobodyIsSignedInWhateverTheChoiceOrForeground() {
+        val data = push("reservation_ready")
+
+        for (foreground in listOf(true, false)) {
+            assertEquals(PushDisplay.Drop, pushDisplayFor(data, signedIn = false, signedInChoseYes = false, foreground = foreground))
+            assertEquals(PushDisplay.Drop, pushDisplayFor(data, signedIn = false, signedInChoseYes = true, foreground = foreground))
+        }
+    }
+
+    @Test
+    fun aPushIsDroppedForASignedInStudentWhoDidNotChooseYesEvenInTheForeground() {
+        val data = push("reservation_ready")
+
+        assertEquals(PushDisplay.Drop, pushDisplayFor(data, signedIn = true, signedInChoseYes = false, foreground = true))
     }
 }
