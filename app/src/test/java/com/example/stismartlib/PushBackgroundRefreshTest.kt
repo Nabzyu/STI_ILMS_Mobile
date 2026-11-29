@@ -58,8 +58,11 @@ class PushBackgroundRefreshTest {
     fun aServerErrorThrowsNothingAndEndsNoSession() {
         route { 500 to "" }
 
-        runBlocking { repository.refreshNotificationsInBackground().join() }
+        val job = repository.refreshNotificationsInBackground()
+        runBlocking { job.join() }
 
+        // join() returns even for a failed job; a failed job reports isCancelled.
+        assertFalse("the failure escaped the background job", job.isCancelled)
         assertFalse(sessionEnded.get())
     }
 
@@ -67,8 +70,11 @@ class PushBackgroundRefreshTest {
     fun aNetworkFailureThrowsNothingAndEndsNoSession() {
         ApiClient.apiOverride = routedLibraryApi(reply = { throw IOException("offline") })
 
-        runBlocking { repository.refreshNotificationsInBackground().join() }
+        val job = repository.refreshNotificationsInBackground()
+        runBlocking { job.join() }
 
+        // join() returns even for a failed job; a failed job reports isCancelled.
+        assertFalse("the failure escaped the background job", job.isCancelled)
         assertFalse(sessionEnded.get())
     }
 }

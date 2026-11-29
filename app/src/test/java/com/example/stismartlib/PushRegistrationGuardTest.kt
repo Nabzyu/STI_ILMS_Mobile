@@ -118,7 +118,8 @@ class PushRegistrationGuardTest {
         serverReplies {
             sent.countDown()
             release.await(WAIT_MS, TimeUnit.MILLISECONDS)
-            500 to """{"success":false,"message":"Server error"}"""
+            // A session-ending reply: it belongs to account 1's old bearer, so it must not end account 2's session.
+            401 to """{"success":false,"code":"JWT_INVALID","message":"Sign in again."}"""
         }
 
         val job = repository.onPushRegistered("id-2")
@@ -127,8 +128,7 @@ class PushRegistrationGuardTest {
         release.countDown()
         join(job)
 
-        assertNull(repository.phonePushError)
-        assertFalse(repository.isPhonePushSaving)
+        assertEquals("Bearer token-a", puts().single().header("Authorization"))
         assertTrue("the session must not end", ended.isEmpty())
         assertEquals(2, repository.session.accountId)
         assertTrue(repository.session.isAuthenticated)
