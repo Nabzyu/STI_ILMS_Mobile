@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 11
 current_phase_name: Loan Renewals
 status: executing
-stopped_at: Phase 10 complete, ready to verify Phase 4
-last_updated: "2026-11-29T12:22:38.639Z"
+stopped_at: Completed 11-01-PLAN.md
+last_updated: "2026-11-29T12:43:50.579Z"
 last_activity: 2026-11-29
-last_activity_desc: Phase 10 complete, transitioned to Phase 4
-state_head: "0bac1de78d098f50ab1a739143763dc0b8d710a3"
+last_activity_desc: Phase 11 execution started
+state_head: 22527a219c87178a28466df3275f9cd71c29b111
 progress:
   total_phases: 11
   completed_phases: 4
   total_plans: 50
-  completed_plans: 46
+  completed_plans: 47
   percent: 36
 ---
 
@@ -23,14 +23,14 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A student can sign in, see their own library data and borrow books reliably, with one account's data never leaking to another and the session token never left unprotected.
-**Current focus:** Phase 10 — Push Notifications (FCM)
+**Current focus:** Phase 11 — Loan Renewals
 
 ## Current Position
 
-Phase: 11 (Loan Renewals) — READY TO EXECUTE
-Plan: 10
+Phase: 11 (Loan Renewals) — EXECUTING
+Plan: 2 of 3
 Status: Ready to execute
-Last activity: 2026-11-29 — Phase 10 complete, transitioned to Phase 4
+Last activity: 2026-11-29 — Phase 11 execution started
 
 Progress: [████░░░░░░] 36%
 
@@ -89,6 +89,7 @@ Progress: [████░░░░░░] 36%
 | Phase 10 P09 | about 2h wall (two agents, rate-limit gap) | 3 tasks | 12 files |
 | Phase 10 P10 | 35min | 2 tasks | 7 files |
 | Phase 10 P11 | 40min | 2 tasks | 8 files |
+| Phase 11 P01 | 7 min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -132,6 +133,7 @@ Recent decisions affecting current work:
 - [Phase 10]: 10-08: migration is 089; FCM_TARGET_FIELD stays fid (spike fid-ok); reviews run inline by the executor; role scope, retention and semester end left as questions for John
 - [Phase 10]: 10-09: sign-out DELETE push/phone then FCM unregister then revoke; choice store untouched; push dropped when no stored session or account not Yes
 - [Phase 10]: 10-11: signed-out and not-Yes pushes drop before the foreground rule; an open app reloads its list in place, no banner
+- [Phase 11]: Renew follows the server's canRequestRenewal and Borrowed status only; reloads run only after an Approved decision; LibraryModels.kt staged via index copy (option A)
 
 ### Roadmap Evolution
 
@@ -178,6 +180,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-29T02:12:23.903Z
-Stopped at: Phase 10 complete, ready to verify Phase 4
+Last session: 2026-11-29T12:43:49.144Z
+Stopped at: Completed 11-01-PLAN.md
 Resume file: None
