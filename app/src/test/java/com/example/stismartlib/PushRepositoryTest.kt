@@ -226,9 +226,11 @@ class PushRepositoryTest {
         // The lists may fail on this stub reply; only a timeout (the spinner waiting on Firebase) fails the test.
         val outcome = runCatching { runBlocking { withTimeout(WAIT_MS) { repository.refreshStudentData() } } }
         gate.complete(Unit)
+        runBlocking { withTimeout(WAIT_MS) { repository.pushCheck?.join() } }
 
         assertFalse(outcome.exceptionOrNull() is TimeoutCancellationException)
         assertFalse(repository.isLoading)
+        assertEquals("the dashboard refresh still registers the remembered Yes", 1, phoneRequests("PUT").size)
     }
 
     @Test

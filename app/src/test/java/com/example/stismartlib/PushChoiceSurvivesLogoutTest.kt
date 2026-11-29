@@ -66,6 +66,7 @@ class PushChoiceSurvivesLogoutTest {
     /** The dashboard refresh after sign-in; the loads may fail against the stub, only the push part matters here. */
     private fun refresh() {
         runCatching { runBlocking { repository.refreshStudentData() } }
+        runBlocking { repository.pushCheck?.join() }
     }
 
     private fun puts() = requests.filter { it.method == "PUT" && it.url.encodedPath == PHONE_PATH }

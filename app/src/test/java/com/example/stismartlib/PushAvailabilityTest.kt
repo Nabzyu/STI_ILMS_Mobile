@@ -223,7 +223,10 @@ class PushAvailabilityTest {
             }
         }
 
-        runBlocking { repository.refreshStudentData() }
+        runBlocking {
+            repository.refreshStudentData()
+            repository.pushCheck?.join()
+        }
 
         assertEquals(0, repository.lastRefreshFailures)
         assertEquals(1, statusRequests().size)

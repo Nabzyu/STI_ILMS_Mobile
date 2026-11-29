@@ -262,6 +262,10 @@ class LibraryRepository(
 
     suspend fun loadNotifications() = lists.loadNotifications()
 
+    /** The push check started by the last [refreshStudentData]; it is not awaited there, so tests join it. */
+    internal var pushCheck: Job? = null
+        private set
+
     // The handler keeps a non-Exception throwable from the FCM-triggered reload from crashing the process.
     private val pushRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
 
@@ -390,7 +394,7 @@ class LibraryRepository(
                 { lists.loadAttendancePass() },
             )
             // Not one of the lists and not awaited: a slow FCM register must not hold the loading spinner.
-            push.refreshInBackground()
+            pushCheck = push.refreshInBackground()
             val failures = coroutineScope {
                 loads.map { load -> async { auth.failureOf(load) } }.awaitAll()
             }.filterNotNull()
