@@ -21,6 +21,8 @@ Updated 2026-11-12 for branch `feat/october-features`: print submit, mark-as-rea
 - **Theme choice is not persisted** across app restarts.
 - **Messages and Notifications top-bar icons** go to the same screen and show the same count.
 
+- **Phone push waits for John's deploy.** Production has no `push/phone` routes yet, so the opt-in card and the Profile switch stay hidden in release builds. After he deploys: run E1 (a real send against production) and the server half of E7. D-24 stays a known limit until PR #39 deploys: today's server ends the phone session when the same student signs in on the web, which also stops phone push until the next phone sign-in re-registers it (D-14).
+
 ## Security notes
 
 - Backup is off (`android:allowBackup="false"`), and `res/xml/data_extraction_rules.xml` and `backup_rules.xml` exclude every domain for cloud backup and device transfer. The session never leaves the device; the catalog grid/list choice is therefore not restored on a new device (accepted).

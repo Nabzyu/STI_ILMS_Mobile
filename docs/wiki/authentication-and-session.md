@@ -98,4 +98,5 @@ The server ends a session after **10 minutes without activity**; only `POST api/
   - The request goes out in the background after local data is cleared, so sign-out never waits for the network.
   - Its reply is ignored: 404 `DEVICE_DISABLED` when the server's device feature is off, any error, or offline. It never ends a session or shows session-ended copy, and it carries its own token, so it cannot end a newer sign-in.
   - Why: with `LOGIN_DEVICES_ENABLED` on, an un-revoked session active in the last 10 minutes made the next sign-in return `deviceSwitchRequired` (UAT gap G-01-1, 2026-11-14).
+  - Sign-out also removes this phone's push registration (`DELETE api/v1/notifications/push/phone` with the signed-out bearer) and clears the app's notifications from the tray, since the app posts no other notifications (D-30). A push that arrives while nobody is signed in is dropped, not shown. The per-account yes/no push choice stays on the phone across sign-out (D-14), so the next sign-in of the same account keeps its answer.
   - `SignOutRevokeTest` pins it.
