@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Sign-in Contract and Session End** - Sign-in matches the live server, and a server-ended session returns the student to sign-in with all data cleared (completed 2026-11-14)
 - [x] **Phase 2: Resilient Dashboard Refresh** - Every list that can load does load, in parallel, when one endpoint fails (completed 2026-11-14)
 - [x] **Phase 3: Security Hardening** - The token is never stored in plain text and never backed up, and release builds log no traffic and allow no cleartext (completed 2026-11-15)
-- [ ] **Phase 4: Dead Code Removal and Repository Split** - Camera and staff code removed, and `LibraryRepository` split by feature behind its facade with no visible change
+- [x] **Phase 4: Dead Code Removal and Repository Split** - Camera and staff code removed, and `LibraryRepository` split by feature behind its facade with no visible change (completed 2026-12-08)
 - [ ] **Phase 5: Theme, Top Bar and UI Tests** - The theme choice persists, the duplicate top-bar icon is gone, and Compose tests guard sign-in and session-end routing
 - [ ] **Phase 6: Signed Release APK** - A minified, signed release APK builds from documented steps and passes a production smoke test
 - [ ] **Phase 7: Mobile Session Refresh Token**
@@ -116,7 +116,7 @@ Plans:
   3. `LibraryRepository` is a facade over feature repositories (auth/session, catalog, dashboard lists, printing, profile). Screens compile against it unchanged, and every unit test passes, including the Phase 1-2 safety net
   4. On the emulator a student can sign in, browse the catalog, use the cart, view history, request a print and sign out, exactly as before the split
   5. No empty package directories remain, and each layer has one model home
-**Plans**: 10/10 plans executed
+**Plans**: 10/10 plans complete
 
 Plans:
 **Wave 1**
@@ -180,7 +180,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Sign-in Contract and Session End | 4/4 | Complete    | 2026-11-14 |
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
 | 3. Security Hardening | 7/7 | Complete    | 2026-11-15 |
-| 4. Dead Code Removal and Repository Split | 10/10 | In Progress | - |
+| 4. Dead Code Removal and Repository Split | 10/10 | Complete    | 2026-12-08 |
 | 5. Theme, Top Bar and UI Tests | 0/TBD | Not started | - |
 | 6. Signed Release APK | 0/TBD | Not started | - |
 | 7. Mobile Session Refresh Token | 10/11 | In Progress | - |
