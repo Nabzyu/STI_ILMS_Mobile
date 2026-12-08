@@ -3,16 +3,16 @@ gsd_state_version: "1.0"
 current_phase: 11
 current_phase_name: Loan Renewals
 status: verifying
-stopped_at: Completed 11-03-PLAN.md (Task 2 approved-no-write)
-last_updated: "2026-12-08T04:26:57.169Z"
+stopped_at: Completed 11-04-PLAN.md (Task 3 approved-no-write)
+last_updated: "2026-12-08T12:23:22.750Z"
 last_activity: 2026-11-29
 last_activity_desc: Phase 11 execution started
-state_head: 70f037a5e8504ac7cb4771d58bdb729e08093997
+state_head: cdf395c4a0f60b1af18250e6c578a9987e90ab66
 progress:
   total_phases: 11
   completed_phases: 4
-  total_plans: 50
-  completed_plans: 49
+  total_plans: 51
+  completed_plans: 50
   percent: 36
 ---
 
@@ -92,6 +92,7 @@ Progress: [████░░░░░░] 36%
 | Phase 11 P01 | 7 min | 2 tasks | 8 files |
 | Phase 11 P02 | 15min | 2 tasks | 4 files |
 | Phase 11 P03 | 25min | 1 tasks | 4 files |
+| Phase 11 P04 | 40min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -138,6 +139,8 @@ Recent decisions affecting current work:
 - [Phase 11]: Renew follows the server's canRequestRenewal and Borrowed status only; reloads run only after an Approved decision; LibraryModels.kt staged via index copy (option A)
 - [Phase 11]: 11-02: retryable renewal errors (429, 403 closed, offline, 5xx) keep the same key; final codes set stopped and turn Confirm off
 - [Phase 11]: 11-03: dark-theme dialog TextButton contrast left to the theme-wide dark-mode work (deferred-items.md); live production renewal not run (approved-no-write), RNW-05 stays open
+- [Phase 11]: 11-04: renewal dialog hosted from saved id and title; request-sent marker set before POST; close reloads lists only when the outcome is unknown (no reload after Rejected)
+- [Phase 11]: 11-04: WR-03 deferred, FINAL_RENEWAL_CODES unchanged; live RNW-05 renewal proof skipped by Ethan (approved-no-write) and stays open
 
 ### Roadmap Evolution
 
@@ -184,6 +187,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T04:26:55.934Z
-Stopped at: Completed 11-03-PLAN.md (Task 2 approved-no-write)
+Last session: 2026-12-08T12:23:21.288Z
+Stopped at: Completed 11-04-PLAN.md (Task 3 approved-no-write)
 Resume file: None

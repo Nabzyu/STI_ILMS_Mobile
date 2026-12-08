@@ -97,7 +97,7 @@ App:
 - [ ] **RNW-01**: History rows decode `renewalCount`, `maxRenewals`, `canRequestRenewal`; a row missing them offers no Renew
 - [ ] **RNW-02**: A loan row shows "Renewed X of Y" when both counts are present, and a Renew button only when status is Borrowed and the server's `canRequestRenewal` is true
 - [ ] **RNW-03**: Renew opens a dialog that runs preflight and shows current due, proposed due, renewals used and the blocker messages; Confirm is enabled only when `canRequestRenewal` is true
-- [ ] **RNW-04**: Confirm sends `POST borrowing/{id}/renewals` with a `requestKey` made once per dialog and reused on every retry, so a retry never renews twice
+- [x] **RNW-04**: Confirm sends `POST borrowing/{id}/renewals` with a `requestKey` made once per dialog and reused on every retry, so a retry never renews twice
 - [ ] **RNW-05**: An `Approved` decision closes the dialog, shows "renewed until {newDueAt}", and reloads history and My Books through `reloadAfterWrite`; a failed reload never reports the renewal as failed
 - [ ] **RNW-06**: A `Rejected` decision (HTTP 200) shows the server's `decisionSummary` and blockers, disables Confirm, and shows no success and no reload
 - [ ] **RNW-07**: `RENEWAL_RATE_LIMITED`, `LIBRARY_CLOSED_VIEW_ONLY`, `RENEWAL_REQUEST_KEY_CONFLICT`, offline and other failures show user-facing copy and leave the dialog usable
@@ -196,7 +196,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | RNW-01 | Phase 11 | Gaps Found |
 | RNW-02 | Phase 11 | Gaps Found |
 | RNW-03 | Phase 11 | Gaps Found |
-| RNW-04 | Phase 11 | Gaps Found |
+| RNW-04 | Phase 11 | Complete |
 | RNW-05 | Phase 11 | Pending |
 | RNW-06 | Phase 11 | Gaps Found |
 | RNW-07 | Phase 11 | Gaps Found |
