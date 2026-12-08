@@ -1,8 +1,8 @@
 ---
 phase: 04-dead-code-removal-and-repository-split
-verified: 2026-11-29T12:00:00Z
-status: human_needed
-score: 5/5 roadmap success criteria verified in code on today's HEAD; SC4 device evidence awaiting Ethan's review
+verified: 2026-12-08T06:00:00Z
+status: passed
+score: 5/5 roadmap success criteria verified (SC4 device evidence closed by 04-UAT.md; print submit unproven on device, server-side, accepted in UAT)
 covered_files:
   - ".planning/phases/04-dead-code-removal-and-repository-split/04-01-PLAN.md"
   - ".planning/phases/04-dead-code-removal-and-repository-split/04-01-SUMMARY.md"
@@ -38,31 +38,26 @@ covered_files:
   - "app/src/test/java/com/example/stismartlib/LogoutClearsStateTest.kt"
   - "app/src/test/java/com/example/stismartlib/UnsupportedAccountTest.kt"
   - "gradle/libs.versions.toml"
-covered_digest: "v4:sha256:1693385db9ad2746cfbfe9a001c5b618a801e5ab1ba47fdfcc481ccc478a4e23"
+covered_digest: "v4:sha256:415318813dcf34272a01c43ae92879fec29654e5cd2c90040f0c1224b54c2296"
 behavior_unverified: 0
 overrides_applied: 0
 re_verification:
   previous_status: human_needed
-  previous_score: "5/5 roadmap success criteria in code (2026-11-17)"
-  gaps_closed: []
+  previous_score: "5/5 roadmap success criteria in code; SC4 device evidence pending (2026-11-29)"
+  gaps_closed:
+    - "SC4 screenshot review: Ethan reviewed all 18 smoke screenshots (04-UAT.md test 1, pass, 2026-11-29)"
   gaps_remaining: []
   regressions: []
-human_verification:
-  - test: "Review the 18 smoke screenshots build/uishots/04-smoke-*.png (git-ignored, on Ethan's disk; all 18 still present)"
-    expected: "Dashboard, catalog, book detail, cart, activity, printing quote and sign-out screens look the same as before the split, with no unexpected error banner"
-    why_human: "UI E4 (screens render the same states and copy through the facade) and 04-VALIDATION's manual-only row for SC4 name Ethan's visual confirmation as the backstop. It has not happened, and today's code does not resolve it."
-  - test: "Submit one print request from a real one-page PDF and cancel it"
-    expected: "Request is created and appears in print history; cancel works"
-    why_human: "Production rejected both submit attempts with 'The request reference is invalid. Refresh and try again.' Client-side cause ruled out in 04-REVIEW.md (submit body identical to pre-split code, client sends no request reference, text not in the app). Treated as a known server-side item to raise with John; the submit path still has no device proof."
 ---
 
 # Phase 4: Dead Code Removal and Repository Split Verification Report
 
 **Phase Goal:** The codebase is smaller and split by feature, so a change to one feature touches only that feature's repository. Students see no change in behaviour.
-**Verified:** 2026-11-29
-**Status:** human_needed
-**Re-verification:** Yes. The 2026-11-17 report went stale because Phase 7 (refresh token), quick tasks and Phase 10 (push) changed covered files. Phase 4's claims were re-judged against committed HEAD (4d025cb) via `git show` / `git grep`. Ethan's uncommitted WIP (theme, screens) was ignored; the only uncommitted covered file is `LibraryModels.kt` (one default `coverColor` changed, unrelated).
-**Tests:** `./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest --console=plain` ended BUILD SUCCESSFUL (tasks reported UP-TO-DATE, so the XML results in `app/build/test-results` are the current inputs' own): Debug 381 tests, Release 381 tests, 0 failures, 0 errors, 0 skipped each.
+**Verified:** 2026-12-08
+**Status:** passed
+**Re-verification:** Yes. The 2026-11-29 report went stale because Phase 10 (push) and Phase 11 (loan renewals) changed `DashboardListsRepository.kt`, `LibraryRepository.kt` and `LibraryModels.kt`. Phase 4's claims were re-judged against committed HEAD (e8d1a8c) with `git show HEAD:` / `git grep HEAD`, and the delta since the last verified code commit (4d025cb) was read directly.
+
+**Working-tree note.** The only uncommitted covered file is `app/src/main/java/data/models/LibraryModels.kt`: one line, `Book.coverColor` default `0xFF0B5EA2` to `0xFF003399` (Ethan's theme work). It is a default value, no structure. `covered_digest` is computed over the working tree, so it includes that line; all structural checks were made on HEAD.
 
 ## Goal Achievement
 
@@ -70,71 +65,66 @@ human_verification:
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | No camera permission or required camera; CameraX, ML Kit, `QrLoginScreen` gone | VERIFIED (static); device per 04-10 | HEAD manifest holds only `uses-permission` INTERNET and POST_NOTIFICATIONS (the latter is Phase 10 push, not camera); no `uses-feature`. `git grep -iE "androidx.camera\|mlkit\|QrLogin\|QrScanner\|permission.CAMERA\|hardware.camera"` over `app/` and `gradle/` at HEAD: no matches. Camera-less cold start rests on 04-10's recorded run (not re-run). |
-| 2 | Staff account still gets the "use the website" message at sign-in; no staff home or staff-only path remains | VERIFIED (mechanism changed, outcome holds) | `StaffHome` / `isStaff` absent at HEAD. Commit 5abeda5 replaced the staff-name list (`isStaffAccountRole`) with an allowlist `UserType.fromAllowedRole` (Student/Faculty only; `UserType` has exactly those two entries). `completeSignIn` clears the store, revokes the server session (refresh-token or device logout) and throws `ApiException(UNSUPPORTED_ACCOUNT_MESSAGE, ACCOUNT_ROLE_NOT_SUPPORTED)`; both restore branches (online and offline) call `logout()` and set the end reason. Message reads "This app is for students and faculty only. Please use the library website." `StaffAccountTest` was renamed `UnsupportedAccountTest` (4 tests) and passes. The `STAFF_ACCOUNT_NOT_SUPPORTED` code named in the old report no longer exists; this is a deliberate stricter refinement, not a regression. |
-| 3 | `LibraryRepository` is a facade over feature repositories; screens compile unchanged; tests pass | VERIFIED | HEAD `LibraryRepository.kt` is 415 lines: 0 `mutableStateOf`/`mutableStateListOf`, 0 `ApiClient` references; it constructs `auth`, `profileRepository`, `printing`, `lists`, `catalog`, `push`. Feature repositories: Auth 543, Dashboard-lists 551, Catalog 320, Printing 301, Profile 193, Push 222 lines, all under the 800 ceiling. Exactly one `sessionWriteLock = ` in `src/main` (in `AuthSessionRepository`); `PushRepository` reuses `auth.sessionWriteLock`, adds none. 381/381 pass in both variants. |
-| 4 | On emulator a student can sign in, browse catalog, use cart, view history, request a print, sign out as before | PARTIAL: routed to human | Unchanged since 04-10 (HEAD 73bbb55 then): dashboard, catalog, book detail, cart, history, print quote, logout PASS, 0 crash lines. Print submit not completed (production error above). Screenshots unreviewed by Ethan. Not re-run: no device smoke here. |
-| 5 | No empty package directories; each layer has one model home | VERIFIED | `find app/src/main -type d -empty` prints nothing. `data/models/` holds `LibraryModels.kt` and `UserType.kt`; `auth/` has no model file. |
+| 1 | No camera permission or required camera; CameraX, ML Kit, `QrLoginScreen` gone | VERIFIED | HEAD manifest has only `uses-permission` INTERNET and POST_NOTIFICATIONS (Phase 10 push, not camera) and no `uses-feature`. `git grep -niE "androidx.camera\|mlkit\|QrLogin\|QrScanner\|permission.CAMERA\|hardware.camera\|camera-"` over `app/` and `gradle/` at HEAD, tests excluded: no matches. Phases 10 and 11 did not reintroduce any. Camera-less cold start rests on 04-10's recorded run (not re-run here, no emulator). |
+| 2 | Staff account still gets the "use the website" message at sign-in; no staff home or staff-only path remains | VERIFIED | `git grep -nE "StaffHome\|isStaff\b\|staff_home\|isStaffAccountRole"` at HEAD over `app/src/main`: no matches. Refusal is the allowlist `UserType.fromAllowedRole` (Student/Faculty only) with revoke-then-throw in `completeSignIn`, covered by `UnsupportedAccountTest` (4 tests, present and green). Unchanged by Phases 10 and 11. |
+| 3 | `LibraryRepository` is a facade over feature repositories; screens compile unchanged; tests pass | VERIFIED | HEAD `LibraryRepository.kt` is 422 lines with 0 `mutableStateOf`/`mutableStateListOf`/`mutableStateMapOf` and 0 `ApiClient` references. Its only body-bearing code is the pre-existing `refreshStudentData` orchestration and the push refresh scope. Sizes at HEAD: Auth 543, Catalog 320, DashboardLists 614, Printing 301, Profile 193, Push 222, all under the 800 ceiling. Exactly one `sessionWriteLock = ` in `src/main` (`AuthSessionRepository`). Tests: see below. |
+| 4 | On emulator a student can sign in, browse catalog, use cart, view history, request a print, sign out as before | VERIFIED with one accepted caveat | 04-10 smoke: dashboard, catalog, book detail, cart, history, print quote, logout pass, no crash lines. 04-UAT.md (status complete, 2026-11-29): Ethan reviewed all 18 screenshots and they match pre-split screens (pass). Print submit/cancel was skipped in UAT: the production quote endpoint answered 422 `PRINT_ANALYSIS_UNAVAILABLE` for a normal one-page PDF, a server fault raised with John (PR JohnBazty/StiOrmocLibrary#49, `FOR-JOHN-print-analysis.md`); the app's submit contract matches the server snapshot. The submit step has no device proof, and that is a server-side item, not a Phase 4 code gap. Not re-requested here because the code behind it (submit body) did not change in Phases 10 and 11. |
+| 5 | No empty package directories; each layer has one model home | VERIFIED | `find app/src/main -type d -empty` prints nothing. `data/models/` holds `LibraryModels.kt` and `UserType.kt`; `auth/` holds only screens and rules, no model file. |
 
-**Score:** 5/5 verified in code; SC4's visual and print-submit evidence is the open human item.
+**Score:** 5/5.
 
-### Facade state claim, updated to today's numbers
+### Regression check on the split (the re-verification question)
 
-Phase 4's claim was "the facade declares no Compose state or ApiClient call; 46 state declarations live in the five repositories". Counted by `by mutableStateOf` / `= mutableState{List,Map}Of` declaration lines at HEAD:
+**No feature leaked back into the facade.** `git diff 4d025cb HEAD -- LibraryRepository.kt` adds exactly three delegates and nothing else:
 
-| Repository | At 593ab07 | Today |
-|------------|-----------:|------:|
-| AuthSessionRepository | 5 | 5 |
-| ProfileRepository | 5 | 5 |
-| PrintingRepository | 8 | 9 |
-| DashboardListsRepository | 19 | 20 |
-| CatalogRepository | 9 | 9 |
-| **five Phase 4 repositories** | **46** | **48** |
-| PushRepository (Phase 10) | n/a | 4 |
-| **all feature repositories** | 46 | **52** |
+- `preflightRenewal(transactionId) = lists.preflightRenewal(transactionId)`
+- `submitRenewal(transactionId, requestKey) = lists.submitRenewal(transactionId, requestKey)`
+- `reloadAfterRenewal() = lists.reloadAfterRenewal()`
 
-The facade count is 0, unchanged. The +2 in the original five comes from post-Phase-4 features (one new field each in printing and lists); the +4 is Phase 10 push (`currentChoice`, `isSaving`, `pushError`, `availability`). So the accurate claim today: 52 state declarations live in six feature repositories, none in the facade.
+The renewal logic itself (the `ApiClient.api.renewalPreflight` / `requestRenewal` calls, +63 lines) landed in `DashboardListsRepository`, the feature owner, which is the intended split pattern. The facade still holds no state and makes no `ApiClient` call. `LibraryModels.kt` gained 28 lines (renewal models) in the shared model home, no new file.
 
-**PushRepository fits the split pattern.** It takes `auth` as its first constructor argument and uses `auth.sessionWriteLock`, `auth.tracked` and `auth.failureOf` (no second lock, no direct session handling); owns its own state and calls `ApiClient` itself (the facade does not); has a `clear()` that resets all four fields; and the facade's `clearFeatureData()` calls `catalog`, `lists`, `printing`, `profileRepository` and `push` `.clear()`. `LogoutClearsStateTest.owners()` lists all seven objects (`repo`, `auth`, `profileRepository`, `printing`, `lists`, `catalog`, `push`) and keeps the `>= 30` floor. The facade holds only forwarding getters and one-line delegates for push (`phonePushChoice`, `isPhonePushSaving`, `declinePhonePush`, `onPushRegistered`), which is the same forwarder pattern as the other features.
+**State stays in feature repositories** (declaration lines matching `by mutableStateOf` / `= mutableState{List,Map}Of` at HEAD): Auth 5, Profile 5, Printing 9, DashboardLists 20, Catalog 9, Push 4, total 52 in six feature repositories, 0 in the facade. These are the same numbers as the 2026-11-29 report; Phase 11 added renewal state without adding a declaration line in a repository, and nothing moved into the facade.
 
-### Requirements Coverage (REQUIREMENTS.md: CLN-01..04 all `[x]` and mapped to Phase 4)
+**Sign-out still clears every owner.** `LogoutClearsStateTest.owners()` lists `repo`, `auth`, `profileRepository`, `printing`, `lists`, `catalog`, `push` and keeps the `>= 30` state-field floor, so a new field in any repository is checked for reset on logout.
+
+**Safety-net tests green.** `./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest --console=plain` ended BUILD SUCCESSFUL (all 54 tasks UP-TO-DATE, so the XML results written 2026-12-08 13:06 are the current inputs' own). Counted from `app/build/test-results`: Debug 415 tests, Release 415 tests, 0 failures, 0 errors, 0 skipped each. The count grew from 381 because of Phase 11 (`RenewalContractTest`, 646 lines, and others), and `LogoutClearsStateTest` and `UnsupportedAccountTest` are in the green set.
+
+### Requirements Coverage
 
 | Requirement | Source Plans | Status | Evidence |
 |-------------|--------------|--------|----------|
-| CLN-01 split into feature repositories behind facade, no behaviour change | 04-01, 04-07, 04-08, 04-09, 04-10 | SATISFIED | SC3 and state table above. 04-REVIEW.md diffed moved bodies against ab04e20 (text-identical bar receiver names). Push added as a sixth repository in the same pattern. |
-| CLN-02 camera, ML Kit, QrLoginScreen, CAMERA permission, required camera removed | 04-03, 04-10 | SATISFIED | SC1 evidence; nothing reintroduced by Phases 7 to 10. |
-| CLN-03 stub staff home and staff-only paths removed; staff still get message | 04-02, 04-10 | SATISFIED | SC2 evidence (allowlist refinement keeps the outcome). |
-| CLN-04 empty packages deleted, one model home per layer | 04-04, 04-05, 04-06, 04-10 | SATISFIED | SC5 evidence. |
+| CLN-01 split into feature repositories behind facade, no behaviour change | 04-01, 04-07, 04-08, 04-09, 04-10 | SATISFIED | SC3 and regression section above; UAT screenshot review. |
+| CLN-02 camera, ML Kit, QrLoginScreen, CAMERA permission, required camera removed | 04-03, 04-10 | SATISFIED | SC1. |
+| CLN-03 stub staff home and staff-only paths removed; staff still get message | 04-02, 04-10 | SATISFIED | SC2. |
+| CLN-04 empty packages deleted, one model home per layer | 04-04, 04-05, 04-06, 04-10 | SATISFIED | SC5. |
 
-Every PLAN frontmatter ID (CLN-01, CLN-02, CLN-03, CLN-04) appears in REQUIREMENTS.md and is mapped to Phase 4. No orphans. CLN-05 and CLN-06 belong to Phase 5.
+All four IDs (CLN-01 to CLN-04) appear in REQUIREMENTS.md as `[x]` and `Phase 4 / Complete`. No orphans; CLN-05 and CLN-06 belong to Phase 5.
 
 ### Key Link / Wiring
 
 | From | To | Status | Details |
 |------|----|--------|---------|
-| Facade `clearFeatureData()` | catalog, lists, printing, profile, push `clear()` | WIRED | `AuthSessionRepository` receives `{ clearFeatureData() }`; push sign-out step passed as `pushSignOutStep = { push.signOutStep(it) }`; all five `clear()` bodies exist. |
-| `catalog` -> `lists` | history reload after borrow submit | WIRED | `CatalogRepository(auth, lists)`. |
-| Facade forwarders -> screens | `rememberLibraryRepository()` | WIRED | Build and 381 tests green on both variants. |
+| Facade `clearFeatureData()` | catalog, lists, printing, profile, push `clear()` | WIRED | Unchanged; exercised by `LogoutClearsStateTest`. |
+| Facade renewal delegates | `DashboardListsRepository` renewal functions | WIRED | One-line forwarders; targets exist and compile (build and tests green). |
+| Facade forwarders -> screens | `rememberLibraryRepository()` | WIRED | Both variants compile and pass. |
 
-### Anti-Patterns
+### Anti-Patterns Found
 
-| File | Pattern | Severity | Impact |
-|------|---------|----------|--------|
-| `ui/preview/PreviewScaffold.kt:318` | `"02000XXXXXX"` | Info | Placeholder school id in preview seed data, not a debt marker. No TODO/FIXME/TBD in `app/src/main` at HEAD. No dead code reintroduced: no camera, QR-login, or staff-home symbols. |
+| File | Line | Pattern | Severity | Impact |
+|------|------|---------|----------|--------|
+| `ui/preview/PreviewScaffold.kt` | 321 | `"02000XXXXXX"` | Info | Placeholder school ID in preview seed data, not a debt marker. No TODO/FIXME/TBD in `app/src/main` at HEAD. |
 
-### Code review findings (04-REVIEW.md) weighed against today's code
+### Human Verification Required
 
-- **WR-03** (staff refusal left the server session open): fixed after Phase 4. `completeSignIn` now revokes the refresh token or device session before throwing, and the restore branches call `logout()`. `ReviewWarningFixesTest` covers it.
-- **WR-01, WR-02, WR-04:** addressed by later fixes recorded in project notes (`reloadAfterWrite`, loaders routed through `auth.tracked`, `CancellationException` rethrow). They were carried over from the monolith, not Phase 4 regressions.
-- **Print submit rejection:** unresolved on the server side; no client cause found. Raise with John.
+None open. 04-UAT.md is complete (1 pass, 1 skipped for a documented server fault). Both original human items are accounted for: the screenshot review passed, and the print submit is carried as a server-side follow-up with John, not a Phase 4 item.
 
 ### Gaps Summary
 
-No code gaps against the phase goal on today's HEAD. The split survived Phases 7 to 10: the facade still has no state and no `ApiClient` call, there is one session lock, camera/QR/staff-home code is absent, and nothing dead came back. Two items stay open for Ethan: (1) review the 18 smoke screenshots as the backstop for "students see no change in behaviour"; (2) decide on the print-submit step (retry with a real one-page PDF, or accept the quote as sufficient for SC4) and raise the production "request reference is invalid" rejection with John.
+No gaps. The repository split survived Phases 10 and 11: new features landed in their feature repositories with only one-line facade delegates, state stays out of the facade, one session lock, no camera/QR/staff code, no empty packages, 415/415 tests green in both variants.
 
-Not re-run here: the emulator smoke, merged-manifest/aapt2 checks, a clean (non-UP-TO-DATE) test execution.
+Not re-run here: emulator smoke, a clean (non-UP-TO-DATE) test execution, merged-manifest checks. Residual risk: print submit has never worked end to end on a device (production quote endpoint fault), so SC4's "request a print" rests on the quote step plus contract comparison.
 
 ---
 
-_Verified: 2026-11-29_
+_Verified: 2026-12-08_
 _Verifier: Claude (gsd-verifier)_
