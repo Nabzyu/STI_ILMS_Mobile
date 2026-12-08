@@ -374,15 +374,18 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
             val id = transactionId.toIntOrNull() ?: throw ApiException("This loan could not be renewed.")
             val decision = ApiClient.unwrap(ApiClient.api.requestRenewal(id, RenewalRequestDto(requestKey)))
                 .toRenewalDecision()
-            if (decision.approved) {
-                // The server adds a renewal-approved notification and the unread badge reads notifications;
-                // the dashboard return reminder reads borrowingHistory, so no dashboard-summary reload is needed.
-                reloadAfterWrite { loadBorrowingHistory(pages = historyCursor.page) }
-                reloadAfterWrite { loadMyBooks() }
-                reloadAfterWrite { loadNotifications() }
-            }
+            if (decision.approved) reloadAfterRenewal()
             decision
         }
+
+    /** Reloads what a renewal can change; a failed list keeps its own error state and a late reply after sign-out is dropped by the tracked loaders. */
+    suspend fun reloadAfterRenewal() {
+        // The server adds a renewal-approved notification and the unread badge reads notifications;
+        // the dashboard return reminder reads borrowingHistory, so no dashboard-summary reload is needed.
+        reloadAfterWrite { loadBorrowingHistory(pages = historyCursor.page) }
+        reloadAfterWrite { loadMyBooks() }
+        reloadAfterWrite { loadNotifications() }
+    }
 
     private fun List<RenewalBlockerDto>?.toRenewalBlockers(): List<RenewalBlocker> =
         orEmpty().filter { !it.message.isNullOrBlank() }.map {

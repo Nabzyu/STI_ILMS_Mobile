@@ -17,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.stismartlib.data.models.BorrowingRecord
 import com.example.stismartlib.data.models.RenewalDecision
 import com.example.stismartlib.data.models.RenewalPreflight
 import com.example.stismartlib.data.rememberLibraryRepository
@@ -40,6 +39,8 @@ internal data class RenewDialogState(
     val busy: Boolean = false,
     /** Set by an error the server answers the same way every time; Confirm stays off for this dialog. */
     val stopped: Boolean = false,
+    /** This dialog's key was already sent by an earlier copy of the dialog (before a rotation) and that reply never arrived here. */
+    val sentEarlier: Boolean = false,
 ) {
     /** Only the server's preflight verdict enables Confirm; a refusal or a finished renewal closes the door. */
     val canConfirm: Boolean
@@ -102,11 +103,25 @@ internal fun renewalBlockedLines(state: RenewDialogState): List<String> {
             .distinct()
             .ifEmpty { listOf(CANNOT_RENEW_NOW) }
     }
+    // After a lost reply the fresh preflight can describe the renewal that already landed (for example the limit is now reached), so the notice is shown instead (WR-02).
+    if (state.sentEarlier) return emptyList()
     val preflight = state.preflight?.takeIf { !it.canRequestRenewal } ?: return emptyList()
     return preflight.blockers.map { it.message }.distinct().ifEmpty { listOf(CANNOT_RENEW_NOW) }
 }
 
 private const val CANNOT_RENEW_NOW = "This loan cannot be renewed right now."
+private const val SENT_EARLIER_NOTICE = "Your renewal request may already have been recorded. Close this window to refresh your loans."
+
+internal fun renewalSentEarlierNotice(state: RenewDialogState): String? =
+    SENT_EARLIER_NOTICE.takeIf { state.sentEarlier && state.renewed == null && state.refusal == null }
+
+/**
+ * A dialog that sent its key and closes with no decision in hand may have been approved on the server (lost reply,
+ * rotation, timeout), so the lists reload; Approved already reloaded inside submitRenewal, and a Rejected decision
+ * changes nothing (RNW-06).
+ */
+internal fun reloadAfterClose(requestSent: Boolean, state: RenewDialogState): Boolean =
+    requestSent && state.renewed == null && state.refusal == null
 
 /** Null when the server sent no count; a null [max] means unlimited (web wording). */
 internal fun renewalsUsedText(count: Int?, max: Int?): String? = when {
@@ -120,8 +135,9 @@ internal fun renewedNotice(title: String, newDueAt: String?): String =
 
 @Composable
 fun RenewLoanDialog(
-    target: BorrowingRecord,
-    onClose: () -> Unit,
+    transactionId: String,
+    title: String,
+    onClose: (reload: Boolean) -> Unit,
     onRenewed: (RenewalDecision) -> Unit,
 ) {
     val repository = rememberLibraryRepository()
@@ -129,27 +145,30 @@ fun RenewLoanDialog(
     // Made once per dialog, kept across rotation and reused on every Confirm, so a retry after a lost reply
     // or a configuration change replays the stored decision instead of renewing twice. It lives only in this
     // dialog's saved state and is dropped when the dialog closes; never put it in a repository or SessionStore.
-    val requestKey = rememberSaveable(target.id) { UUID.randomUUID().toString() }
-    var state by remember { mutableStateOf(RenewDialogState()) }
+    val requestKey = rememberSaveable(transactionId) { UUID.randomUUID().toString() }
+    // Saved with the key and set before the POST, so a copy rebuilt after rotation knows its key may already have been used (WR-02).
+    var requestSent by rememberSaveable(transactionId) { mutableStateOf(false) }
+    var state by remember { mutableStateOf(RenewDialogState(sentEarlier = requestSent)) }
 
-    LaunchedEffect(target.id) {
-        state = loadRenewalPreflight(state) { repository.preflightRenewal(target.id) }
+    LaunchedEffect(transactionId) {
+        state = loadRenewalPreflight(state) { repository.preflightRenewal(transactionId) }
     }
 
     RenewLoanDialogContent(
-        title = target.book.title,
+        title = title,
         state = state,
         onConfirm = {
             if (state.canConfirm) {
+                requestSent = true
                 state = state.copy(busy = true, error = null)
                 scope.launch {
-                    val next = confirmRenewal(state) { repository.submitRenewal(target.id, requestKey) }
+                    val next = confirmRenewal(state) { repository.submitRenewal(transactionId, requestKey) }
                     state = next
                     next.renewed?.let(onRenewed)
                 }
             }
         },
-        onClose = onClose,
+        onClose = { onClose(reloadAfterClose(requestSent, state)) },
     )
 }
 
@@ -176,6 +195,10 @@ internal fun RenewLoanDialogContent(
                     renewalsUsedText(preflight.renewalCount, preflight.maxRenewals)?.let {
                         Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                }
+                renewalSentEarlierNotice(state)?.let { notice ->
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ElmsBanner(message = notice, tone = ElmsBannerTone.Info)
                 }
                 state.error?.let { message ->
                     Spacer(modifier = Modifier.height(8.dp))

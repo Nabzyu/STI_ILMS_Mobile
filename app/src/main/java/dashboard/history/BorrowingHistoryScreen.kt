@@ -79,9 +79,10 @@ fun BorrowingHistoryScreen() {
     var cancelTarget by remember { mutableStateOf<BorrowingRecord?>(null) }
     var cancelReason by remember { mutableStateOf("") }
     var lostTarget by remember { mutableStateOf<BorrowingRecord?>(null) }
-    // The open dialog survives rotation, so its saved requestKey is reused; BorrowingRecord is not saveable, so save the id.
+    // The id and the title are saved so the open dialog, its request key and its running submit never depend on
+    // the history list, which a reload clears and refills (WR-01).
     var renewTargetId by rememberSaveable { mutableStateOf<String?>(null) }
-    val renewTarget = renewTargetId?.let { id -> records.firstOrNull { it.id == id } }
+    var renewTitle by rememberSaveable { mutableStateOf("") }
     var renewNotice by remember { mutableStateOf<String?>(null) }
     val borrowedCount = records.count {
         it.borrowStatus == BorrowStatus.BORROWED || it.borrowStatus == BorrowStatus.OVERDUE
@@ -206,13 +207,18 @@ fun BorrowingHistoryScreen() {
         )
     }
 
-    renewTarget?.let { target ->
+    renewTargetId?.let { id ->
         RenewLoanDialog(
-            target = target,
-            onClose = { renewTargetId = null },
+            transactionId = id,
+            title = renewTitle,
+            onClose = { reload ->
+                renewTargetId = null
+                // The screen's scope outlives the dialog, so the reload finishes after the dialog is gone.
+                if (reload) scope.launch { repository.reloadAfterRenewal() }
+            },
             onRenewed = { decision ->
                 renewTargetId = null
-                renewNotice = renewedNotice(target.book.title, decision.newDueAt)
+                renewNotice = renewedNotice(renewTitle, decision.newDueAt)
             },
         )
     }
@@ -361,6 +367,7 @@ fun BorrowingHistoryScreen() {
                                 text = "Renew",
                                 onClick = {
                                     renewNotice = null
+                                    renewTitle = record.book.title
                                     renewTargetId = record.id
                                 },
                                 variant = PortalButtonVariant.Secondary,

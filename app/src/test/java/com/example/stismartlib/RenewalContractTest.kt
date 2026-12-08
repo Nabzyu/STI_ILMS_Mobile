@@ -2,6 +2,9 @@ package com.example.stismartlib
 
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
+import com.example.stismartlib.data.models.RenewalBlocker
+import com.example.stismartlib.data.models.RenewalDecision
+import com.example.stismartlib.data.models.RenewalPreflight
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.support.FakeSessionStore
@@ -10,7 +13,9 @@ import com.example.stismartlib.support.signedInSession
 import com.example.stismartlib.ui.dashboard.history.RenewDialogState
 import com.example.stismartlib.ui.dashboard.history.confirmRenewal
 import com.example.stismartlib.ui.dashboard.history.loadRenewalPreflight
+import com.example.stismartlib.ui.dashboard.history.reloadAfterClose
 import com.example.stismartlib.ui.dashboard.history.renewalBlockedLines
+import com.example.stismartlib.ui.dashboard.history.renewalSentEarlierNotice
 import com.example.stismartlib.ui.dashboard.history.renewalsUsedText
 import com.example.stismartlib.ui.dashboard.history.renewedNotice
 import com.example.stismartlib.ui.dashboard.history.renewedRowLabel
@@ -543,5 +548,99 @@ class RenewalContractTest {
         assertNull(renewedRowLabel(null, 2))
         assertNull(renewedRowLabel(1, null))
         assertNull(renewedRowLabel(null, null))
+    }
+
+    @Test
+    fun lostReplyThenCloseShowsTheRenewedLoan() {
+        runBlocking { repository.loadBorrowingHistory() }
+        // The server saw the POST (record() runs first) but its reply never arrived; from then on it shows the new state.
+        override = { request ->
+            val path = request.url.encodedPath
+            when {
+                request.method == "POST" -> throw java.io.IOException("connection reset")
+                posted.get() && path == "/api/v1/borrowing/31/renewals/preflight" -> ok(
+                    """{"currentDueAt":"2026-11-27T09:00:00.000Z","proposedDueAt":null,"renewalCount":2,"maxRenewals":2,""" +
+                        """"blockers":[{"code":"RENEWAL_LIMIT_REACHED","message":"This loan has reached its renewal limit."}],""" +
+                        """"canRequestRenewal":false}""",
+                )
+                posted.get() && path == "/api/v1/borrowing/history" -> ok(
+                    """{"items":[${historyItem(due = "2026-11-27T09:00:00.000Z", count = 2, canRenew = false)}]}""",
+                )
+                else -> null
+            }
+        }
+
+        val lost = confirmOnce(eligible())
+
+        assertEquals("Unable to reach the library service. Check your internet connection and try again.", lost.error)
+        assertNull(lost.renewed)
+        assertNull(lost.refusal)
+        assertTrue(reloadAfterClose(requestSent = true, state = lost))
+
+        val rebuilt = runBlocking {
+            loadRenewalPreflight(RenewDialogState(sentEarlier = true)) { repository.preflightRenewal("31") }
+        }
+        assertFalse(rebuilt.canConfirm)
+        assertTrue(renewalBlockedLines(rebuilt).isEmpty())
+        assertEquals(
+            "Your renewal request may already have been recorded. Close this window to refresh your loans.",
+            renewalSentEarlierNotice(rebuilt),
+        )
+        assertTrue(reloadAfterClose(true, rebuilt))
+
+        requests.clear()
+        runBlocking { repository.reloadAfterRenewal() }
+
+        assertEquals(
+            listOf("GET /api/v1/borrowing/history", "GET /api/v1/borrowing/my-books", "GET /api/v1/notifications"),
+            requests.toList(),
+        )
+        val row = repository.borrowingHistory.single()
+        assertEquals("2026-11-27", row.dueDate)
+        assertEquals(2, row.renewalCount)
+        assertFalse(row.canRenew)
+    }
+
+    @Test
+    fun sentEarlierShowsNoticeInsteadOfBlocked() {
+        val blocker = RenewalBlocker("RENEWAL_LIMIT_REACHED", "This loan has reached its renewal limit.")
+        val ineligible = RenewalPreflight(null, null, 2, 2, listOf(blocker), canRequestRenewal = false)
+        val rejected = RenewalDecision("Rejected", "No renewals left.", null, listOf(blocker))
+        val approved = RenewalDecision("Approved", null, "2026-11-27T09:00:00.000Z", emptyList())
+
+        val sent = RenewDialogState(loading = false, preflight = ineligible, sentEarlier = true)
+        assertTrue(renewalBlockedLines(sent).isEmpty())
+        assertNotNull(renewalSentEarlierNotice(sent))
+
+        val fresh = sent.copy(sentEarlier = false)
+        assertEquals(listOf(blocker.message), renewalBlockedLines(fresh))
+        assertNull(renewalSentEarlierNotice(fresh))
+
+        val refused = sent.copy(refusal = rejected)
+        assertEquals(listOf("No renewals left.", blocker.message), renewalBlockedLines(refused))
+        assertNull(renewalSentEarlierNotice(refused))
+
+        assertNull(renewalSentEarlierNotice(sent.copy(renewed = approved)))
+    }
+
+    @Test
+    fun closeReloadsOnlyWhenTheOutcomeIsUnknown() {
+        val rejected = RenewalDecision("Rejected", "No.", null, emptyList())
+        val approved = RenewalDecision("Approved", null, "2026-11-27T09:00:00.000Z", emptyList())
+
+        assertFalse(reloadAfterClose(false, RenewDialogState(loading = false)))
+        assertFalse(reloadAfterClose(true, RenewDialogState(loading = false, refusal = rejected)))
+        assertFalse(reloadAfterClose(true, RenewDialogState(loading = false, renewed = approved)))
+        assertTrue(reloadAfterClose(true, RenewDialogState(loading = false, error = "x")))
+        assertTrue(reloadAfterClose(true, RenewDialogState(sentEarlier = true)))
+    }
+
+    @Test
+    fun reloadAfterRenewalSwallowsReloadFailures() {
+        override = { request -> if (request.url.encodedPath in reloadPaths) serverError else null }
+
+        runBlocking { repository.reloadAfterRenewal() }
+
+        assertEquals(3, requests.count { it.startsWith("GET ") && it.substringAfter(' ') in reloadPaths })
     }
 }

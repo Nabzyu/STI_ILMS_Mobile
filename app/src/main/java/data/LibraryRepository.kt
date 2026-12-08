@@ -307,6 +307,8 @@ class LibraryRepository(
     suspend fun submitRenewal(transactionId: String, requestKey: String) =
         lists.submitRenewal(transactionId, requestKey)
 
+    suspend fun reloadAfterRenewal() = lists.reloadAfterRenewal()
+
     suspend fun loadClearance() = lists.loadClearance()
 
     suspend fun loadAttendancePass() = lists.loadAttendancePass()
