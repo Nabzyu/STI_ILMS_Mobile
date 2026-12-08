@@ -21,6 +21,7 @@ Three things, and nothing new beyond them (CLN-05, CLN-06, TEST-05):
 - **D-02:** Persist the chosen mode on the device in plain SharedPreferences, following the existing `CatalogViewPrefs` pattern (`app/src/main/java/dashboard/components/CatalogViewPrefs.kt`). It is a device setting, not account data, so it is not encrypted and is NOT cleared on sign-out or session end (it must stay out of the logout clearing that `LogoutClearsStateTest` guards).
 - **D-03:** The drawer toggle keeps its current behaviour (Light ↔ Dark, `DashboardScreen.kt` around line 332). No new settings screen and no new way to pick System.
 - **D-04:** The saved mode is applied before the first frame, so a student who chose Dark does not see a Light flash on launch (the theme is read in `MainActivity` via `rememberThemeController()`).
+  - **D-04 amendment (Ethan, 2026-12-08, at plan review):** the launch splash and window background may follow the phone's system setting; that is an accepted, recorded limit. D-04 covers the app's own Compose content: from its first composed frame it shows the saved mode, with no Light frame before the dashboard or sign-in screen.
 
 ### Top bar (CLN-06)
 - **D-05:** CLN-06 is treated as already fixed in code: today's dashboard top bar (`DashboardScreen.kt` ~440-500) shows Search, one Notifications bell with the unread badge, and the profile button, with no Messages icon. No UI change in this phase.
@@ -37,6 +38,9 @@ Three things, and nothing new beyond them (CLN-05, CLN-06, TEST-05):
   - Session end: a request answered with a session-ending code (for example `SESSION_EXPIRED`) returns the app to sign-in with account data cleared.
   - Top bar: the D-06 assertion.
 - **D-11:** Tests run locally on the camera-less Pixel_5 AVD (`-camera-back none -camera-front none -no-snapshot`) with `./gradlew :app:connectedDebugAndroidTest`. No CI in this phase.
+
+### Sign-in dispatcher (TEST-05)
+- **D-12 (Ethan, 2026-12-08, at plan review):** the sign-in coroutine in `LoginScreen.kt` runs on `Dispatchers.Main.immediate`. Production behaviour is unchanged; Compose UI tests need it because they resume on an IO thread (05-RESEARCH Pitfall 1). Commit only this hunk; Ethan's uncommitted edits in the file stay unstaged.
 
 ### Claude's Discretion
 - How the base URL is swapped for instrumented runs (test runner argument, debug-only override, or a test application), as long as D-08 holds.

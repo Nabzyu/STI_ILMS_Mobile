@@ -157,8 +157,15 @@ Plans:
   1. A student who picks light or dark theme sees the same theme after closing and reopening the app
   2. The top bar no longer shows Messages and Notifications as two icons that open the same screen with the same count
   3. Instrumented Compose tests run on the emulator against a fake API. They sign in and reach the dashboard, route a server session end back to sign-in, and pass
-**Plans**: TBD
+**Plans**: 2 plans
 **UI hint**: yes
+
+Plans:
+**Wave 1**
+- [ ] 05-01-PLAN.md — Theme choice persists: ThemePrefs and save-on-change ThemeController, ThemeModeTest, on-device launch check, wiki (CLN-05)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 05-02-PLAN.md — Instrumented Compose tests against MockWebServer: sign-in to dashboard, session end to sign-in, top-bar guard; LoginScreen main-thread scope; docs (TEST-05, CLN-06)
 
 ### Phase 6: Signed Release APK
 **Goal**: A minified, signed release APK, built from documented steps, works against production

@@ -389,13 +389,15 @@ Use `RuleChain.outerRule(fake).around(composeRule)` and launch the scenario in t
 | A4 | `connectedDebugAndroidTest` uninstalls the app afterwards (wipes prefs) | Pitfall 7 | Only affects manual smoke ordering |
 | A5 | Firebase init makes no meaningful network traffic that matters to the tests | Firebase | None for correctness; mock is not involved |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Add `semantics { contentDescription }` to `HeaderIconButton`?**
+1. **Add `semantics { contentDescription }` to `HeaderIconButton`?** (RESOLVED)
    - What we know: TalkBack currently gets only the click label; the CONTEXT hook name is misleading. 
    - Recommendation: not in scope (D-05 says no UI change). Mention to Ethan as a later accessibility fix.
-2. **Commit order for Ethan's WIP in `LoginScreen.kt`.**
+   - RESOLVED: out of scope per D-05; deferred as a later accessibility fix (not planned in Phase 5).
+2. **Commit order for Ethan's WIP in `LoginScreen.kt`.** (RESOLVED)
    - Recommendation: planner should add a first task or a note: stage only the dispatcher hunk by patch; do not include his colour edits.
+   - RESOLVED: 05-02 Task 1 stages LoginScreen.kt through an index copy built from HEAD (`git hash-object -w --path` + `git update-index --cacheinfo`), which replaces the stage-by-patch recommendation because his removed import sits next to the new `Dispatchers` import and would share a hunk.
 
 ## Environment Availability
 
