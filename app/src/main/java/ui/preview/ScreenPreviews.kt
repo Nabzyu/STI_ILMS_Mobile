@@ -465,6 +465,24 @@ private fun RenewLoanDialogErrorPreview() {
     )
 }
 
+@Preview(name = "Renew dialog · Sent earlier", showBackground = true, showSystemUi = true)
+@Composable
+private fun RenewLoanDialogSentEarlierPreview() {
+    RenewDialogPreview(
+        RenewDialogState(
+            loading = false,
+            sentEarlier = true,
+            preflight = sampleRenewalPreflight.copy(
+                currentDueAt = "2026-11-27T09:00:00.000Z",
+                proposedDueAt = null,
+                renewalCount = 2,
+                canRequestRenewal = false,
+                blockers = listOf(RenewalBlocker("RENEWAL_LIMIT_REACHED", "This loan has reached its renewal limit.")),
+            ),
+        ),
+    )
+}
+
 @Preview(name = "Renew dialog · Ready · Dark", showBackground = true, showSystemUi = true)
 @Composable
 private fun RenewLoanDialogReadyDarkPreview() {
