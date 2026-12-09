@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 13
 current_phase_name: Screen Content and Live Status Parity
-current_plan: 7
+current_plan: 8
 status: executing
-stopped_at: Completed 13-06-PLAN.md
-last_updated: "2026-12-09T22:17:13.428Z"
+stopped_at: Completed 13-07-PLAN.md
+last_updated: "2026-12-09T22:30:47.256Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 13 execution resumed (wave continue)
-state_head: 172a41b837d99409710baf1c23f3b896b0b2ec2d
+state_head: 1254b13bf89d5ad8a05c1f75605f669b89e1ebbe
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 71
-  completed_plans: 67
+  completed_plans: 68
   percent: 35
 ---
 
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 7
+Current Plan: 8
 Total Plans in Phase: 8
 Phase: 13 (Screen Content and Live Status Parity) — EXECUTING
-Plan: 7 of 8
+Plan: 8 of 8
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 13 execution resumed (wave continue)
 
@@ -115,6 +115,7 @@ Progress: [████░░░░░░] 35%
 | Phase 13 P04 | 45 min | 3 tasks | 12 files |
 | Phase 13 P05 | 40min | 3 tasks | 16 files |
 | Phase 13 P06 | 40min | 3 tasks | 12 files |
+| Phase 13 P07 | 50min | 3 tasks | 17 files |
 
 ## Accumulated Context
 
@@ -184,6 +185,8 @@ Recent decisions affecting current work:
 - [Phase 13]: 13-05: research citation keeps the web's asterisks; RESEARCH_VIEW_ONLY not ported (app cannot add research to the cart)
 - [Phase 13]: 13-05: cart open syncs once (cart-state also refreshes the balance) then reads each cart book's overview; Reserve button stays beside a disabled Borrow books
 - [Phase 13]: 13-06: PushOptInCard stays below the KPI strip; the web's violet requests tone maps to Info; Latest update shows title and message only as the web does; dashboard polling runs only while signed in
+- [Phase 13]: 13-07: recommendations banner uses the web's longer wording (borrowBlockBanner); map link label follows the web but always opens the in-app floor plan
+- [Phase 13]: 13-07: old dashboard summary path deleted; occupancyPercent stays in data/DashboardSummary.kt
 
 ### Roadmap Evolution
 
@@ -231,6 +234,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T22:17:12.009Z
-Stopped at: Completed 13-06-PLAN.md
+Last session: 2026-12-09T22:30:45.784Z
+Stopped at: Completed 13-07-PLAN.md
 Resume file: None
