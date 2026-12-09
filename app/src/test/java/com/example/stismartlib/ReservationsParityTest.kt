@@ -1,19 +1,26 @@
 package com.example.stismartlib
 
 import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.BorrowingSchedule
 import com.example.stismartlib.data.models.LibrarySession
+import com.example.stismartlib.data.models.Reservation
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiConfig
+import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.coverImageUrl
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
 import com.example.stismartlib.ui.dashboard.reserve.CancelActionState
+import com.example.stismartlib.ui.dashboard.reserve.formatWaitingExpiryDate
 import com.example.stismartlib.ui.dashboard.reserve.loadRequestsAndSchedulesInParallel
+import com.example.stismartlib.ui.dashboard.reserve.partitionReservations
 import com.example.stismartlib.ui.dashboard.reserve.runCancelAction
 import com.example.stismartlib.ui.dashboard.reserve.visibleBorrowingSchedules
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
 import org.junit.After
@@ -21,10 +28,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * BRW-02 & BRW-03 parity tests through [LibraryRepository] and pure screen helpers.
@@ -270,5 +280,169 @@ class ReservationsParityTest {
             ),
             requests.toList(),
         )
+    }
+
+    private fun stubBook(id: String = "5") = Book(
+        id = id,
+        title = "Clean Code",
+        author = "Robert C. Martin",
+        isbn = "",
+        category = "",
+        yearPublished = 0,
+        publisher = "",
+        shelfLocation = "",
+        availableCopies = 0,
+        totalCopies = 1,
+        description = "",
+    )
+
+    private fun stubReservation(id: String, status: String) = Reservation(
+        id = id,
+        book = stubBook(),
+        queuePosition = 1,
+        dateReserved = "2026-12-09T09:30:00.000Z",
+        status = status,
+    )
+
+    @Test
+    fun activeAndHistoryPartitioning() {
+        val rows = listOf(
+            stubReservation("1", "pending"),
+            stubReservation("2", "approved"),
+            stubReservation("3", "ready_for_pickup"),
+            stubReservation("4", "claimed"),
+            stubReservation("5", "cancelled"),
+            stubReservation("6", "expired"),
+        )
+
+        val (active, history) = partitionReservations(rows)
+
+        assertEquals(listOf("1", "2", "3"), active.map { it.id })
+        assertEquals(listOf("4", "5", "6"), history.map { it.id })
+        assertTrue(active.all { it.isActiveRequest && !it.isHistoryRequest })
+        assertTrue(history.all { it.isHistoryRequest && !it.isActiveRequest })
+        // ISO timestamp converts in Asia/Manila (18:00 UTC -> next day 02:00 Manila)
+        assertEquals("Dec 17, 2026", formatWaitingExpiryDate("2026-12-16T18:00:00.000Z"))
+        assertEquals("Dec 16, 2026", formatWaitingExpiryDate("2026-12-16"))
+    }
+
+    @Test
+    fun reservationCancelErrorIsSurfacedNotSwallowed() = runBlocking {
+        // 500 with internal SQL message -> sanitized fallback, dialog stays open
+        override = { req ->
+            if (req.method == "PUT" && req.url.encodedPath == "/api/v1/reservations/42/cancel") {
+                500 to """{"success":false,"code":"INTERNAL_ERROR","message":"SQL exception at reservations.service.ts"}"""
+            } else {
+                null
+            }
+        }
+        val serverFailed = runCancelAction(
+            state = CancelActionState(busy = true),
+            fallback = "The request could not be cancelled.",
+        ) {
+            repository.cancelReservation("42")
+        }
+        assertFalse(serverFailed.busy)
+        assertFalse(serverFailed.completed)
+        assertNotNull(serverFailed.error)
+        assertFalse(serverFailed.error!!.contains("SQL"))
+        assertFalse(serverFailed.error!!.contains("reservations.service.ts"))
+
+        // Unexpected non-API error -> uses exact fallback copy
+        val fallbackFailed = runCancelAction(
+            state = CancelActionState(busy = true),
+            fallback = "The request could not be cancelled.",
+        ) {
+            throw IllegalStateException("internal stack trace")
+        }
+        assertFalse(fallbackFailed.completed)
+        assertEquals("The request could not be cancelled.", fallbackFailed.error)
+
+        // 403 LIBRARY_CLOSED_VIEW_ONLY -> surfaced cleanly, dialog stays open
+        override = { req ->
+            if (req.method == "PUT" && req.url.encodedPath == "/api/v1/reservations/42/cancel") {
+                403 to """{"success":false,"code":"LIBRARY_CLOSED_VIEW_ONLY","message":"The library is currently closed."}"""
+            } else {
+                null
+            }
+        }
+        val closedFailed = runCancelAction(
+            state = CancelActionState(busy = true),
+            fallback = "The request could not be cancelled.",
+        ) {
+            repository.cancelReservation("42")
+        }
+        assertFalse(closedFailed.busy)
+        assertFalse(closedFailed.completed)
+        assertEquals("The library is currently closed.", closedFailed.error)
+
+        // Invalid reservation IDs throw ApiException before any network request
+        requests.clear()
+        for (invalidId in listOf("0", "-3", "abc", "")) {
+            assertThrows(ApiException::class.java) {
+                runBlocking { repository.cancelReservation(invalidId) }
+            }
+        }
+        assertTrue("Invalid IDs must not hit the network", requests.isEmpty())
+    }
+
+    @Test
+    fun reservationCancelFailedReloadStillSucceeds() = runBlocking {
+        requests.clear()
+        override = { req ->
+            when {
+                req.method == "PUT" && req.url.encodedPath == "/api/v1/reservations/42/cancel" ->
+                    ok("""{"cancelled":true}""")
+                req.method == "GET" && req.url.encodedPath == "/api/v1/reservations" ->
+                    500 to """{"success":false,"code":"INTERNAL_ERROR","message":"SQL error"}"""
+                else -> null
+            }
+        }
+
+        val result = runCancelAction(
+            state = CancelActionState(busy = true),
+            fallback = "The request could not be cancelled.",
+        ) {
+            repository.cancelReservation("42")
+        }
+
+        assertFalse(result.busy)
+        assertTrue(result.completed)
+        assertNull(result.error)
+        assertEquals(
+            listOf(
+                "PUT /api/v1/reservations/42/cancel",
+                "GET /api/v1/reservations",
+            ),
+            requests.toList(),
+        )
+    }
+
+    @Test
+    fun lateReservationLoadAfterLogoutWritesNothing() = runBlocking {
+        val requestStarted = CountDownLatch(1)
+        val allowReply = CountDownLatch(1)
+        override = { req ->
+            if (req.method == "GET" && req.url.encodedPath == "/api/v1/reservations") {
+                requestStarted.countDown()
+                allowReply.await(5, TimeUnit.SECONDS)
+                ok("""[${reservationJson()}]""")
+            } else {
+                null
+            }
+        }
+
+        val loadJob = async(Dispatchers.IO) { repository.loadReservations() }
+        assertTrue("Request should start", requestStarted.await(5, TimeUnit.SECONDS))
+
+        repository.logout()
+        allowReply.countDown()
+        loadJob.await()
+
+        assertTrue(
+            "Late reservation load after logout must not write into cleared list",
+            repository.reservations.isEmpty(),
+        )
+        assertNull(repository.reservationsError)
     }
 }

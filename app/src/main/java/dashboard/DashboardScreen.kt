@@ -671,7 +671,10 @@ fun DashboardScreen(
                             onBack = { dashboardNavController.popBackStack() },
                             onBrowseCatalog = {
                                 dashboardNavController.navigate(DashboardRoute.BookCatalog.route)
-                            }
+                            },
+                            onViewLocation = { titleId ->
+                                dashboardNavController.navigate(DashboardRoute.BookLocation.create(titleId))
+                            },
                         )
                     }
                     composable(DashboardRoute.Notifications.route) {
