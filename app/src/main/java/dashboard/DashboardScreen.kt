@@ -82,6 +82,8 @@ import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingHistoryScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingServiceScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
+import com.example.stismartlib.ui.dashboard.schedule.LibraryViewOnlyBanner
+import com.example.stismartlib.ui.dashboard.schedule.rememberLibraryOpenStatus
 import com.example.stismartlib.ui.dashboard.reserve.ReserveBookScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchCatalogScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchDetailScreen
@@ -144,6 +146,7 @@ fun DashboardScreen(
             runCatching { repository.refreshStudentData() }
         }
     }
+    val openStatus = rememberLibraryOpenStatus(repository.librarySchedule)
     val dashboardNavController = rememberNavController()
     PushOpenEffect { dashboardNavController.openStackedRoute(DashboardRoute.Notifications.route) }
     val navBackStackEntry by dashboardNavController.currentBackStackEntryAsState()
@@ -568,6 +571,11 @@ fun DashboardScreen(
                         fontSize = 11.sp
                     )
                 }
+                LibraryViewOnlyBanner(
+                    status = openStatus,
+                    onViewSchedule = { dashboardNavController.openStackedRoute(DashboardRoute.Notifications.route) },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
                 NavHost(
                     navController = dashboardNavController,
                     startDestination = DashboardRoute.Overview.route,

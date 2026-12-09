@@ -460,7 +460,7 @@ class BorrowingScheduleContractTest {
         // 12:00 Manila = 04:00Z (exact startsAt of partial closure) -> closed with reason
         val partialStart = computeLibraryClosedNow(schedule, Instant.parse("2026-12-10T04:00:00Z"))
         assertTrue(partialStart.closed)
-        assertEquals("Staff meeting", partialStart.reason)
+        assertEquals("Staff meeting (12:00 PM – 1:00 PM Manila time)", partialStart.reason)
         // 12:59 Manila = 04:59Z (inside partial closure) -> closed
         assertTrue(computeLibraryClosedNow(schedule, Instant.parse("2026-12-10T04:59:00Z")).closed)
         // 13:00 Manila = 05:00Z (exact endsAt of partial closure) -> open
@@ -480,7 +480,7 @@ class BorrowingScheduleContractTest {
         )
         val fullDay = computeLibraryClosedNow(fullDaySchedule, Instant.parse("2026-12-11T02:00:00Z"))
         assertTrue(fullDay.closed)
-        assertEquals("Holiday", fullDay.reason)
+        assertEquals("Holiday (Closed all day)", fullDay.reason)
 
         // 2026-12-13 is Sunday (isOpen = false) -> closed
         assertTrue(computeLibraryClosedNow(fullDaySchedule, Instant.parse("2026-12-13T02:00:00Z")).closed)

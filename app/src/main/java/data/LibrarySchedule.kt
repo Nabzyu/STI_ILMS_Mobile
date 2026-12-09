@@ -55,16 +55,17 @@ fun computeLibraryClosedNow(
     val today = zoned.toLocalDate()
     val time = zoned.toLocalTime()
 
-    for (closure in schedule.closures) {
-        if (closure.date != today) continue
+    // The web reads only the first closure posted for today (`find`), then falls to the weekly rule.
+    schedule.closures.firstOrNull { it.date == today }?.let { closure ->
         val start = parseClockTime(closure.startsAt)
         val end = parseClockTime(closure.endsAt)
         if (start != null && end != null) {
             if (!time.isBefore(start) && time.isBefore(end)) {
-                return LibraryOpenState(closed = true, reason = closure.reason)
+                val window = "${formatManilaTime12(closure.startsAt)} – ${formatManilaTime12(closure.endsAt)}"
+                return LibraryOpenState(closed = true, reason = "${closure.reason} ($window Manila time)")
             }
         } else {
-            return LibraryOpenState(closed = true, reason = closure.reason)
+            return LibraryOpenState(closed = true, reason = "${closure.reason} (Closed all day)")
         }
     }
 
@@ -72,10 +73,11 @@ fun computeLibraryClosedNow(
     val opens = parseClockTime(entry?.opensAt)
     val closes = parseClockTime(entry?.closesAt)
     if (entry == null || !entry.isOpen || opens == null || closes == null) {
-        return LibraryOpenState(closed = true, reason = "Closed today")
+        return LibraryOpenState(closed = true, reason = "Scheduled weekly closed day")
     }
     if (time.isBefore(opens) || !time.isBefore(closes)) {
-        return LibraryOpenState(closed = true, reason = "Outside library hours")
+        val hours = "${formatManilaTime12(entry.opensAt)} – ${formatManilaTime12(entry.closesAt)}"
+        return LibraryOpenState(closed = true, reason = "Outside library operating hours ($hours Manila time)")
     }
     return LibraryOpenState(closed = false)
 }
