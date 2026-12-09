@@ -583,35 +583,19 @@ fun DashboardScreen(
                         .fillMaxWidth()
                 ) {
                     composable(DashboardRoute.Overview.route) {
+                        val nav = dashboardNavController
                         DashboardOverviewScreen(
-                            onNavigateToBookCatalog = {
-                                dashboardNavController.navigate(DashboardRoute.BookCatalog.route)
-                            },
-                            onNavigateToResearchCatalog = {
-                                dashboardNavController.navigate(DashboardRoute.ResearchCatalog.route)
-                            },
-                            onNavigateToBorrowingHistory = {
-                                dashboardNavController.navigate(DashboardRoute.BorrowingHistory.route)
-                            },
-                            onNavigateToBorrowProcess = {
-                                dashboardNavController.navigate(DashboardRoute.BorrowProcess.route)
-                            },
-                            onNavigateToReserveBook = {
-                                dashboardNavController.navigate(DashboardRoute.ReserveBook.route)
-                            },
-                            onNavigateToPrintingService = {
-                                dashboardNavController.navigate(DashboardRoute.PrintingService.route)
-                            },
-                            onNavigateToAttendance = {
-                                dashboardNavController.navigate(DashboardRoute.Attendance.route)
-                            },
-                            onNavigateToNotifications = {
-                                dashboardNavController.openStackedRoute(DashboardRoute.Notifications.route)
-                            },
-                            onLogout = { showLogoutConfirm = true },
-                            onNavigateToFloorPlan = {
-                                dashboardNavController.openStackedRoute(DashboardRoute.FloorPlan.route)
-                            }
+                            onNavigateToBookCatalog = { nav.navigate(DashboardRoute.BookCatalog.route) },
+                            onNavigateToResearchCatalog = { nav.navigate(DashboardRoute.ResearchCatalog.route) },
+                            onNavigateToBorrowingHistory = { nav.navigate(DashboardRoute.BorrowingHistory.route) },
+                            onNavigateToReserveBook = { nav.navigate(DashboardRoute.ReserveBook.route) },
+                            onNavigateToPrintingService = { nav.navigate(DashboardRoute.PrintingService.route) },
+                            onNavigateToAttendance = { nav.navigate(DashboardRoute.Attendance.route) },
+                            onNavigateToNotifications = { nav.openStackedRoute(DashboardRoute.Notifications.route) },
+                            onNavigateToFloorPlan = { nav.openStackedRoute(DashboardRoute.FloorPlan.route) },
+                            onNavigateToCart = { nav.navigate(DashboardRoute.BookCart.route) },
+                            onNavigateToMyBooks = { nav.navigate(DashboardRoute.MyBooks.route) },
+                            onNavigateToFines = { nav.navigate(DashboardRoute.Fines.route) },
                         )
                     }
                     composable(DashboardRoute.BookCatalog.route) {

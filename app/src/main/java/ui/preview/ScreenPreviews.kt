@@ -222,12 +222,10 @@ private fun DashboardOverviewStudentPreview() {
                 onNavigateToBookCatalog = NoOp,
                 onNavigateToResearchCatalog = NoOp,
                 onNavigateToBorrowingHistory = NoOp,
-                onNavigateToBorrowProcess = NoOp,
                 onNavigateToReserveBook = NoOp,
                 onNavigateToPrintingService = NoOp,
                 onNavigateToAttendance = NoOp,
                 onNavigateToNotifications = NoOp,
-                onLogout = NoOp,
             )
         }
     }
@@ -242,12 +240,10 @@ private fun DashboardOverviewStudentDarkPreview() {
                 onNavigateToBookCatalog = NoOp,
                 onNavigateToResearchCatalog = NoOp,
                 onNavigateToBorrowingHistory = NoOp,
-                onNavigateToBorrowProcess = NoOp,
                 onNavigateToReserveBook = NoOp,
                 onNavigateToPrintingService = NoOp,
                 onNavigateToAttendance = NoOp,
                 onNavigateToNotifications = NoOp,
-                onLogout = NoOp,
             )
         }
     }
@@ -262,12 +258,10 @@ private fun DashboardOverviewFacultyPreview() {
                 onNavigateToBookCatalog = NoOp,
                 onNavigateToResearchCatalog = NoOp,
                 onNavigateToBorrowingHistory = NoOp,
-                onNavigateToBorrowProcess = NoOp,
                 onNavigateToReserveBook = NoOp,
                 onNavigateToPrintingService = NoOp,
                 onNavigateToAttendance = NoOp,
                 onNavigateToNotifications = NoOp,
-                onLogout = NoOp,
             )
         }
     }
