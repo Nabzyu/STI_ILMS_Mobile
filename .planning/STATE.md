@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 14
-current_phase_name: Borrowing, Reservations and Clearance Actions
-current_plan: 6
-status: verifying
-stopped_at: Completed 14-06-PLAN.md
-last_updated: "2026-12-09T21:06:06.802Z"
+current_phase: 13
+current_phase_name: Screen Content and Live Status Parity
+current_plan: 2
+status: executing
+stopped_at: Completed 13-01-PLAN.md
+last_updated: "2026-12-09T21:26:45.573Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 14 Plan 05 completed
-state_head: 19c5c9096e328d8984779dbe10d8523611d4cc67
+last_activity_desc: Phase 13 execution resumed (wave continue)
+state_head: e92804a73285eaa585a52e8d8483e1aa818c0736
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 71
-  completed_plans: 61
+  completed_plans: 62
   percent: 35
 ---
 
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A student can sign in, see their own library data and borrow books reliably, with one account's data never leaking to another and the session token never left unprotected.
-**Current focus:** Phase 14 — Borrowing, Reservations and Clearance Actions
+**Current focus:** Phase 13 — Screen Content and Live Status Parity
 
 ## Current Position
 
-Current Plan: 6
-Total Plans in Phase: 6
-Phase: 14 (Borrowing, Reservations and Clearance Actions) — EXECUTING
-Plan: 6 of 6
-Status: Phase complete — ready for verification
-Last activity: 2026-12-10 — Completed 14-05-PLAN.md
+Current Plan: 2
+Total Plans in Phase: 8
+Phase: 13 (Screen Content and Live Status Parity) — EXECUTING
+Plan: 2 of 8
+Status: Ready to execute
+Last activity: 2026-12-10 — Phase 13 execution resumed (wave continue)
 
 Progress: [████░░░░░░] 35%
 
@@ -109,6 +109,7 @@ Progress: [████░░░░░░] 35%
 | Phase 14 P04 | 6min | 2 tasks | 4 files |
 | Phase 14 P05 | 7min | 3 tasks | 12 files |
 | Phase 14 P06 | 35min | 2 tasks | 8 files |
+| Phase 13 P01 | 40min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -169,6 +170,7 @@ Recent decisions affecting current work:
 - [Phase 14]: 14-04: DashboardListsRepository.reportLostBook validates transactionId > 0, applies optimistic Pending under sessionWriteLock guarded by isStillSignedInAs(accountId) (short-circuiting follow-up reloadAfterWrite calls if logged out), and ReportLostDialog owns its retryable inline error state without mutating auth.lastError
 - [Phase 14]: 14-05: ClearanceSummaryDto/ClearanceStanding.unpaidOverdueFines decoded as Double; toClearanceStanding preserves full ISO timestamps, maps multi-window ClearanceSchedule and ClearanceOverride, and filters Confirmed+Unpaid lost-book charges to Quoted and Book Price; ClearanceScreen renders ClearanceCalendarCard below the brand-blue hero with Locale.US PHP formatting and View active loans / View fines links
 - [Phase 14]: linkInk() helper for dark-mode legible link text and icons, because StiBrandBlue is also the dark primary
+- [Phase 13]: 13-01: ElmsBanner error and dark-mode error use colorScheme.error (ErrorRed light, DarkErrorRed #dc2626 dark); StatusBadge keeps old (label, warning) overload so the web tone map wins everywhere
 
 ### Roadmap Evolution
 
@@ -216,6 +218,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T21:06:05.667Z
-Stopped at: Completed 14-06-PLAN.md
+Last session: 2026-12-09T21:26:44.208Z
+Stopped at: Completed 13-01-PLAN.md
 Resume file: None

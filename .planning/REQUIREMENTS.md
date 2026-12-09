@@ -151,7 +151,7 @@ Source: `.planning/codebase/CONCERNS.md` "Web parity gaps" and the screen-to-pag
 - [ ] **UIX-03**: Fines show the content, wording and states of the web's `StudentFinesPage` (violation progress and fine terms are staff-only on the web, so they are not shown; amended 2026-12-10)
 - [ ] **UIX-04**: Notifications follow the web's display rules (labels, grouping, wording) from `notification-display.ts`
 - [ ] **UIX-05**: Research items offer the web's citation copy (`research-citation.ts`)
-- [ ] **UIX-06**: Status chips, colours and empty, loading and error states use the web's tokens and wording; cart-policy messages match `catalog-cart-policy.ts`
+- [x] **UIX-06**: Status chips, colours and empty, loading and error states use the web's tokens and wording; cart-policy messages match `catalog-cart-policy.ts`
 
 **Verify and fix**
 
@@ -283,7 +283,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | UIX-03 | Phase 13 | Pending |
 | UIX-04 | Phase 13 | Pending |
 | UIX-05 | Phase 13 | Pending |
-| UIX-06 | Phase 13 | Pending |
+| UIX-06 | Phase 13 | Complete |
 | VER-01 | Phase 12 | Pending |
 | VER-02 | Phase 13 | Pending |
 | VER-03 | Phase 13 | Pending |
