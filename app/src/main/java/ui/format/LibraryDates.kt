@@ -83,3 +83,14 @@ fun formatDateTimeOrDate(raw: String): String {
     parseServerInstant(trimmed)?.let { return it.atZone(Manila).format(MediumDateTime) }
     return formatDateMedium(trimmed)
 }
+
+private val ManilaDateTime: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("MMM d, yyyy, h:mm a", Locale.US)
+
+/** Web fineDate and formatNotificationDate (medium date, short time, Manila): "—" when empty, the raw text when it does not parse. */
+fun formatManilaDateTime(raw: String?): String {
+    val trimmed = raw?.trim().orEmpty()
+    if (trimmed.isEmpty()) return "—"
+    val instant = parseServerInstant(trimmed) ?: return trimmed
+    return instant.atZone(Manila).format(ManilaDateTime)
+}

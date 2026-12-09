@@ -141,12 +141,21 @@ data class ReserveResultDto(
 
 data class FineListDto(
     val items: List<FineObligationDto>? = null,
+    val summary: FineSummaryDto? = null,
+)
+
+/** The server's totals for the whole fines list (the web's `FineList.summary`); waived is not shown. */
+data class FineSummaryDto(
+    val assessed: Double? = null,
+    val outstanding: Double? = null,
+    val collected: Double? = null,
 )
 
 data class FineObligationDto(
     val id: String? = null,
     val fineId: Int? = null,
     val type: String? = null,
+    val typeLabel: String? = null,
     val title: String? = null,
     val reason: String? = null,
     val assessed: Double? = null,

@@ -22,6 +22,7 @@ import com.example.stismartlib.data.models.DashboardSummary
 import com.example.stismartlib.data.models.FineReceipt
 import com.example.stismartlib.data.models.FineRecord
 import com.example.stismartlib.data.models.FineStatus
+import com.example.stismartlib.data.models.FineSummary
 import com.example.stismartlib.data.models.InLibraryUse
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.MyBook
@@ -60,6 +61,9 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         private set
     val fines = mutableStateListOf<FineRecord>()
     var finesError by mutableStateOf<String?>(null)
+        private set
+    /** The server's totals for the whole list; null until the first load. */
+    var fineSummary by mutableStateOf<FineSummary?>(null)
         private set
     val fineReceipts = mutableStateListOf<FineReceipt>()
     val myBooks = mutableStateListOf<MyBook>()
@@ -223,13 +227,19 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     suspend fun loadFines() = withContext(Dispatchers.IO) {
         auth.tracked(
             fetch = {
-                (ApiClient.unwrap(ApiClient.api.fines()).items ?: emptyList()).map { it.toFineRecord() }
+                val list = ApiClient.unwrap(ApiClient.api.fines())
+                val rows = (list.items ?: emptyList()).map { it.toFineRecord() }
+                // An older server sends no summary: sum the rows so the cards are never blank.
+                val summary = list.summary?.let { FineSummary(it.assessed ?: 0.0, it.outstanding ?: 0.0, it.collected ?: 0.0) }
+                    ?: FineSummary(rows.sumOf { it.assessed }, rows.sumOf { it.balance }, list.items.orEmpty().sumOf { it.paid ?: 0.0 })
+                rows to summary
             },
             setError = { finesError = it },
-            fallback = "Your fines could not be loaded.",
-        ) { rows ->
+            fallback = "Fine records are unavailable.",
+        ) { (rows, summary) ->
             fines.clear()
             fines.addAll(rows)
+            fineSummary = summary
         }
         loadFineReceipts()
     }
@@ -491,6 +501,7 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         historyError = null
         fines.clear()
         finesError = null
+        fineSummary = null
         fineReceipts.clear()
         fineReceiptsError = null
         librarySchedule = null
@@ -525,6 +536,11 @@ internal fun FineObligationDto.toFineRecord(): FineRecord {
         type = type.orEmpty(),
         assessed = assessed ?: balance ?: 0.0,
         paid = (paid ?: 0.0) + (adjusted ?: 0.0),
+        adjusted = adjusted ?: 0.0,
+        balance = balance ?: 0.0,
+        typeLabel = typeLabel ?: type.orEmpty(),
+        statusLabel = status.orEmpty(),
+        occurredAt = occurredAt,
     )
 }
 

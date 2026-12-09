@@ -221,7 +221,8 @@ interface LibraryApi {
         @Query("status") status: String = "all",
         @Query("period") period: String = "all",
         @Query("page") page: Int = 1,
-        @Query("limit") limit: Int = 50,
+        // Same page size as the web's StudentFinesPage.
+        @Query("limit") limit: Int = 100,
     ): Response<ApiEnvelope<FineListDto>>
 
     @GET("api/v1/profile/me")

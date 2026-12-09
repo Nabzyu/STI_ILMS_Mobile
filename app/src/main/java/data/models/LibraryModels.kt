@@ -134,7 +134,16 @@ data class FineRecord(
     val assessed: Double = amount,
     /** Paid plus adjusted, as the web Paid column. */
     val paid: Double = 0.0,
+    val adjusted: Double = 0.0,
+    val balance: Double = 0.0,
+    val typeLabel: String = "",
+    val statusLabel: String = "",
+    /** The server's raw timestamp, formatted by the screen in library time. */
+    val occurredAt: String? = null,
 )
+
+/** The server's fines totals, as the web's three stat cards show them. */
+data class FineSummary(val assessed: Double, val outstanding: Double, val collected: Double)
 
 /** Official receipt for a cash payment of fines or replacement charges. */
 data class FineReceipt(

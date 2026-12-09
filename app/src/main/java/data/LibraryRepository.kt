@@ -11,6 +11,7 @@ import com.example.stismartlib.data.models.BorrowingSummary
 import com.example.stismartlib.data.models.CatalogViewer
 import com.example.stismartlib.data.models.ClearanceStanding
 import com.example.stismartlib.data.models.DashboardSummary
+import com.example.stismartlib.data.models.FineSummary
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.LoginOutcome
@@ -216,6 +217,7 @@ class LibraryRepository(
     val historyError: String? get() = lists.historyError
     val fines get() = lists.fines
     val finesError: String? get() = lists.finesError
+    val fineSummary: FineSummary? get() = lists.fineSummary
     val fineReceipts get() = lists.fineReceipts
     val myBooks get() = lists.myBooks
     val myBooksError: String? get() = lists.myBooksError
