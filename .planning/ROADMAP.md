@@ -372,7 +372,7 @@ Plans:
   3. Reservations show each one's queue position, and Cancel where `StudentReservations` offers it
   4. From Borrowing History, a student reports a borrowed or overdue book as lost through a confirm step matching `ReportLostDialog`, and Clearance links "View active loans" and displays staff-confirmed unpaid replacement charges (`ConfirmLossDialog` is staff-only on the web; per Phase 14 D-05). Clearance shows the clearance days the way `ClearanceCalendar` does
   5. Scheduled borrows, cancels and lost-book reports are verified against the fake API only; none is sent to production during verification
-**Plans**: 4/6 plans executed
+**Plans**: 5/6 plans executed
 
 Plans:
 **Wave 1**
@@ -388,7 +388,7 @@ Plans:
 - [x] 14-04-PLAN.md — Student lost-book reporting on BorrowingHistoryScreen (ReportLostDialog + optimistic Pending + 3-list reloadAfterWrite + concurrency/retry tests) (CLR-01)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 14-05-PLAN.md — Clearance calendar & standing parity (unpaidOverdueFines Double + LibraryRepositoryFacadeTest/PreviewScaffold alignment, Quoted+Book Price filter, multi-window ClearanceCalendarCard, ClearanceScreen + links) (CLR-01, CLR-02)
+- [x] 14-05-PLAN.md — Clearance calendar & standing parity (unpaidOverdueFines Double + LibraryRepositoryFacadeTest/PreviewScaffold alignment, Quoted+Book Price filter, multi-window ClearanceCalendarCard, ClearanceScreen + links) (CLR-01, CLR-02)
 
 **Wave 6** *(blocked on Wave 5 completion)*
 - [ ] 14-06-PLAN.md — Seeded Light/Dark previews, full debug & release suite, and Pixel_5 emulator visual verification (all light, dark incl. BookCatalogScreenDarkPreview, warning, and 1.3x font scale) via PreviewActivity (BRW-01, BRW-02, BRW-03, CLR-01, CLR-02)

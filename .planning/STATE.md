@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 14
 current_phase_name: Borrowing, Reservations and Clearance Actions
-current_plan: 5
+current_plan: 6
 status: executing
-stopped_at: Completed 14-04-PLAN.md
-last_updated: "2026-12-09T20:28:30.000Z"
+stopped_at: Completed 14-05-PLAN.md
+last_updated: "2026-12-09T20:38:00.000Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 14 Plan 04 completed
-state_head: 67cc5b73bf0228916c13ecd02302109f222abe2d
+last_activity_desc: Phase 14 Plan 05 completed
+state_head: 879a30e8b9d081fac1214a2d27571a4fa2b0c44d
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 65
-  completed_plans: 59
+  completed_plans: 60
   percent: 35
 ---
 
@@ -28,12 +28,12 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 5
+Current Plan: 6
 Total Plans in Phase: 6
 Phase: 14 (Borrowing, Reservations and Clearance Actions) — EXECUTING
-Plan: 5 of 6
+Plan: 6 of 6
 Status: Ready to execute
-Last activity: 2026-12-10 — Completed 14-04-PLAN.md
+Last activity: 2026-12-10 — Completed 14-05-PLAN.md
 
 Progress: [████░░░░░░] 35%
 
@@ -107,6 +107,7 @@ Progress: [████░░░░░░] 35%
 | Phase 14 P02 | 9min | 2 tasks | 9 files |
 | Phase 14 P03 | 10min | 2 tasks | 7 files |
 | Phase 14 P04 | 6min | 2 tasks | 4 files |
+| Phase 14 P05 | 7min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -165,6 +166,7 @@ Recent decisions affecting current work:
 - [Phase 14]: 14-02: ElmsBannerTone.Warning uses WarningOrange border/icon with onSurface ink for AA contrast in light and dark modes; BookCatalogScreen and BookDetailScreen run cancellation-safe loadCartState() with clearance.totalOutstanding fallback and reactive scheduleOnOpen collapse
 - [Phase 14]: 14-03: ReserveBookScreen stacks BorrowingSchedulesSection above Active/History ElmsPillTab with independent loadRequestsAndSchedulesInParallel (guarded by isAuthenticated on open), converts waitingExpiresAt ISO instants in Asia/Manila via formatWaitingExpiryDate, and routes both cancel dialogs through CancelActionState/runCancelAction
 - [Phase 14]: 14-04: DashboardListsRepository.reportLostBook validates transactionId > 0, applies optimistic Pending under sessionWriteLock guarded by isStillSignedInAs(accountId) (short-circuiting follow-up reloadAfterWrite calls if logged out), and ReportLostDialog owns its retryable inline error state without mutating auth.lastError
+- [Phase 14]: 14-05: ClearanceSummaryDto/ClearanceStanding.unpaidOverdueFines decoded as Double; toClearanceStanding preserves full ISO timestamps, maps multi-window ClearanceSchedule and ClearanceOverride, and filters Confirmed+Unpaid lost-book charges to Quoted and Book Price; ClearanceScreen renders ClearanceCalendarCard below the brand-blue hero with Locale.US PHP formatting and View active loans / View fines links
 
 ### Roadmap Evolution
 
@@ -212,6 +214,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T20:28:30.000Z
-Stopped at: Completed 14-04-PLAN.md
+Last session: 2026-12-09T20:38:00.000Z
+Stopped at: Completed 14-05-PLAN.md
 Resume file: None
