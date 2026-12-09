@@ -56,6 +56,7 @@ import com.example.stismartlib.ui.feedback.sessionEndedMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.theme.ElmsCyan
 import com.example.stismartlib.ui.theme.EyebrowStyle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
@@ -68,7 +69,8 @@ import kotlin.coroutines.cancellation.CancellationException
 @Composable
 fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallenge? = null) {
     val repository = rememberLibraryRepository()
-    val scope = rememberCoroutineScope()
+    // Navigation after sign-in must resume on the main thread: Compose UI tests replace the composition dispatcher (no-op in production).
+    val scope = rememberCoroutineScope { Dispatchers.Main.immediate }
     // Saved across rotation and process death: the ID and code step, never the password.
     var schoolId by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
