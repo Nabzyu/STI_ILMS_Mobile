@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.BookCategory
+import com.example.stismartlib.data.models.BookCopy
 import com.example.stismartlib.data.models.BorrowingSchedule
 import com.example.stismartlib.data.models.BorrowingScheduleDates
 import com.example.stismartlib.data.models.CartItem
@@ -140,6 +141,12 @@ class CatalogRepository(
         ApiClient.unwrap(ApiClient.api.bookOverview(titleId)).toBook()
     }
 
+    /** Always the server's record, like the web's BookOverview; the list copy lacks counts and copies. */
+    suspend fun fetchBookOverview(bookId: String): Book? = withContext(Dispatchers.IO) {
+        val titleId = bookId.toIntOrNull()?.takeIf { it > 0 } ?: return@withContext null
+        ApiClient.unwrap(ApiClient.api.bookOverview(titleId)).toBook()
+    }
+
     /** The loaded research record, or the server's copy when it is on a page not loaded yet. */
     suspend fun findOrFetchResearch(researchId: String): Research? = withContext(Dispatchers.IO) {
         research.find { it.id == researchId }?.let { return@withContext it }
@@ -167,6 +174,23 @@ class CatalogRepository(
         callNumber = callNumber.orEmpty(),
         previewBarcode = previewBarcode?.takeIf { it.isNotBlank() },
         coverImageUrl = coverImageUrl(coverImagePath, ApiConfig.baseUrl),
+        borrowedCopies = borrowedCopiesCount ?: 0,
+        reservedCopies = reservedCopiesCount ?: 0,
+        conditionStatus = currentConditionStatus?.takeIf { it.isNotBlank() },
+        availabilityStatus = currentAvailabilityStatus.orEmpty(),
+        copies = copies.orEmpty().mapNotNull { copy ->
+            val id = copy.copyId ?: return@mapNotNull null
+            BookCopy(
+                id = id.toString(),
+                accession = copy.accessionNumber.orEmpty(),
+                barcode = copy.barcode.orEmpty(),
+                availability = copy.availability.orEmpty(),
+                condition = copy.condition.orEmpty(),
+                shelf = copy.shelf.orEmpty(),
+                deweyCode = copy.deweyCode?.takeIf { it.isNotBlank() },
+                deweyDescription = copy.deweyDescription?.takeIf { it.isNotBlank() },
+            )
+        },
     )
 
     suspend fun loadResearch(query: String? = null) = withContext(Dispatchers.IO) {

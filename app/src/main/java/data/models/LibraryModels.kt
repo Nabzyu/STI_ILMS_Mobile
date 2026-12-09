@@ -22,6 +22,24 @@ data class Book(
     val previewBarcode: String? = null,
     /** Absolute cover image URL, or null to show the initials. */
     val coverImageUrl: String? = null,
+    // The next five come only from the single-title overview; list copies leave them empty.
+    val borrowedCopies: Int = 0,
+    val reservedCopies: Int = 0,
+    val conditionStatus: String? = null,
+    val availabilityStatus: String = "",
+    val copies: List<BookCopy> = emptyList(),
+)
+
+/** One physical copy of a title, as the book overview lists it. */
+data class BookCopy(
+    val id: String,
+    val accession: String,
+    val barcode: String,
+    val availability: String,
+    val condition: String,
+    val shelf: String,
+    val deweyCode: String?,
+    val deweyDescription: String?,
 )
 
 data class PrintReceipt(

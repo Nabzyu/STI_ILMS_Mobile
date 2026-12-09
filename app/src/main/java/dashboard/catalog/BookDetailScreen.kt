@@ -7,13 +7,11 @@ import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,32 +24,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.example.stismartlib.data.LiveRefresh
 import com.example.stismartlib.data.computeLibraryClosedNow
 import com.example.stismartlib.data.models.AddToCartResult
+import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.apaCitation
-import com.example.stismartlib.data.models.availabilityLabel
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.AppDialog
 import com.example.stismartlib.ui.components.AppDialogType
 import com.example.stismartlib.ui.components.DetailFallback
 import com.example.stismartlib.ui.components.DetailLoad
-import com.example.stismartlib.ui.components.rememberDetailItem
-import com.example.stismartlib.ui.components.PageHeader
+import com.example.stismartlib.ui.components.ElmsLoadingBlock
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
-import com.example.stismartlib.ui.components.SectionCard
-import com.example.stismartlib.ui.components.StatusBadge
-import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.feedback.userFacingMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -92,17 +85,31 @@ fun BookDetailScreen(
             scheduling = false
         }
     }
-    val loaded = rememberDetailItem(bookId, repository.books.find { it.id == bookId }) {
-        repository.findOrFetchBook(bookId)
+    // The web re-reads the overview every 30 s in the foreground; a failed read keeps the last record.
+    val cached = repository.books.find { it.id == bookId }
+    var overview by remember(bookId) { mutableStateOf<Book?>(null) }
+    var loadState by remember(bookId) { mutableStateOf<DetailLoad<Nothing>>(DetailLoad.Loading) }
+    LiveRefresh(accountId = repository.session.accountId, everyMs = OVERVIEW_REFRESH_MS) {
+        try {
+            val fresh = repository.fetchBookOverview(bookId)
+            if (fresh != null) overview = fresh else loadState = DetailLoad.NotFound
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            loadState = DetailLoad.Failed(userFacingMessage(error, "Unable to load this record."))
+            throw error
+        }
     }
-    val book = (loaded as? DetailLoad.Ready)?.item
+    val book = overview ?: cached
 
     if (book == null) {
-        DetailFallback(loaded, notFoundText = "Book not found.", onBack = onBack)
+        if (loadState is DetailLoad.Loading) {
+            ElmsLoadingBlock(label = "Loading book details…")
+        } else {
+            DetailFallback(loadState, notFoundText = "Book not found.", onBack = onBack)
+        }
         return
     }
 
-    val isAvailable = book.availableCopies > 0
     val inCart = repository.isInCart(book.id)
 
     LazyColumn(
@@ -110,16 +117,7 @@ fun BookDetailScreen(
         contentPadding = PaddingValues(16.dp)
     ) {
         item {
-            PageHeader(eyebrow = "Catalog", title = book.title, description = book.author)
-            Spacer(modifier = Modifier.height(12.dp))
-            Row {
-                BookCoverPlaceholder(title = book.title, color = Color(book.coverColor), modifier = Modifier.size(100.dp), imageUrl = book.coverImageUrl)
-                Column(modifier = Modifier.padding(start = 16.dp)) {
-                    StatusBadge(if (isAvailable) "Available" else "Reserved", warning = !isAvailable)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(book.availabilityLabel(), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 13.sp)
-                }
-            }
+            BookOverviewHeader(book)
         }
         if (scheduleOnOpen && scheduling && blockReason == null && book.totalCopies > 0) {
             item {
@@ -134,18 +132,7 @@ fun BookDetailScreen(
         }
         item {
             Spacer(modifier = Modifier.height(16.dp))
-            SectionCard {
-                InfoLine("ISBN", book.isbn)
-                InfoLine("Category", book.category)
-                InfoLine("Year", book.yearPublished.toString())
-                InfoLine("Publisher", book.publisher)
-                InfoLine("Shelf", book.shelfLocation)
-                if (book.callNumber.isNotBlank()) {
-                    InfoLine("Call number", book.callNumber)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(book.description, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 14.sp)
-            }
+            BookMetadataGrid(book, showStockMessage = overview != null)
         }
         book.previewBarcode?.let { barcode ->
             item {
@@ -268,9 +255,4 @@ fun BookDetailScreen(
     )
 }
 
-@Composable
-private fun InfoLine(label: String, value: String) {
-    Text(label, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-    Text(value, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-    Spacer(modifier = Modifier.height(8.dp))
-}
+private const val OVERVIEW_REFRESH_MS = 30_000L

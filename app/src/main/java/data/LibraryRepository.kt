@@ -363,6 +363,9 @@ class LibraryRepository(
     /** The loaded book, or the server's copy when it is on a page not loaded yet. */
     suspend fun findOrFetchBook(bookId: String): Book? = catalog.findOrFetchBook(bookId)
 
+    /** The server's record with stock counts and copies, never the cached list copy. */
+    suspend fun fetchBookOverview(bookId: String): Book? = catalog.fetchBookOverview(bookId)
+
     /** The loaded research record, or the server's copy when it is on a page not loaded yet. */
     suspend fun findOrFetchResearch(researchId: String): Research? = catalog.findOrFetchResearch(researchId)
 

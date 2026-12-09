@@ -21,6 +21,22 @@ data class BookCatalogItemDto(
     val availableCopiesCount: Int? = null,
     val reservableMaterialId: Int? = null,
     val previewBarcode: String? = null,
+    // Only the single-title overview carries these; the list reply leaves them out.
+    val currentConditionStatus: String? = null,
+    val borrowedCopiesCount: Int? = null,
+    val reservedCopiesCount: Int? = null,
+    val copies: List<BookCopyDto>? = null,
+)
+
+data class BookCopyDto(
+    val copyId: Long? = null,
+    val accessionNumber: String? = null,
+    val barcode: String? = null,
+    val availability: String? = null,
+    val condition: String? = null,
+    val shelf: String? = null,
+    val deweyCode: String? = null,
+    val deweyDescription: String? = null,
 )
 
 data class ResearchCatalogItemDto(
