@@ -596,6 +596,8 @@ fun DashboardScreen(
                             onNavigateToCart = { nav.navigate(DashboardRoute.BookCart.route) },
                             onNavigateToMyBooks = { nav.navigate(DashboardRoute.MyBooks.route) },
                             onNavigateToFines = { nav.navigate(DashboardRoute.Fines.route) },
+                            onNavigateToClearance = { nav.navigate(DashboardRoute.Clearance.route) },
+                            onNavigateToSchedule = { nav.openStackedRoute(DashboardRoute.LibrarySchedule.route) },
                         )
                     }
                     composable(DashboardRoute.BookCatalog.route) {

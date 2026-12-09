@@ -4,6 +4,12 @@ import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.network.ApiConfig
 import com.example.stismartlib.network.coverImageUrl
 import com.example.stismartlib.network.dto.UserDashboardDto
+import com.example.stismartlib.ui.format.formatManilaDateTime
+import com.example.stismartlib.ui.format.formatPeso
+import com.example.stismartlib.ui.format.parseServerInstant
+import java.time.Instant
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 
 // The web's UserDashboardData (UserDashboardPage.tsx) as immutable UI models. Texts below are copied from the web page.
 
@@ -70,6 +76,13 @@ data class DashboardRecommendation(
     val coverUrl: String?,
 )
 
+data class DashboardOccupancy(val current: Int, val capacity: Int)
+
+/** [date] is the server's date text, e.g. "2026-12-25". */
+data class DashboardClosure(val date: String, val reason: String)
+
+data class DashboardAnnouncement(val title: String, val message: String, val priority: String)
+
 data class DashboardData(
     val userName: String,
     val program: String?,
@@ -82,6 +95,11 @@ data class DashboardData(
     val latestNotification: DashboardNotice?,
     val recentHistory: List<DashboardHistoryRow>,
     val recommendations: List<DashboardRecommendation>,
+    val occupancy: DashboardOccupancy? = null,
+    val nextClosure: DashboardClosure? = null,
+    val announcement: DashboardAnnouncement? = null,
+    /** The web opens the payload's map path when set; the app only keeps the label rule and opens its own floor plan. */
+    val hasMapPath: Boolean = false,
 )
 
 private fun cover(path: String?): String? = coverImageUrl(path, ApiConfig.baseUrl)
@@ -160,6 +178,18 @@ fun UserDashboardDto.toDashboardData(): DashboardData {
                 coverUrl = cover(it.coverPath),
             )
         },
+        occupancy = occupancy?.let { DashboardOccupancy(it.current ?: 0, it.capacity ?: 1) },
+        nextClosure = profile?.nextClosure?.let { closure ->
+            closure.date?.takeIf(String::isNotBlank)?.let { DashboardClosure(it, closure.reason.orEmpty()) }
+        },
+        announcement = announcement?.takeIf { !it.title.isNullOrBlank() || !it.message.isNullOrBlank() }?.let {
+            DashboardAnnouncement(
+                title = it.title.orEmpty(),
+                message = it.message.orEmpty(),
+                priority = it.priority?.takeIf(String::isNotBlank) ?: "Normal",
+            )
+        },
+        hasMapPath = !profile?.mapPath.isNullOrBlank(),
     )
 }
 
@@ -200,4 +230,63 @@ fun todayChip(schedule: List<DashboardDay>, day: Int): String {
     } else {
         "Closed today"
     }
+}
+
+/** The web's OccupancyGauge: red from 85%, amber from 60%, else green. */
+fun occupancyTone(percent: Int): StatusTone = when {
+    percent >= 85 -> StatusTone.Error
+    percent >= 60 -> StatusTone.Warning
+    else -> StatusTone.Success
+}
+
+fun occupancyLabel(percent: Int): String = when {
+    percent >= 85 -> "Very busy"
+    percent >= 60 -> "Moderate"
+    else -> "Seats available"
+}
+
+private val DayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+/** 1 = Monday to 7 = Sunday, as the web's dayNames. */
+fun dayName(day: Int): String = DayNames.getOrElse(day - 1) { "" }
+
+/** The web prints this with `formatPhDate(date, 'medium')`; text that is not a date is shown as it came. */
+fun closureDateText(date: String): String =
+    try {
+        formatPhDate(LocalDate.parse(date.trim().take(10)), medium = true)
+    } catch (_: DateTimeParseException) {
+        date
+    }
+
+private fun isClearanceOverride(status: String, computedStatus: String?) =
+    status == "Cleared" && computedStatus == "Not Cleared"
+
+private fun isClearanceOverdue(status: String, deadlineAt: String?, now: Instant): Boolean {
+    if (status == "Cleared") return false
+    val deadline = parseServerInstant(deadlineAt) ?: return false
+    return now.isAfter(deadline)
+}
+
+/** The web's clearanceLabel. */
+fun clearanceLabel(status: String, computedStatus: String?, deadlineAt: String?, now: Instant = Instant.now()): String = when {
+    isClearanceOverride(status, computedStatus) -> "Approved by override"
+    status == "Cleared" -> "Requirements complete"
+    isClearanceOverdue(status, deadlineAt, now) -> "Clearance overdue"
+    else -> "Requirements to complete"
+}
+
+fun clearanceTone(status: String, deadlineAt: String?, now: Instant = Instant.now()): StatusTone = when {
+    status == "Cleared" -> StatusTone.Success
+    isClearanceOverdue(status, deadlineAt, now) -> StatusTone.Error
+    else -> StatusTone.Warning
+}
+
+/**
+ * The web's second clearance line. Its two fallbacks depend on whether the payload's `clearanceSchedule` is null (student)
+ * or absent (faculty); Gson cannot tell them apart, so the role decides.
+ */
+fun clearanceLine(deadlineAt: String?, userType: UserType): String = when {
+    !deadlineAt.isNullOrBlank() -> "Deadline: ${formatManilaDateTime(deadlineAt)}"
+    userType == UserType.FACULTY -> "No schedule yet for clearance day."
+    else -> "Keep your library obligations up to date."
 }

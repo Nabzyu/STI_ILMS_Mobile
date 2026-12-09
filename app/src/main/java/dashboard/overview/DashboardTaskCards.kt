@@ -269,7 +269,7 @@ fun LatestUpdateCard(
 }
 
 @Composable
-private fun TaskCardShell(
+internal fun TaskCardShell(
     eyebrow: String,
     title: String,
     modifier: Modifier = Modifier,
@@ -295,7 +295,7 @@ private fun TaskCardShell(
 }
 
 @Composable
-private fun InsetPanel(content: @Composable () -> Unit) {
+internal fun InsetPanel(content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -327,15 +327,18 @@ private fun Cover(title: String, url: String?, modifier: Modifier) {
 }
 
 @Composable
-private fun CardLink(text: String, onClick: () -> Unit) {
-    Text(
-        text,
-        color = linkInk(),
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
+internal fun CardLink(text: String, onClick: () -> Unit, icon: ImageVector? = null) {
+    Row(
         modifier = Modifier
             .sizeIn(minHeight = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(vertical = 14.dp),
-    )
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = linkInk(), modifier = Modifier.size(14.dp))
+            Spacer(modifier = Modifier.width(6.dp))
+        }
+        Text(text, color = linkInk(), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+    }
 }

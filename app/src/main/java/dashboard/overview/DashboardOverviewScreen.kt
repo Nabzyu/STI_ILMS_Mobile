@@ -26,7 +26,6 @@ import com.example.stismartlib.ui.components.ElmsLoadingBlock
 import com.example.stismartlib.ui.components.ElmsPullRefresh
 import com.example.stismartlib.ui.components.ElmsSectionCard
 import com.example.stismartlib.ui.components.PortalButton
-import com.example.stismartlib.ui.dashboard.schedule.LibraryHoursCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -34,7 +33,7 @@ private const val DASHBOARD_REFRESH_MS = 5_000L
 
 /**
  * The web's user dashboard for students and faculty alike, stacked for a phone: header, notices, KPI strip,
- * then the task cards. The right-hand cards after "Latest update" are replaced in 13-07.
+ * then the task cards and the web's right-column status cards.
  */
 @Composable
 fun DashboardOverviewScreen(
@@ -49,6 +48,8 @@ fun DashboardOverviewScreen(
     onNavigateToCart: () -> Unit = {},
     onNavigateToMyBooks: () -> Unit = {},
     onNavigateToFines: () -> Unit = {},
+    onNavigateToClearance: () -> Unit = {},
+    onNavigateToSchedule: () -> Unit = {},
 ) {
     val repository = rememberLibraryRepository()
     val scope = rememberCoroutineScope()
@@ -131,10 +132,16 @@ fun DashboardOverviewScreen(
                     onOpenNotifications = onNavigateToNotifications,
                 )
             }
-            repository.dashboardSummary?.let { summary -> item { LibraryPulseCards(summary) } }
-            repository.librarySchedule?.let { schedule ->
-                item { LibraryHoursCard(schedule = schedule, onViewMap = onNavigateToFloorPlan) }
+            item {
+                DashboardQrPassCard(
+                    pass = repository.attendancePass,
+                    schoolId = repository.session.schoolId,
+                    onOpenAttendance = onNavigateToAttendance,
+                )
             }
+            item { LiveCampusStatusCard(data, onFullSchedule = onNavigateToSchedule, onFloorPlan = onNavigateToFloorPlan) }
+            item { ClearanceStatusCard(data, repository.session.userType, onDetails = onNavigateToClearance) }
+            data.announcement?.let { notice -> item { AnnouncementCard(notice) } }
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }
     }

@@ -2,6 +2,11 @@ package com.example.stismartlib
 
 import com.example.stismartlib.data.DashboardDay
 import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.StatusTone
+import com.example.stismartlib.data.clearanceLabel
+import com.example.stismartlib.data.clearanceLine
+import com.example.stismartlib.data.occupancyLabel
+import com.example.stismartlib.data.occupancyTone
 import com.example.stismartlib.data.dashboardSubtitle
 import com.example.stismartlib.data.finesNote
 import com.example.stismartlib.data.firstName
@@ -30,6 +35,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -235,5 +241,67 @@ class DashboardParityTest {
         assertNull(repository.dashboard)
         assertNull(repository.dashboardSummary)
         assertNull(repository.dashboardError)
+    }
+
+    @Test
+    fun occupancyLabelsFollowTheWeb() {
+        assertEquals("Very busy", occupancyLabel(85))
+        assertEquals("Moderate", occupancyLabel(84))
+        assertEquals("Moderate", occupancyLabel(60))
+        assertEquals("Seats available", occupancyLabel(59))
+        assertEquals(StatusTone.Error, occupancyTone(85))
+        assertEquals(StatusTone.Warning, occupancyTone(60))
+        assertEquals(StatusTone.Success, occupancyTone(10))
+    }
+
+    @Test
+    fun clearanceLabelsFollowTheWeb() {
+        val now = Instant.parse("2026-12-10T00:00:00Z")
+        val past = "2026-12-01T09:00:00.000Z"
+        val future = "2026-12-20T09:00:00.000Z"
+        assertEquals("Approved by override", clearanceLabel("Cleared", "Not Cleared", null, now))
+        assertEquals("Requirements complete", clearanceLabel("Cleared", "Cleared", null, now))
+        assertEquals("Clearance overdue", clearanceLabel("Not Cleared", null, past, now))
+        assertEquals("Requirements to complete", clearanceLabel("Not Cleared", null, future, now))
+        assertEquals("Requirements to complete", clearanceLabel("Not Cleared", null, null, now))
+    }
+
+    @Test
+    fun clearanceLineFollowsTheRole() {
+        assertEquals("Deadline: Dec 15, 2026, 5:00 PM", clearanceLine("2026-12-15T09:00:00.000Z", UserType.STUDENT))
+        assertEquals("No schedule yet for clearance day.", clearanceLine(null, UserType.FACULTY))
+        assertEquals("Keep your library obligations up to date.", clearanceLine(null, UserType.STUDENT))
+    }
+
+    @Test
+    fun statusCardFieldsMap() {
+        val data = parse(fullPayload).toDashboardData()
+        assertEquals(12, data.occupancy?.current)
+        assertEquals(80, data.occupancy?.capacity)
+        assertEquals("2026-12-25", data.nextClosure?.date)
+        assertEquals("Christmas Day", data.nextClosure?.reason)
+        assertEquals("Notice", data.announcement?.title)
+        assertEquals("Normal", data.announcement?.priority)
+        assertTrue(data.hasMapPath)
+        val bare = parse("""{"success":true,"data":{"announcement":{"title":"","message":""}}}""").toDashboardData()
+        assertNull(bare.occupancy)
+        assertNull(bare.announcement)
+        assertNull(bare.nextClosure)
+    }
+
+    @Test
+    fun liveStatusUpdatesWithTheNextReply() = runBlocking {
+        val calls = AtomicInteger()
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            if (request.url.encodedPath != "/api/v1/dashboard") return@routedLibraryApi 404 to ""
+            val current = if (calls.incrementAndGet() == 1) 10 else 90
+            200 to """{"success":true,"data":{"occupancy":{"current":$current,"capacity":100}}}"""
+        }
+        repository.loadDashboard()
+        assertEquals(10, repository.dashboard?.occupancy?.current)
+        repository.loadDashboard()
+        val occupancy = repository.dashboard?.occupancy ?: error("no occupancy")
+        assertEquals(90, occupancy.current)
+        assertEquals("Very busy", occupancyLabel(occupancy.current * 100 / occupancy.capacity))
     }
 }
