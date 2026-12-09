@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 current_phase: 5
 current_phase_name: Theme, Top Bar and UI Tests
 current_plan: 2
-status: executing
-stopped_at: Completed 05-01-PLAN.md
-last_updated: "2026-12-09T13:26:42.657Z"
-last_activity: 2026-12-08
+status: verifying
+stopped_at: Completed 05-02-PLAN.md
+last_updated: "2026-12-09T13:35:54.887Z"
+last_activity: 2026-12-09
 last_activity_desc: Phase 4 complete, transitioned to Phase 5
-state_head: bc3896eb95ebdfa65e8bca078c0cd64449e151ca
+state_head: e63cac8de5a807a8a528dab0d77df75441088ad0
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 53
-  completed_plans: 51
+  completed_plans: 52
   percent: 45
 ---
 
@@ -32,7 +32,7 @@ Current Plan: 2
 Total Plans in Phase: 2
 Phase: 5 (Theme, Top Bar and UI Tests) — EXECUTING
 Plan: 05-01 complete, 05-02 next
-Status: Executing Phase 5
+Status: Phase complete — ready for verification
 Last activity: 2026-12-09 — Plan 05-01 (theme persistence, CLN-05) complete
 
 Progress: [█████░░░░░] 45%
@@ -98,6 +98,7 @@ Progress: [█████░░░░░] 45%
 | Phase 11 P03 | 25min | 1 tasks | 4 files |
 | Phase 11 P04 | 40min | 2 tasks | 8 files |
 | Phase 05 P01 | 1h 10m | 2 tasks | 6 files |
+| Phase 05 P02 | 30m | 3 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -147,6 +148,7 @@ Recent decisions affecting current work:
 - [Phase 11]: 11-04: renewal dialog hosted from saved id and title; request-sent marker set before POST; close reloads lists only when the outcome is unknown (no reload after Rejected)
 - [Phase 11]: 11-04: WR-03 deferred, FINAL_RENEWAL_CODES unchanged; live RNW-05 renewal proof skipped by Ethan (approved-no-write) and stays open
 - [Phase 05]: Theme save wired through ThemeController setter (onChange -> ThemePrefs.set); only ThemeMode.kt changed in production code; splash/window background follow system (accepted limit, D-04 amendment)
+- [Phase 05]: D-12: LoginScreen sign-in scope on Dispatchers.Main.immediate (production no-op, required by Compose UI tests; confirmed by Ethan 2026-12-08)
 
 ### Roadmap Evolution
 
@@ -193,6 +195,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T13:26:30.460Z
-Stopped at: Completed 05-01-PLAN.md
+Last session: 2026-12-09T13:35:54.034Z
+Stopped at: Completed 05-02-PLAN.md
 Resume file: None

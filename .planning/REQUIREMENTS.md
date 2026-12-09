@@ -30,7 +30,7 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 - [x] **TEST-02**: Unit tests cover the repository refresh behaviour (partial failure, all lists loaded) using a fake API
 - [x] **TEST-03**: Unit tests cover the network error and session mapping in `ApiClient` (coded and bare 401, deactivation, revoke)
 - [x] **TEST-04**: A unit test pins the sign-in request body to the agreed server contract
-- [ ] **TEST-05**: Instrumented Compose tests cover sign-in to the dashboard, and session end routing back to sign-in, against a fake API
+- [x] **TEST-05**: Instrumented Compose tests cover sign-in to the dashboard, and session end routing back to sign-in, against a fake API
 
 ### Cleanup
 
@@ -39,7 +39,7 @@ Source: `.planning/codebase/CONCERNS.md` (mapped 2026-11-12), scoped with Ethan.
 - [x] **CLN-03**: The stub staff home and the staff-only code paths are removed; staff accounts still get the "use the website" message at sign-in
 - [x] **CLN-04**: Empty packages are deleted and each layer has one model home
 - [x] **CLN-05**: The student's light/dark theme choice persists across app restarts
-- [ ] **CLN-06**: Messages and Notifications no longer show as two top-bar icons opening the same screen with the same count
+- [x] **CLN-06**: Messages and Notifications no longer show as two top-bar icons opening the same screen with the same count
 
 ### Release
 
@@ -152,13 +152,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 | TEST-02 | Phase 2 | Complete |
 | TEST-03 | Phase 1 | Complete |
 | TEST-04 | Phase 1 | Complete |
-| TEST-05 | Phase 5 | Pending |
+| TEST-05 | Phase 5 | Complete |
 | CLN-01 | Phase 4 | Complete |
 | CLN-02 | Phase 4 | Complete |
 | CLN-03 | Phase 4 | Complete |
 | CLN-04 | Phase 4 | Complete |
 | CLN-05 | Phase 5 | Complete |
-| CLN-06 | Phase 5 | Pending |
+| CLN-06 | Phase 5 | Complete |
 | REL-06 | Phase 6 | Pending |
 | REL-07 | Phase 6 | Pending |
 | SES-01 | Phase 7 | Built, awaiting server deploy |
