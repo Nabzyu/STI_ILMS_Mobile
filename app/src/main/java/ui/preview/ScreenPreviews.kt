@@ -141,6 +141,21 @@ private fun ChangePasswordScreenPreview() {
     }
 }
 
+@Composable
+private fun ForcedChangePassword() {
+    val repository = rememberLibraryRepository()
+    remember { repository.session = repository.session.copy(isAuthenticated = true, mustChangePassword = true) }
+    ChangePasswordScreen(navController = rememberNavController())
+}
+
+@Preview(name = "Change password · temporary · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun ChangePasswordForcedDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        ForcedChangePassword()
+    }
+}
+
 @Preview(name = "Activate account", showBackground = true, showSystemUi = true)
 @Composable
 private fun ActivateAccountPreview() {

@@ -8,6 +8,7 @@ import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.session.StoredSession
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
+import com.example.stismartlib.support.signedInSession
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -17,6 +18,7 @@ import org.junit.Test
 
 private const val VERIFY_PATH = "/api/v1/auth/login/verify"
 private const val SWITCH_PATH = "/api/v1/auth/device/switch"
+private const val ME_PATH = "/api/v1/auth/me"
 
 /** ACC-01 forced half (D-09, D-11): the temporary-password signal from sign-in, restore and a 403 reaches the session. */
 class MustChangePasswordTest {
@@ -73,6 +75,36 @@ class MustChangePasswordTest {
         runBlocking { repository.switchDevice("TEST0001", "switch-a") }
 
         assertTrue(repository.session.mustChangePassword)
+    }
+
+    /** A `/auth/me` reply for the stored synthetic Student; [flag] is the raw JSON member or empty. */
+    private fun restoreWith(flag: String): Boolean {
+        start(signedInSession()) { path ->
+            if (path == ME_PATH) {
+                200 to """{"success":true,"data":{"id":1,"accountId":1,"schoolId":"TEST0001","fullName":"Test Student","role":"Student"$flag}}"""
+            } else {
+                404 to ""
+            }
+        }
+        return runBlocking { repository.restoreSession() }
+    }
+
+    @Test
+    fun aRestoredTemporaryPasswordSessionStartsOnTheChangeScreen() {
+        assertTrue(restoreWith(""","mustChangePassword":true"""))
+
+        assertTrue(repository.session.mustChangePassword)
+        assertEquals(Screen.ChangePassword.route, homeRouteFor(repository.session))
+    }
+
+    @Test
+    fun aRestoredOrdinarySessionStartsOnTheDashboard() {
+        listOf(""","mustChangePassword":false""", "").forEach { flag ->
+            assertTrue(restoreWith(flag))
+
+            assertFalse(flag, repository.session.mustChangePassword)
+            assertEquals(flag, "dashboard/STUDENT", homeRouteFor(repository.session))
+        }
     }
 
     @Test

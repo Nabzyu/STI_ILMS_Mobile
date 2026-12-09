@@ -158,6 +158,8 @@ data class MeUser(
     val fullName: String? = null,
     val email: String? = null,
     val role: String? = null,
+    /** True while the library's temporary password is unchanged; the app opens the forced Change password screen (D-09). */
+    val mustChangePassword: Boolean? = null,
 )
 
 /** Body of POST /auth/password-recovery/link: a School ID or school email, trimmed; no portal (D-03). */

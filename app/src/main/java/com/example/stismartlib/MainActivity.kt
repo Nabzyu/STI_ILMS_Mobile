@@ -14,6 +14,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.stismartlib.data.ProvideLibraryRepository
 import com.example.stismartlib.navigation.AppNavGraph
 import com.example.stismartlib.navigation.Screen
+import com.example.stismartlib.navigation.homeRouteFor
 import com.example.stismartlib.push.PushNavigation
 import com.example.stismartlib.ui.theme.LocalThemeController
 import com.example.stismartlib.ui.theme.STIOrmocLibraryTheme
@@ -51,7 +52,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val restored = repository.restoreSession()
             startDestination = when {
-                restored -> Screen.Dashboard.create(repository.session.userType)
+                restored -> homeRouteFor(repository.session)
                 else -> Screen.Login.route
             }
             keepSplashVisible = false

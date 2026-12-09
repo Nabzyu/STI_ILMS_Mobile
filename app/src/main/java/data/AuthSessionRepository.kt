@@ -399,6 +399,7 @@ class AuthSessionRepository(
                 schoolId = schoolId,
                 accountId = accountId,
                 isAuthenticated = true,
+                mustChangePassword = me.mustChangePassword == true,
             )
             // `/auth/me` does not count as activity on the server; renew the idle window now.
             if (startIdleTrackerIfLegacy()) sendActivity()
