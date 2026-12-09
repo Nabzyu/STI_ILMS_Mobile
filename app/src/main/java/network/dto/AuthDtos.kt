@@ -158,6 +158,12 @@ data class MeUser(
     val role: String? = null,
 )
 
+/** Body of POST /auth/password-recovery/link: a School ID or school email, trimmed; no portal (D-03). */
+data class ResetLinkRequest(val identifier: String)
+
+/** Same neutral message whether or not an account matched. */
+data class ResetLinkData(val message: String? = null)
+
 /** `/auth/password-recovery/request`. `portal: "staff"` (desk staff) is not used by the app yet. */
 data class PasswordRecoveryRequest(
     val identifier: String,

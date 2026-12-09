@@ -114,6 +114,8 @@ class LibraryRepository(
 
     suspend fun resendLoginCode(challengeId: String): Int = auth.resendLoginCode(challengeId)
 
+    suspend fun requestPasswordResetLink(identifier: String): String? = auth.requestPasswordResetLink(identifier)
+
     suspend fun requestPasswordReset(identifier: String): PasswordResetChallenge =
         auth.requestPasswordReset(identifier)
 

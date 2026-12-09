@@ -34,6 +34,8 @@ import com.example.stismartlib.network.dto.PasswordRecoveryVerifyRequest
 import com.example.stismartlib.network.dto.PasswordResetData
 import com.example.stismartlib.network.dto.PasswordResetRequest
 import com.example.stismartlib.network.dto.RefreshRequest
+import com.example.stismartlib.network.dto.ResetLinkData
+import com.example.stismartlib.network.dto.ResetLinkRequest
 import com.example.stismartlib.network.dto.PrintPricingDto
 import com.example.stismartlib.network.dto.PrintQuoteDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
@@ -112,6 +114,10 @@ interface LibraryApi {
     /** Ends the session of a refresh token; works with an expired access token. The reply is never unwrapped. */
     @POST("api/v1/auth/refresh/revoke")
     suspend fun revokeRefresh(@Body body: RefreshRequest): Response<Unit>
+
+    /** Emails a reset link to the account's saved school email; the same neutral reply whether or not an account matched. */
+    @POST("api/v1/auth/password-recovery/link")
+    suspend fun passwordRecoveryLink(@Body body: ResetLinkRequest): Response<ApiEnvelope<ResetLinkData>>
 
     @POST("api/v1/auth/password-recovery/request")
     suspend fun passwordRecoveryRequest(@Body body: PasswordRecoveryRequest): Response<ApiEnvelope<PasswordRecoveryChallengeData>>

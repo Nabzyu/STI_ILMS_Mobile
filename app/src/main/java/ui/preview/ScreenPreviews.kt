@@ -9,7 +9,6 @@ import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.auth.ForgotPasswordScreen
 import com.example.stismartlib.ui.auth.LoginScreen
 import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_CODE
-import com.example.stismartlib.ui.auth.PasswordResetStage
 import com.example.stismartlib.ui.auth.ActivateAccountScreen
 import com.example.stismartlib.ui.auth.ActivationStage
 import com.example.stismartlib.data.models.MyBook
@@ -130,28 +129,6 @@ private fun LoginCodeScreenDarkPreview() {
 private fun ForgotPasswordScreenPreview() {
     PreviewApp(seedSampleData = false) {
         ForgotPasswordScreen(navController = rememberNavController())
-    }
-}
-
-@Preview(name = "Forgot password · code · Dark", showBackground = true, showSystemUi = true)
-@Composable
-private fun ForgotPasswordCodeDarkPreview() {
-    PreviewApp(seedSampleData = false, darkTheme = true) {
-        ForgotPasswordScreen(
-            navController = rememberNavController(),
-            previewStage = PasswordResetStage.Verify,
-        )
-    }
-}
-
-@Preview(name = "Forgot password · new password", showBackground = true, showSystemUi = true)
-@Composable
-private fun ForgotPasswordResetPreview() {
-    PreviewApp(seedSampleData = false) {
-        ForgotPasswordScreen(
-            navController = rememberNavController(),
-            previewStage = PasswordResetStage.Reset,
-        )
     }
 }
 

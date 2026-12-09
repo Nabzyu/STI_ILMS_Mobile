@@ -22,6 +22,7 @@ import com.example.stismartlib.network.dto.PasswordRecoveryRequest
 import com.example.stismartlib.network.dto.PasswordRecoveryVerifyRequest
 import com.example.stismartlib.network.dto.PasswordResetRequest
 import com.example.stismartlib.network.dto.RefreshRequest
+import com.example.stismartlib.network.dto.ResetLinkRequest
 import com.example.stismartlib.network.dto.RosterBeginRequest
 import com.example.stismartlib.network.dto.RosterCompleteRequest
 import com.example.stismartlib.network.dto.RosterVerifyRequest
@@ -30,6 +31,7 @@ import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.ui.auth.normalizeSchoolId
 import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_CODE
 import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_MESSAGE
+import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -173,6 +175,15 @@ class AuthSessionRepository(
     /** Sends a new code (the previous one stops working). Returns seconds until the next resend. */
     suspend fun resendLoginCode(challengeId: String): Int = withContext(Dispatchers.IO) {
         ApiClient.unwrap(ApiClient.api.loginResend(LoginResendRequest(challengeId))).resendAfter ?: 60
+    }
+
+    /**
+     * Asks the server to email a reset link (D-01). The student finishes on the web's reset page, then signs
+     * in here. The identifier is trimmed only: never upper-cased or School-ID-checked, because it may be an email (D-03).
+     */
+    suspend fun requestPasswordResetLink(identifier: String): String? = withContext(Dispatchers.IO) {
+        ApiClient.unwrap(ApiClient.api.passwordRecoveryLink(ResetLinkRequest(identifier.trim())))
+            .message?.let(::sanitizeApiMessage)
     }
 
     /**
