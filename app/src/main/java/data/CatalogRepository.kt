@@ -261,7 +261,10 @@ class CatalogRepository(
     suspend fun loadBorrowingSchedules() = withContext(Dispatchers.IO) {
         auth.tracked(
             fetch = {
-                ApiClient.unwrap(ApiClient.api.borrowingSchedules()).map { it.toBorrowingSchedule() }
+                // Rows without a usable id cannot be cancelled and would collide on the list key.
+                ApiClient.unwrap(ApiClient.api.borrowingSchedules())
+                    .filter { (it.scheduleId ?: 0) > 0 }
+                    .map { it.toBorrowingSchedule() }
             },
             setError = { borrowingSchedulesError = it },
             fallback = "Scheduled requests could not be loaded.",

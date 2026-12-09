@@ -149,6 +149,19 @@ class BorrowingScheduleContractTest {
     }
 
     @Test
+    fun scheduleRowsWithoutUsableIdAreDroppedOnLoad() = runBlocking {
+        override = { req ->
+            if (req.method == "GET" && req.url.encodedPath == "/api/v1/borrowing-schedules") {
+                ok("""[{"titleId":5,"status":"scheduled"},{"scheduleId":0,"status":"scheduled"},${scheduleJson(id = 12)}]""")
+            } else {
+                null
+            }
+        }
+        repository.loadBorrowingSchedules()
+        assertEquals(listOf("12"), repository.borrowingSchedules.map { it.id })
+    }
+
+    @Test
     fun clearedKeyAfterSavedScheduleYieldsFreshClientRequestIdForSameDate() {
         val (_, spent) = nextScheduleRequestId("", "", "2026-12-11")
         // The screen blanks keyDate/keyValue once a schedule is saved (WR-02).
