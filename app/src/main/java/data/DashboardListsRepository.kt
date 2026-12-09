@@ -14,7 +14,10 @@ import com.example.stismartlib.data.models.BorrowingSummary
 import com.example.stismartlib.data.models.ClearanceFineItem
 import com.example.stismartlib.data.models.ClearanceLoanItem
 import com.example.stismartlib.data.models.ClearanceLostBookItem
+import com.example.stismartlib.data.models.ClearanceOverride
+import com.example.stismartlib.data.models.ClearanceSchedule
 import com.example.stismartlib.data.models.ClearanceStanding
+import com.example.stismartlib.data.models.ClearanceWindow
 import com.example.stismartlib.data.models.DashboardSummary
 import com.example.stismartlib.data.models.FineReceipt
 import com.example.stismartlib.data.models.FineRecord
@@ -562,9 +565,36 @@ internal fun ClearanceRecordDto.toClearanceStanding(now: Instant = Instant.now()
     val pastDeadline = isPastClearanceDeadline(schedule, now)
     val lost = lostBooks.orEmpty()
     val chargeable = lost.filter {
+        val resolution = lostBookResolution(it)
         it.status.equals("Confirmed", ignoreCase = true) &&
-            lostBookResolution(it).equals("Quoted", ignoreCase = true) &&
+            (resolution.equals("Quoted", ignoreCase = true) ||
+                resolution.equals("Book Price", ignoreCase = true)) &&
             it.paymentStatus.equals("Unpaid", ignoreCase = true)
+    }
+    val mappedSchedule = schedule?.let { dto ->
+        ClearanceSchedule(
+            group = dto.group?.takeIf { it.isNotBlank() },
+            deadlineAt = dto.deadlineAt?.takeIf { it.isNotBlank() },
+            windows = dto.windows.orEmpty().mapIndexedNotNull { idx, w ->
+                val startsAt = w.startsAt?.takeIf { it.isNotBlank() } ?: return@mapIndexedNotNull null
+                val endsAt = w.endsAt?.takeIf { it.isNotBlank() } ?: return@mapIndexedNotNull null
+                ClearanceWindow(
+                    id = w.id ?: (idx + 1).toLong(),
+                    group = w.group?.takeIf { it.isNotBlank() },
+                    startsAt = startsAt,
+                    endsAt = endsAt,
+                )
+            },
+        )
+    }
+    val mappedOverride = activeOverride?.let { ov ->
+        ClearanceOverride(
+            status = ov.status.orEmpty(),
+            reason = ov.reason.orEmpty(),
+            appliedBy = ov.appliedBy.orEmpty(),
+            appliedAt = ov.appliedAt?.takeIf { it.isNotBlank() },
+            expiresAt = ov.expiresAt?.takeIf { it.isNotBlank() },
+        )
     }
     return ClearanceStanding(
         isCleared = cleared,
@@ -583,11 +613,12 @@ internal fun ClearanceRecordDto.toClearanceStanding(now: Instant = Instant.now()
         },
         approvedOverride = approvedOverride,
         reason = reason.orEmpty(),
+        schedule = mappedSchedule,
         scheduleLine = clearanceScheduleLine(schedule),
         pastDeadline = pastDeadline,
-        checkedAt = checkedAt,
+        checkedAt = checkedAt?.takeIf { it.isNotBlank() },
         activeLoans = summary?.activeLoans ?: loans.orEmpty().size,
-        unpaidOverdueFines = summary?.unpaidOverdueFines ?: fines.orEmpty().size,
+        unpaidOverdueFines = summary?.unpaidOverdueFines ?: fines.orEmpty().sumOf { it.amount ?: 0.0 },
         unpaidReplacementCharges = summary?.unpaidReplacementCharges ?: 0.0,
         totalOutstanding = summary?.totalOutstanding
             ?: (fines.orEmpty().sumOf { it.amount ?: 0.0 } + chargeable.sumOf { it.replacementCharge ?: 0.0 }),
@@ -595,8 +626,11 @@ internal fun ClearanceRecordDto.toClearanceStanding(now: Instant = Instant.now()
             ClearanceLoanItem(
                 title = loan.title.orEmpty().ifBlank { "Untitled" },
                 status = loan.status.orEmpty(),
-                dueAt = formatDate(loan.dueAt),
+                dueAt = loan.dueAt?.takeIf { it.isNotBlank() },
                 currentFine = loan.currentFine ?: 0.0,
+                transactionId = loan.transactionId ?: 0,
+                accessionNumber = loan.accessionNumber?.takeIf { it.isNotBlank() },
+                overdueHours = loan.overdueHours ?: 0,
             )
         },
         fines = fines.orEmpty().map { fine ->
@@ -604,6 +638,9 @@ internal fun ClearanceRecordDto.toClearanceStanding(now: Instant = Instant.now()
                 title = fine.title.orEmpty().ifBlank { "Fine" },
                 amount = fine.amount ?: 0.0,
                 basis = fine.basis,
+                overdueUnits = fine.overdueUnits ?: 0.0,
+                rate = fine.rate ?: 0.0,
+                notes = fine.notes?.takeIf { it.isNotBlank() },
             )
         },
         lostBooks = chargeable.map { item ->
@@ -612,9 +649,11 @@ internal fun ClearanceRecordDto.toClearanceStanding(now: Instant = Instant.now()
                 status = item.status.orEmpty(),
                 replacementCharge = item.replacementCharge ?: 0.0,
                 paymentStatus = item.paymentStatus.orEmpty(),
+                verifiedAt = item.verifiedAt?.takeIf { it.isNotBlank() },
             )
         },
         activeOverrideReason = activeOverride?.reason,
+        activeOverride = mappedOverride,
         hasLostAwaitingQuotation = lost.any {
             it.status.equals("Confirmed", ignoreCase = true) &&
                 lostBookResolution(it).equals("Awaiting Quotation", ignoreCase = true)

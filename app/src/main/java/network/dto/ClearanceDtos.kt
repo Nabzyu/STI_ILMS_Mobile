@@ -37,7 +37,7 @@ data class ClearanceSummaryDto(
     @SerializedName(value = "active_loans", alternate = ["activeLoans"])
     val activeLoans: Int? = null,
     @SerializedName(value = "unpaid_overdue_fines", alternate = ["unpaidOverdueFines"])
-    val unpaidOverdueFines: Int? = null,
+    val unpaidOverdueFines: Double? = null,
     @SerializedName(value = "unpaid_replacement_charges", alternate = ["unpaidReplacementCharges"])
     val unpaidReplacementCharges: Double? = null,
     @SerializedName(value = "total_outstanding", alternate = ["totalOutstanding"])
@@ -71,6 +71,9 @@ data class ClearanceFineDto(
     val title: String? = null,
     val amount: Double? = null,
     val basis: String? = null,
+    @SerializedName(value = "overdue_units", alternate = ["overdueUnits"])
+    val overdueUnits: Double? = null,
+    val rate: Double? = null,
     @SerializedName(value = "applied_at", alternate = ["appliedAt"])
     val appliedAt: String? = null,
     val notes: String? = null,
@@ -89,6 +92,8 @@ data class ClearanceLostBookDto(
     val paymentStatus: String? = null,
     @SerializedName(value = "reported_at", alternate = ["reportedAt"])
     val reportedAt: String? = null,
+    @SerializedName(value = "verified_at", alternate = ["verifiedAt"])
+    val verifiedAt: String? = null,
     @SerializedName(value = "charge_resolution", alternate = ["chargeResolution"])
     val chargeResolution: String? = null,
 )
@@ -106,10 +111,26 @@ data class ClearanceOverrideDto(
     val appliedBy: String? = null,
 )
 
-/** `clearance/me.schedule`: the term's clearance deadline (ISO instant) set by the librarian. */
+/** A single clearance window (`startsAt`..`endsAt`) in `clearance/me.schedule.windows`. */
+data class ClearanceWindowDto(
+    val id: Long? = null,
+    val group: String? = null,
+    @SerializedName(value = "startsAt", alternate = ["starts_at"])
+    val startsAt: String? = null,
+    @SerializedName(value = "endsAt", alternate = ["ends_at"])
+    val endsAt: String? = null,
+    val version: Int? = null,
+    val status: String? = null,
+)
+
+/** `clearance/me.schedule`: the term's clearance deadline and multi-window schedule set by the librarian. */
 data class ClearanceScheduleDto(
     val termId: Long? = null,
     val academicYear: String? = null,
     val termName: String? = null,
     val deadlineAt: String? = null,
+    val group: String? = null,
+    val windows: List<ClearanceWindowDto>? = null,
+    val selected: ClearanceWindowDto? = null,
+    val version: Int? = null,
 )

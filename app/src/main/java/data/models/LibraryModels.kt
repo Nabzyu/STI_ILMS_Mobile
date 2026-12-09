@@ -312,19 +312,42 @@ data class PrintPaperOption(
     val colorRate: Double,
 )
 
+data class ClearanceWindow(
+    val id: Long,
+    val group: String?,
+    val startsAt: String,
+    val endsAt: String,
+)
+
+data class ClearanceSchedule(
+    val group: String?,
+    val deadlineAt: String?,
+    val windows: List<ClearanceWindow> = emptyList(),
+)
+
+data class ClearanceOverride(
+    val status: String,
+    val reason: String,
+    val appliedBy: String,
+    val appliedAt: String? = null,
+    val expiresAt: String? = null,
+)
+
 data class ClearanceStanding(
     val isCleared: Boolean,
     val statusLabel: String,
     val reason: String,
     val checkedAt: String?,
     val activeLoans: Int,
-    val unpaidOverdueFines: Int,
+    val unpaidOverdueFines: Double = 0.0,
     val unpaidReplacementCharges: Double,
     val totalOutstanding: Double,
     val loans: List<ClearanceLoanItem> = emptyList(),
     val fines: List<ClearanceFineItem> = emptyList(),
     val lostBooks: List<ClearanceLostBookItem> = emptyList(),
     val activeOverrideReason: String? = null,
+    val activeOverride: ClearanceOverride? = null,
+    val schedule: ClearanceSchedule? = null,
     /** Clearance deadline wording (see clearanceScheduleLine); null only for preview data. */
     val scheduleLine: String? = null,
     val pastDeadline: Boolean = false,
@@ -338,12 +361,18 @@ data class ClearanceLoanItem(
     val status: String,
     val dueAt: String?,
     val currentFine: Double,
+    val transactionId: Int = 0,
+    val accessionNumber: String? = null,
+    val overdueHours: Int = 0,
 )
 
 data class ClearanceFineItem(
     val title: String,
     val amount: Double,
     val basis: String?,
+    val overdueUnits: Double = 0.0,
+    val rate: Double = 0.0,
+    val notes: String? = null,
 )
 
 data class ClearanceLostBookItem(
@@ -351,6 +380,7 @@ data class ClearanceLostBookItem(
     val status: String,
     val replacementCharge: Double,
     val paymentStatus: String,
+    val verifiedAt: String? = null,
 )
 
 enum class PrintStatus(val label: String) {

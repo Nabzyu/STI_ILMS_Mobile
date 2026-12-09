@@ -230,7 +230,7 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 reason = "Return 1 borrowed book before clearance.",
                 checkedAt = "2026-10-20",
                 activeLoans = 1,
-                unpaidOverdueFines = 0,
+                unpaidOverdueFines = 0.0,
                 unpaidReplacementCharges = 0.0,
                 totalOutstanding = 0.0,
                 scheduleLine = "Clearance deadline: October 30, 2026 at 5:00 PM (Philippine time)",

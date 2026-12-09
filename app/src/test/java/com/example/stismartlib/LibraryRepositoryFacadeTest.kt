@@ -61,7 +61,7 @@ class LibraryRepositoryFacadeTest {
             reason = "",
             checkedAt = null,
             activeLoans = 0,
-            unpaidOverdueFines = 0,
+            unpaidOverdueFines = 0.0,
             unpaidReplacementCharges = 0.0,
             totalOutstanding = 0.0,
         )
