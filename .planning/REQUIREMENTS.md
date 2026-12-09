@@ -259,10 +259,38 @@ Which phases cover which requirements. Updated during roadmap creation.
 | RNW-06 | Phase 11 | Complete |
 | RNW-07 | Phase 11 | Complete |
 | RNW-08 | Phase 11 | Complete |
+| PAY-01 | Phase 15 | Pending |
+| PAY-02 | Phase 15 | Pending |
+| PAY-03 | Phase 15 | Pending |
+| PAY-04 | Phase 16 | Pending |
+| PAY-05 | Phase 15 | Pending |
+| PAY-06 | Phase 16 | Pending |
+| PAY-07 | Phase 15 | Pending |
+| PRT-01 | Phase 16 | Pending |
+| PRT-02 | Phase 16 | Pending |
+| ACC-01 | Phase 12 | Pending |
+| ACC-02 | Phase 12 | Pending |
+| ACC-03 | Phase 12 | Pending |
+| BRW-01 | Phase 14 | Pending |
+| BRW-02 | Phase 14 | Pending |
+| BRW-03 | Phase 14 | Pending |
+| CLR-01 | Phase 14 | Pending |
+| CLR-02 | Phase 14 | Pending |
+| MAP-01 | Phase 17 | Pending |
+| MAP-02 | Phase 17 | Pending |
+| UIX-01 | Phase 13 | Pending |
+| UIX-02 | Phase 13 | Pending |
+| UIX-03 | Phase 13 | Pending |
+| UIX-04 | Phase 13 | Pending |
+| UIX-05 | Phase 13 | Pending |
+| UIX-06 | Phase 13 | Pending |
+| VER-01 | Phase 12 | Pending |
+| VER-02 | Phase 13 | Pending |
+| VER-03 | Phase 13 | Pending |
 
 **Coverage:**
-- v1 requirements: 64 total (10 added 2026-11-16 for Phase 7, 22 added 2026-11-24 for Phase 10, 8 added 2026-11-29 for Phase 11)
-- Mapped to phases: 64
+- v1 requirements: 92 total (10 added 2026-11-16 for Phase 7, 22 added 2026-11-24 for Phase 10, 8 added 2026-11-29 for Phase 11, 28 added 2026-12-09 for Phases 12-17)
+- Mapped to phases: 92
 - Unmapped: 0 ✓
 
 ---

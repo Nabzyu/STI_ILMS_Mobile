@@ -10,7 +10,7 @@ last_activity: 2026-12-09
 last_activity_desc: Phase 5 complete, transitioned to Phase 6
 state_head: 764f79f9134e12095398e928eab55d74d1bf8595
 progress:
-  total_phases: 11
+  total_phases: 17
   completed_phases: 6
   total_plans: 53
   completed_plans: 52
@@ -158,6 +158,7 @@ Recent decisions affecting current work:
 - Phase 9 added: Offline Attendance QR (same-day pass, sync later; reverses Out of Scope) (2026-11-16)
 - Phase 10 added: Push Notifications (FCM) (reverses "SMTP email only"; server draft PR for JohnBazty off main, independent of PR #39) (2026-11-24)
 - Phase 11 added: Loan Renewals (web-parity gap; live server endpoints, no server change) (2026-11-29)
+- Phases 12-17 added: web parity, student and faculty (28 requirements PAY, PRT, ACC, BRW, CLR, MAP, UIX, VER; appended, Phase 6 stays current) (2026-12-09)
 
 ### Pending Todos
 

@@ -23,6 +23,12 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [ ] **Phase 9: Offline Attendance QR**
 - [x] **Phase 10: Push Notifications (FCM)** (completed 2026-11-29)
 - [ ] **Phase 11: Loan Renewals**
+- [ ] **Phase 12: Account and Sign-in Parity** - Change password, the forgot-password route production really mounts, finishing a reset in the app, and the web's new-device prompt
+- [ ] **Phase 13: Screen Content and Live Status Parity** - Dashboard, book detail, fines, notifications, research, status chips and faculty items match the web's content and wording; pass and open status update live
+- [ ] **Phase 14: Borrowing, Reservations and Clearance Actions** - Scheduled pickup from the cart, reservation queue and cancel, report a lost book, clearance days
+- [ ] **Phase 15: Online Payments** - Pay an eligible fine or charge through the web's checkout in a Custom Tab, result read from the server, test mode only
+- [ ] **Phase 16: Printing Payment, Transactions and Refunds** - Pay now or later for prints, Pay on unpaid print requests, a Transactions screen and refund requests
+- [ ] **Phase 17: Floor Plan Map** - The web's floor image, with the book's shelf highlighted from "View location"
 
 ## Phase Details
 
@@ -194,6 +200,12 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 8. App Update Check | 0/TBD | Not started | - |
 | 9. Offline Attendance QR | 0/TBD | Not started | - |
 | 10. Push Notifications (FCM) | 11/11 | Complete    | 2026-11-29 |
+| 12. Account and Sign-in Parity | 0/TBD | Not started | - |
+| 13. Screen Content and Live Status Parity | 0/TBD | Not started | - |
+| 14. Borrowing, Reservations and Clearance Actions | 0/TBD | Not started | - |
+| 15. Online Payments | 0/TBD | Not started | - |
+| 16. Printing Payment, Transactions and Refunds | 0/TBD | Not started | - |
+| 17. Floor Plan Map | 0/TBD | Not started | - |
 
 ### Phase 7: Mobile Session Refresh Token
 
@@ -300,3 +312,80 @@ Plans:
 
 **Wave 4** *(gap closure WR-01, WR-02 from 11-VERIFICATION.md; blocked on Wave 3)*
 - [x] 11-04-PLAN.md — Renewal dialog hosted from saved id and title (not the history list); the request-sent marker is set first in Confirm; a lost renewal reply shows a notice and closing reloads the lists; review dispositions (WR-03 deferred per research); Ethan's live renewal rerun with a rotation after Confirm (checkpoint)
+
+### Phase 12: Account and Sign-in Parity
+**Goal**: A student can change their password, request a reset on the route production really mounts and finish the reset in the app, and a sign-in from a new device shows the same prompt and choices as the web
+**Depends on**: Phase 4 (independent of Phases 13-17; VER-01 is checked against the device rules production runs at the time, since Phase 7's server half may not be deployed yet)
+**Requirements**: ACC-01, ACC-02, ACC-03, VER-01
+**Success Criteria** (what must be TRUE):
+  1. A probe against production (no reset email sent to a real student) settles whether the server mounts `password-recovery/request` or `password-recovery/link` before any code changes. Forgot password then calls the mounted route and shows the web's confirmation wording, not an error
+  2. A student with the reset email finishes the reset in the app by entering its token or code and a new password, under the rules and messages of the web's `ResetPasswordPage`, then signs in with the new password
+  3. A signed-in student changes their password from the app with the current and new password, under the rules and messages of the web's `ChangePasswordPage`; a wrong current password shows the web's message. After the change the app follows the server's session answer: it stays signed in, or returns to sign-in through the Phase 1 session-end path, never left on a stale token
+  4. When production treats a sign-in as a new or switched device, the app shows the prompt, wording and choices of the web's `DeviceSwitchPrompt`, and each choice leads where the web's does
+  5. Password changes and device-switch checks on production use only Ethan's test account, signed in by Ethan; every other check runs against the fake API
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 13: Screen Content and Live Status Parity
+**Goal**: Every existing student and faculty screen shows the web's content, wording, states and live status, laid out for a phone with the drawer and bottom bar unchanged
+**Depends on**: Phase 4 (independent of Phases 12, 14 and 17; Phase 15 waits for its Fines changes)
+**Requirements**: UIX-01, UIX-02, UIX-03, UIX-04, UIX-05, UIX-06, VER-02, VER-03
+**Success Criteria** (what must be TRUE):
+  1. For the same account, the dashboard shows the cards, tasks and counts of the web's `UserDashboardPage`, stacked for a phone. The attendance pass and the library open status change on screen when they change on the server, without restarting the app, as `attendance-updates.ts` and `useLibraryOpenStatus.ts` do
+  2. Book detail shows the web's availability information and wording (`BookAvailabilityInfo`, `CatalogDetailsPanel`), and Fines shows violation progress and the fine terms as `StudentFinesPage` and `ViolationProgress` do
+  3. Notifications use the labels, grouping and wording of `notification-display.ts`, and a research item lets the student copy the citation that the web's `research-citation.ts` builds
+  4. Status chips, colours and empty, loading and error states use the web's tokens and wording, and cart-policy messages read the same as `catalog-cart-policy.ts`. Checked on the emulator in light and dark theme, not only in previews
+  5. A faculty account sees every faculty-only item and the faculty wording the web shows on its faculty routes, and the drawer and bottom bar stay as they are
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 14: Borrowing, Reservations and Clearance Actions
+**Goal**: A student can schedule a pickup for their cart, see and cancel scheduled borrows and reservations, report a lost book from clearance and read the clearance days, the way the web allows
+**Depends on**: Phase 4 (independent of Phases 12, 13 and 17)
+**Requirements**: BRW-01, BRW-02, BRW-03, CLR-01, CLR-02
+**Success Criteria** (what must be TRUE):
+  1. Before building, read-only checks confirm production mounts the schedule-borrowing, reservation and lost-book routes the web calls (`borrowing-schedule-api.ts`, `reservation-api.ts`, `clearance-api.ts`). A route that is not mounted is reported, and its item is not built until the route is live
+  2. From the cart, a student picks a pickup date and slot from those the server offers and schedules the borrow. The scheduled date then shows wherever the web shows it, with Cancel where the web allows it
+  3. Reservations show each one's queue position, and Cancel where `StudentReservations` offers it
+  4. From clearance, a student reports a borrowed book as lost through a confirm step matching `ConfirmLossDialog`, then sees the resulting charge. Clearance shows the clearance days the way `ClearanceCalendar` does
+  5. Scheduled borrows, cancels and lost-book reports are verified against the fake API only; none is sent to production during verification
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 15: Online Payments
+**Goal**: A student can pay an eligible fine or charge through the web's own checkout in a browser tab, and the app shows the result the server records, with no real money moved during the work
+**Depends on**: Phase 13 (Pay goes on the reworked Fines screen); otherwise only Phase 4
+**Requirements**: PAY-01, PAY-02, PAY-03, PAY-05, PAY-07
+**Success Criteria** (what must be TRUE):
+  1. Before any app code, the web's payment contract (`apps/api/src/modules/payments/` and `payments-api.ts` on origin/main) is read, and read-only checks confirm production mounts the checkout and status routes the app needs. If one is missing, the phase stops and reports it; the app does not change server contracts
+  2. A Pay action shows beside exactly the fines and charges that the web's `PaymentAction` treats as payable online, and nowhere else
+  3. Pay opens the web's checkout (GCash or the online gateway) in a Custom Tab, never in a WebView, and the app never asks for card or wallet details
+  4. Back in the app, the student sees paid, pending, failed or expired as read from the server, never from the redirect alone. A completed payment updates fines and printing without a manual refresh, and tapping Pay again or retrying never creates a second payment for the same charge
+  5. Every payment check runs against the fake server and the gateway's test mode only. The app work never opens a real payment against production; any real payment on production is Ethan's own call on a device
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 16: Printing Payment, Transactions and Refunds
+**Goal**: A student chooses pay now or pay later for printing as on the web, pays an unpaid print request, and sees every payment and refund request in one place
+**Depends on**: Phase 15 (uses its Pay flow and payment status)
+**Requirements**: PRT-01, PRT-02, PAY-04, PAY-06
+**Success Criteria** (what must be TRUE):
+  1. A print request shows the web's price review and lets the student choose pay now or pay later, with the `PrintPriceReview` and `PayLaterNotice` wording. The "cash at counter only" copy is gone
+  2. Printing history shows each request's payment state, and an unpaid request offers Pay through the Phase 15 flow
+  3. A Transactions screen lists the student's payments with amount, status, date and receipt, like the web's `UserPaymentsPage`
+  4. A student can request a refund for an eligible payment and sees each refund request's status, like `RefundRequestDialog` and `RefundRequestsNotice`
+  5. Read-only checks confirm production mounts the transactions and refund-request routes before they are wired. Print submits, payments and refund requests are verified against the fake server and the gateway's test mode only, never on production
+**Plans**: TBD
+**UI hint**: yes
+
+### Phase 17: Floor Plan Map
+**Goal**: The floor plan shows the library floor image the web shows, and "View location" on a book highlights its shelf on that image
+**Depends on**: Phase 4 (independent of Phases 12-16; last because the text location already works)
+**Requirements**: MAP-01, MAP-02
+**Success Criteria** (what must be TRUE):
+  1. Read-only checks confirm production serves the floor image and the shelf coordinates that the web's `FloorPlanImagePage` and `FloorMap` use, before the map is built
+  2. The floor plan screen shows the same floor image as the web, readable on a phone in light and dark theme
+  3. "View location" on a book opens the floor plan with that book's shelf highlighted, as the web's `ViewLocationButton` does
+  4. A book with no coordinates falls back to today's text location, with no empty or broken map
+**Plans**: TBD
+**UI hint**: yes
