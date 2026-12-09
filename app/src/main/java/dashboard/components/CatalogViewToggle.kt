@@ -36,6 +36,7 @@ import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.ui.components.ElmsSectionCard
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatusBadge
+import com.example.stismartlib.ui.components.linkInk
 
 @Composable
 fun CatalogViewToggle(
@@ -140,7 +141,7 @@ fun BookCatalogGridTile(
                     Icon(
                         imageVector = Lucide.CalendarDays,
                         contentDescription = "Schedule borrowing for ${book.title}",
-                        tint = MaterialTheme.colorScheme.primary.copy(
+                        tint = linkInk().copy(
                             alpha = if (schedulingEnabled) 1f else 0.38f,
                         ),
                         modifier = Modifier.size(20.dp),

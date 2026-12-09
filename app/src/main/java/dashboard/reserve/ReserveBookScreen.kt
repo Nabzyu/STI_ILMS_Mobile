@@ -58,6 +58,7 @@ import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatusBadge
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.format.formatDateMedium
 import com.example.stismartlib.ui.format.formatDateTimeOrDate
@@ -529,12 +530,12 @@ private fun ReservationCard(
                     text = "Request history",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = linkInk(),
                 )
                 Icon(
                     imageVector = if (historyExpanded) Lucide.ChevronUp else Lucide.ChevronDown,
                     contentDescription = if (historyExpanded) "Collapse request history" else "Expand request history",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = linkInk(),
                     modifier = Modifier.size(18.dp),
                 )
             }
