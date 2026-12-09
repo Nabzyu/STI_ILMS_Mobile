@@ -153,10 +153,10 @@ Method: compared each user feature in the web portal (`apps/web/src/features/**`
 
 | # | Feature | Type | Web file | App file | Size | Notes |
 |---|---------|------|----------|----------|------|-------|
-| 1 | Sign-in | Behaviour | `features/auth/LoginPage.tsx`, `features/auth/LoginOtp.test.tsx` | `app/src/main/java/auth/LoginScreen.kt`, `data/LoginFlow.kt` | S | Sign-in and OTP code step exist. Verify new-device OTP matches web (`DeviceSwitchPrompt.tsx`); app has no device-switch prompt. |
+| 1 | Sign-in | Behaviour | `features/auth/LoginPage.tsx`, `features/auth/LoginOtp.test.tsx` | `app/src/main/java/auth/LoginScreen.kt`, `data/LoginFlow.kt` | S | Sign-in and OTP code step exist. Verify new-device OTP matches web (`DeviceSwitchPrompt.tsx`). The device-switch prompt is built (Phase 12). |
 | 2 | Account activation | Missing feature check | `features/auth/RegistrationPage.tsx`, `RosterRegistrationForm.tsx` | `app/src/main/java/auth/ActivateAccountScreen.kt` | S | Activation exists. Verify roster-based registration fields match. |
-| 3 | Forgot password | Behaviour | `features/auth/PasswordRecoveryPage.tsx`, `ResetPasswordPage.tsx` | `app/src/main/java/auth/ForgotPasswordScreen.kt` | S | Request exists (`requestPasswordReset`). Reset-with-token step in the app is not confirmed. |
-| 4 | Change password | Missing feature | `features/auth/ChangePasswordPage.tsx` | none | M | No in-app change-password screen found. |
+| 3 | Forgot password | Behaviour | `features/auth/PasswordRecoveryPage.tsx`, `ResetPasswordPage.tsx` | `app/src/main/java/auth/ForgotPasswordScreen.kt` | S | Forgot password now sends the web's reset link and the in-app code reset is removed (Phase 12). |
+| 4 | Change password | Missing feature | `features/auth/ChangePasswordPage.tsx` | `app/src/main/java/auth/ChangePasswordScreen.kt` | M | Change password is built (Phase 12). |
 | 5 | Session activity and idle logout | Behaviour | `features/auth/SessionActivity.tsx` | `app/src/main/java/session/SessionActivityTracker.kt` | S | Tracker exists; verify timeout values match web. |
 | 6 | Dashboard | UI-UX difference | `features/dashboard/UserDashboardPage.tsx` (about 40 KB) | `dashboard/overview/DashboardOverviewScreen.kt`, `dashboard/overview/LibraryPulseCards.kt` | M | Web shows task cards and analytics; app shows summary cards and pulse. Layout and card set differ. |
 | 7 | Catalog (books) | Behaviour | `features/catalog/BookCatalog.tsx`, `PublicCatalogPage.tsx` | `dashboard/catalog/BookCatalogScreen.kt` | S | Search, filters and paging exist. Verify category filter bar and sort options match. |

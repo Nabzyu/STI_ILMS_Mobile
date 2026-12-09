@@ -30,7 +30,11 @@ Nothing is drawn until the start destination is known, so there is no flash of t
 |---|---|---|
 | `login` | `LoginScreen` | default start |
 | `activate_account` | `ActivateAccountScreen` | students only |
+| `forgot_password` | `ForgotPasswordScreen` | from the sign-in link; sends the web's reset link |
+| `change_password` | `ChangePasswordScreen` | from Profile, or forced first while a temporary password is unchanged; back there signs out |
 | `dashboard/{userType}` | `DashboardScreen` | `userType` = enum name, defaults to `STUDENT` |
+
+After a session restore the start route is `homeRouteFor(session)`.
 
 Logout from the dashboard calls `repository.logout()` and navigates to `login` with `popUpTo(0) { inclusive = true }`, wiping the back stack.
 

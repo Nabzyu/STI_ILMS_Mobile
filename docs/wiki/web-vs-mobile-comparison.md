@@ -83,7 +83,7 @@ Web routes come from `apps/web/src/App.tsx` (student and faculty portals are alm
 | profile | My profile with avatar |
 | floor-plan | floor plan and book location |
 | in-library history (part of borrowing) | "My in-library use" under borrowing history |
-| forgot-password, register | forgot password, Activate account (roster) |
+| forgot-password, register | forgot password by email link, change password, Activate account (roster) |
 | librarian / staff / admin portals (~35 routes) | staff home placeholder |
 
 ## Suggested order (for discussion)
@@ -97,8 +97,8 @@ Web routes come from `apps/web/src/App.tsx` (student and faculty portals are alm
 ## Web team decisions (2026-11-12)
 
 - **Native use of `/auth/login/verify` and `/auth/activity`:** allowed. The server routes get a comment saying the Android app depends on them.
-- **`LOGIN_DEVICES_ENABLED`:** stays off. The app cannot complete the device-switch step or send the browser device cookie.
-  - Note 2026-11-14: production had it on (`GET /api/v1/auth/device` answered `enabled: true`). The app now revokes its own session on sign-out through `/auth/device/logout`. Completing a device switch (`switchToken` and `/auth/device/switch`) and sending the device cookie are still unsupported: a follow-up, raise it with the web team.
+- **`LOGIN_DEVICES_ENABLED`:** production has it on (`GET /api/v1/auth/device` answered `enabled: true`, 2026-11-14). The app revokes its own session on sign-out through `/auth/device/logout`.
+  - The app completes the device switch with the web's prompt (Phase 12); the browser device cookie is still a web-only detail.
 - **Bare 401s from `/auth/activity`:** will carry `SESSION_EXPIRED` (and `SESSION_UPGRADE_REQUIRED` for the no-session-id case). The app works with or without the codes.
 - **Separate code for wrong-portal sign-in:** no, leave as is. The server answers `INVALID_CREDENTIALS` and counts the attempt; the app relies on the remembered portal and the librarian switch.
 - **Librarians and library staff:** not in the first app release (the staff side of the app is placeholders). Librarian sign-in is parked on `archive/librarian-sign-in`, desk staff on `archive/desk-staff-support`.
