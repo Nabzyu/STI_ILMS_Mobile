@@ -6,6 +6,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.compose.rememberNavController
 import com.example.stismartlib.data.models.LoginChallenge
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.ui.auth.ChangePasswordScreen
 import com.example.stismartlib.ui.auth.ForgotPasswordScreen
 import com.example.stismartlib.ui.auth.LoginScreen
 import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_CODE
@@ -129,6 +130,14 @@ private fun LoginCodeScreenDarkPreview() {
 private fun ForgotPasswordScreenPreview() {
     PreviewApp(seedSampleData = false) {
         ForgotPasswordScreen(navController = rememberNavController())
+    }
+}
+
+@Preview(name = "Change password", showBackground = true, showSystemUi = true)
+@Composable
+private fun ChangePasswordScreenPreview() {
+    PreviewApp(seedSampleData = false) {
+        ChangePasswordScreen(navController = rememberNavController())
     }
 }
 

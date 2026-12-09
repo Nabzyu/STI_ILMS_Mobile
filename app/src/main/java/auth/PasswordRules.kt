@@ -31,3 +31,14 @@ fun passwordFormError(error: Throwable, fallback: String): String =
     } else {
         userFacingMessage(error, fallback)
     }
+
+/** The web's fallback when a password change fails without a usable server message. */
+const val CHANGE_PASSWORD_FALLBACK = "Your password could not be changed. Try again."
+
+/** The web ChangePasswordPage's local check (D-06), plus the existing 72-byte limit. */
+fun changePasswordError(current: String, password: String, confirmation: String): String? = when {
+    current.isEmpty() -> "Enter your current password."
+    password.length < 8 || password != confirmation -> "Use at least 8 characters and matching passwords."
+    // Only the 72-byte rule can still fire here.
+    else -> newPasswordError(password, confirmation)
+}

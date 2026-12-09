@@ -2,6 +2,7 @@ package com.example.stismartlib.ui.auth
 
 import com.composables.icons.lucide.*
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -36,7 +37,6 @@ import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.components.StiMark
-import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -56,7 +56,10 @@ fun ChangePasswordScreen(navController: NavHostController) {
     var banner by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
 
-    val transformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation()
+    // A running change cannot be abandoned half way: the server may already have signed the account out.
+    BackHandler(enabled = isBusy) {}
+
+    val transformation =if (showPassword) VisualTransformation.None else PasswordVisualTransformation()
 
     PortalScreen {
     Column(
@@ -141,6 +144,10 @@ fun ChangePasswordScreen(navController: NavHostController) {
             text = if (isBusy) "Please wait…" else "Change password",
             onClick = {
                 if (isBusy) return@PortalButton
+                changePasswordError(current, password, confirmation)?.let {
+                    banner = it
+                    return@PortalButton
+                }
                 isBusy = true
                 banner = null
                 scope.launch {
@@ -152,7 +159,7 @@ fun ChangePasswordScreen(navController: NavHostController) {
                         }
                     } catch (error: Exception) {
                         if (error is CancellationException) throw error
-                        banner = userFacingMessage(error, "Your password could not be changed. Try again.")
+                        banner = passwordFormError(error, CHANGE_PASSWORD_FALLBACK)
                     } finally {
                         isBusy = false
                     }

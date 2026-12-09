@@ -7,6 +7,8 @@ import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
+import com.example.stismartlib.ui.auth.CHANGE_PASSWORD_FALLBACK
+import com.example.stismartlib.ui.auth.passwordFormError
 import com.example.stismartlib.ui.feedback.sessionEndedMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.google.gson.JsonParser
@@ -103,6 +105,50 @@ class ChangePasswordTest {
         assertEquals("token-a", store.getToken())
         assertNull(repository.sessionEndReason)
         assertEquals("Your current password is incorrect.", userFacingMessage(error, "fallback"))
+    }
+
+    @Test
+    fun validationFailureShowsTheServerText() {
+        val text = "Use a password of at least 8 characters (at most 72 bytes), and enter the same confirmation."
+        refusal(422, "AUTH_VALIDATION_FAILED", text)
+
+        assertEquals(text, passwordFormError(change(), CHANGE_PASSWORD_FALLBACK))
+    }
+
+    @Test
+    fun unchangedPasswordShowsTheServerWording() {
+        refusal(422, "PASSWORD_UNCHANGED", "Something else")
+
+        assertEquals(
+            "Choose a password different from your current password.",
+            passwordFormError(change(), CHANGE_PASSWORD_FALLBACK),
+        )
+    }
+
+    @Test
+    fun pausesAndConflictsPassTheServerTextThrough() {
+        listOf(
+            Triple(429, "PASSWORD_CHANGE_PAUSED", "Too many wrong passwords. Try again in 15 minutes."),
+            Triple(429, "PASSWORD_CHANGE_RATE_LIMITED", "Too many password change attempts. Please wait 15 minutes."),
+            Triple(409, "PASSWORD_CHANGED_ELSEWHERE", "Your password changed in another window. Sign in again."),
+        ).forEach { (httpCode, code, text) ->
+            refusal(httpCode, code, text)
+
+            assertEquals(text, passwordFormError(change(), CHANGE_PASSWORD_FALLBACK))
+            assertTrue(repository.session.isAuthenticated)
+            assertEquals("token-a", store.getToken())
+        }
+    }
+
+    @Test
+    fun anEndedSessionReturnsToSignIn() {
+        refusal(401, "JWT_INVALID", "Invalid token")
+
+        change()
+
+        assertFalse(repository.session.isAuthenticated)
+        assertEquals("JWT_INVALID", repository.sessionEndReason)
+        assertNull(store.getToken())
     }
 
     @Test
