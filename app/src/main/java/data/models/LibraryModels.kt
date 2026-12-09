@@ -232,12 +232,14 @@ data class BorrowingSchedule(
 
     val isPrepared: Boolean get() = normalizedStatus == "prepared"
 
-    /** Matches `BorrowingSchedules.tsx:91` 3-way badge labels. */
+    /** Matches `BorrowingSchedules.tsx:91` badge labels; an unknown status shows as itself, never as "Cancelled". */
     val statusBadgeLabel: String
         get() = when (normalizedStatus) {
             "scheduled" -> "Scheduled"
             "unfulfilled" -> "Unfulfilled"
-            else -> "Cancelled"
+            "cancelled" -> "Cancelled"
+            "prepared" -> "Prepared"
+            else -> normalizedStatus.replace('_', ' ').replaceFirstChar { it.uppercase() }.ifBlank { "Unknown" }
         }
 }
 

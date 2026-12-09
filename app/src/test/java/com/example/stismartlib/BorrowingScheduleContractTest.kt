@@ -149,6 +149,15 @@ class BorrowingScheduleContractTest {
     }
 
     @Test
+    fun scheduleStatusBadgeNeverLabelsUnknownStatusCancelled() {
+        fun label(status: String) = BorrowingSchedule("1", "2", "T", "2026-12-11", status).statusBadgeLabel
+        assertEquals("Cancelled", label("cancelled"))
+        assertEquals("Prepared", label("prepared"))
+        assertEquals("Picked up", label("picked_up"))
+        assertEquals("Unknown", label(""))
+    }
+
+    @Test
     fun scheduleRowsWithoutUsableIdAreDroppedOnLoad() = runBlocking {
         override = { req ->
             if (req.method == "GET" && req.url.encodedPath == "/api/v1/borrowing-schedules") {
