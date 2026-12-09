@@ -56,7 +56,9 @@ import java.util.UUID
 const val MAX_PENDING_SCHEDULES = 2
 
 internal data class ScheduleFormState(
+    val titleId: String = "",
     val loading: Boolean = true,
+    val available: Boolean = true,
     val dates: List<String> = emptyList(),
     val semesterEnd: String? = null,
     val selectedDate: String = "",
@@ -66,7 +68,51 @@ internal data class ScheduleFormState(
     val saved: Boolean = false,
     val confirming: Boolean = false,
 ) {
-    val canReview: Boolean get() = !busy && selectedDate in dates
+    val duplicate: BorrowingSchedule?
+        get() = pendingSchedules.firstOrNull { it.isPending && titleId.isNotBlank() && it.titleId == titleId }
+
+    val limitReached: Boolean
+        get() = duplicate == null && pendingSchedules.count { it.isPending } >= MAX_PENDING_SCHEDULES
+
+    val duplicateTitle: String
+        get() = "You already have a pending schedule for this book"
+
+    val limitTitle: String
+        get() = "Scheduled borrowing limit reached (${pendingSchedules.count { it.isPending }} of $MAX_PENDING_SCHEDULES pending)"
+
+    val unavailableMessage: String?
+        get() = if (!available) "Scheduled borrowing is not available yet." else null
+
+    val emptyDatesMessage: String?
+        get() = if (available && !loading && error == null && dates.isEmpty()) {
+            "No open pickup dates are available this semester."
+        } else {
+            null
+        }
+
+    val canReview: Boolean
+        get() = !busy && available && duplicate == null && !limitReached && selectedDate in dates
+}
+
+/**
+ * Evaluates whether the patron has an unpaid scheduling-blocking balance (fines or confirmed
+ * unpaid lost-book charges). Uses server `cart-state` `outstandingBalance` whenever loaded,
+ * falling back to `maxOf(clearance.totalOutstanding, unpaidFinesTotal)` before it loads.
+ */
+internal fun hasUnpaidSchedulingBalance(
+    cartOutstandingBalance: Double?,
+    clearanceTotalOutstanding: Double?,
+    unpaidFinesTotal: Double,
+): Boolean = (cartOutstandingBalance ?: maxOf(clearanceTotalOutstanding ?: 0.0, unpaidFinesTotal)) > 0.0
+
+/** Exact web guard reason blocking scheduled borrowing triggers (D-04). */
+internal fun scheduleBlockReason(
+    libraryClosed: Boolean,
+    hasUnpaidFines: Boolean,
+): String? = when {
+    libraryClosed -> "Library is currently closed"
+    hasUnpaidFines -> "Settle unpaid fines before scheduling"
+    else -> null
 }
 
 /**
@@ -114,7 +160,7 @@ fun ScheduleBorrowingSection(
     var keyDate by rememberSaveable(titleId) { mutableStateOf("") }
     var keyValue by rememberSaveable(titleId) { mutableStateOf("") }
     var state by remember(titleId) {
-        mutableStateOf(ScheduleFormState(selectedDate = savedSelectedDate))
+        mutableStateOf(ScheduleFormState(titleId = titleId, selectedDate = savedSelectedDate))
     }
 
     LaunchedEffect(titleId) {
@@ -139,6 +185,7 @@ fun ScheduleBorrowingSection(
             savedSelectedDate = validSelected
             state = state.copy(
                 loading = false,
+                available = result.available,
                 dates = result.dates,
                 semesterEnd = result.semesterEnd,
                 selectedDate = validSelected,
@@ -226,13 +273,15 @@ internal fun ScheduleBorrowingContent(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        if (state.error != null && !state.confirming) {
+        val bannerError = state.error ?: state.unavailableMessage
+        if (bannerError != null && !state.confirming) {
             Spacer(modifier = Modifier.height(12.dp))
-            ElmsBanner(message = state.error, tone = ElmsBannerTone.Error)
+            ElmsBanner(message = bannerError, tone = ElmsBannerTone.Error)
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        val duplicate = state.duplicate
         when {
             state.saved -> {
                 ElmsBanner(
@@ -266,7 +315,53 @@ internal fun ScheduleBorrowingContent(
                 )
             }
 
-            state.dates.isNotEmpty() -> {
+            duplicate != null -> {
+                ElmsBanner(
+                    title = state.duplicateTitle,
+                    message = "Scheduled pickup: ${formatPickupDateLabel(duplicate.pickupDate)}. Cancel it first if you need a different date.",
+                    tone = ElmsBannerTone.Warning,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                PortalButton(
+                    text = "View requests & reservations",
+                    onClick = onViewReservations,
+                    variant = PortalButtonVariant.Secondary,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                PortalButton(
+                    text = "Cancel",
+                    onClick = onClose,
+                    variant = PortalButtonVariant.Ghost,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            state.limitReached -> {
+                ElmsBanner(
+                    title = state.limitTitle,
+                    message = "Cancel one of your pending schedules before booking another date.",
+                    tone = ElmsBannerTone.Warning,
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                PortalButton(
+                    text = "View requests & reservations",
+                    onClick = onViewReservations,
+                    variant = PortalButtonVariant.Secondary,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                PortalButton(
+                    text = "Cancel",
+                    onClick = onClose,
+                    variant = PortalButtonVariant.Ghost,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            state.available && state.dates.isNotEmpty() -> {
                 Text(
                     text = "Preferred pickup date",
                     style = MaterialTheme.typography.labelLarge,
@@ -317,9 +412,9 @@ internal fun ScheduleBorrowingContent(
             }
 
             else -> {
-                if (state.error == null) {
+                state.emptyDatesMessage?.let { emptyMsg ->
                     ElmsBanner(
-                        message = "No open pickup dates are available this semester.",
+                        message = emptyMsg,
                         tone = ElmsBannerTone.Info,
                     )
                     Spacer(modifier = Modifier.height(12.dp))

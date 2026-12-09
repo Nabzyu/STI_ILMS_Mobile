@@ -61,6 +61,7 @@ import com.example.stismartlib.ui.theme.EyebrowStyle
 import com.example.stismartlib.ui.theme.StiMarkBlue
 import com.example.stismartlib.ui.theme.StiYellow
 import com.example.stismartlib.ui.theme.SuccessGreen
+import com.example.stismartlib.ui.theme.WarningOrange
 
 val ShapeXl = RoundedCornerShape(12.dp)
 val Shape2Xl = RoundedCornerShape(16.dp)
@@ -379,39 +380,72 @@ fun ElmsListRow(
     }
 }
 
-enum class ElmsBannerTone { Error, Success, Info }
+enum class ElmsBannerTone { Error, Success, Info, Warning }
 
 @Composable
 fun ElmsBanner(
     message: String,
     tone: ElmsBannerTone = ElmsBannerTone.Error,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    title: String? = null,
 ) {
     val bg = when (tone) {
         ElmsBannerTone.Error -> MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
         ElmsBannerTone.Success -> SuccessGreenSoft
         ElmsBannerTone.Info -> MaterialTheme.colorScheme.surfaceVariant
+        ElmsBannerTone.Warning -> WarningOrangeSoft
     }
     val fg = when (tone) {
         ElmsBannerTone.Error -> MaterialTheme.colorScheme.error
         ElmsBannerTone.Success -> SuccessGreen
         ElmsBannerTone.Info -> MaterialTheme.colorScheme.onSurface
+        ElmsBannerTone.Warning -> MaterialTheme.colorScheme.onSurface
     }
-    Text(
-        text = message,
-        color = fg,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.SemiBold,
+    val borderColor = when (tone) {
+        ElmsBannerTone.Warning -> WarningOrange.copy(alpha = 0.5f)
+        else -> fg.copy(alpha = 0.25f)
+    }
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
             .clip(ShapeXl)
             .background(bg)
-            .border(1.dp, fg.copy(alpha = 0.25f), ShapeXl)
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-    )
+            .border(1.dp, borderColor, ShapeXl)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        if (tone == ElmsBannerTone.Warning) {
+            Icon(
+                imageVector = Lucide.TriangleAlert,
+                contentDescription = null,
+                tint = WarningOrange,
+                modifier = Modifier
+                    .padding(top = 2.dp)
+                    .size(16.dp),
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (!title.isNullOrBlank()) {
+                Text(
+                    text = title,
+                    color = fg,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Text(
+                text = message,
+                color = fg,
+                fontSize = 13.sp,
+                fontWeight = if (title.isNullOrBlank()) FontWeight.SemiBold else FontWeight.Normal,
+            )
+        }
+    }
 }
 
 private val SuccessGreenSoft = SuccessGreen.copy(alpha = 0.1f)
+private val WarningOrangeSoft = WarningOrange.copy(alpha = 0.12f)
 
 @Composable
 fun ElmsEmptyState(
