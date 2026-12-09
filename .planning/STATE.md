@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 12
 current_phase_name: Account and Sign-in Parity
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 12-01-PLAN.md
-last_updated: "2026-12-09T14:52:33.939Z"
+stopped_at: Completed 12-02-PLAN.md
+last_updated: "2026-12-09T14:57:23.192Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 12 execution started
-state_head: f9ae599cb08cb6ecaf6ae84aeac9dd698c5afaab
+state_head: 90f4da2bec1562eead015ba80142c1f8b3620cd5
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 57
-  completed_plans: 53
+  completed_plans: 54
   percent: 35
 ---
 
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 4
 Phase: 12 (Account and Sign-in Parity) — EXECUTING
-Plan: 2 of 4
+Plan: 3 of 4
 Status: Ready to execute
 Last activity: 2026-12-09 — Phase 12 execution started
 
@@ -101,6 +101,7 @@ Progress: [████░░░░░░] 35%
 | Phase 05 P01 | 1h 10m | 2 tasks | 6 files |
 | Phase 05 P02 | 30m | 3 tasks | 8 files |
 | Phase 12 P01 | 20min | 3 tasks | 12 files |
+| Phase 12 P02 | 30min | 2 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -153,6 +154,7 @@ Recent decisions affecting current work:
 - [Phase 05]: D-12: LoginScreen sign-in scope on Dispatchers.Main.immediate (production no-op, required by Compose UI tests; confirmed by Ethan 2026-12-08)
 - [Phase 12]: 12-01: web intro sentence naming Staff and the library administrator kept verbatim on Forgot password (D-12)
 - [Phase 12]: 12-01: reset-link wait starts only after a successful request, as on the web; clearPendingRecovery and the activation grant kept
+- [Phase 12]: 12-02: change-password success always returns to sign-in (server revokes every session); notice is a fixed string; screen skips its own navigation if the nav graph already reached Login
 
 ### Roadmap Evolution
 
@@ -200,6 +202,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T14:52:33.166Z
-Stopped at: Completed 12-01-PLAN.md
+Last session: 2026-12-09T14:57:22.405Z
+Stopped at: Completed 12-02-PLAN.md
 Resume file: None

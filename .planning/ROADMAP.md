@@ -200,7 +200,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 8. App Update Check | 0/TBD | Not started | - |
 | 9. Offline Attendance QR | 0/TBD | Not started | - |
 | 10. Push Notifications (FCM) | 11/11 | Complete    | 2026-11-29 |
-| 12. Account and Sign-in Parity | 1/4 | In Progress | - |
+| 12. Account and Sign-in Parity | 2/4 | In Progress | - |
 | 13. Screen Content and Live Status Parity | 0/TBD | Not started | - |
 | 14. Borrowing, Reservations and Clearance Actions | 0/TBD | Not started | - |
 | 15. Online Payments | 0/TBD | Not started | - |
@@ -323,14 +323,14 @@ Plans:
   3. A signed-in student changes their password from the app with the current and new password, under the rules and messages of the web's `ChangePasswordPage`; a wrong current password shows the web's message. After the change the app follows the server's session answer: it stays signed in, or returns to sign-in through the Phase 1 session-end path, never left on a stale token
   4. When production treats a sign-in as a new or switched device, the app shows the prompt, wording and choices of the web's `DeviceSwitchPrompt`, and each choice leads where the web's does
   5. Password changes and device-switch checks on production use only Ethan's test account, signed in by Ethan; every other check runs against the fake API
-**Plans:** 1/4 plans executed
+**Plans:** 2/4 plans executed
 
 Plans:
 **Wave 1**
 - [x] 12-01-PLAN.md — Tracer: Forgot password sends the web's reset link (`password-recovery/link`) with the one-minute wait; delete the in-app code reset; align recovery copy to the server
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 12-02-PLAN.md — Tracer: Change password from Profile with the web's body, rules and messages; success signs out and shows the notice on sign-in
+- [x] 12-02-PLAN.md — Tracer: Change password from Profile with the web's body, rules and messages; success signs out and shows the notice on sign-in
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 12-03-PLAN.md — Forced Change password for a temporary password: flag from sign-in, `/auth/me` and 403 `PASSWORD_CHANGE_REQUIRED`; back or Log out signs out
