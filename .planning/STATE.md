@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 14
 current_phase_name: Borrowing, Reservations and Clearance Actions
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 14-01-PLAN.md
-last_updated: "2026-12-09T19:57:16.873Z"
+stopped_at: Completed 14-02-PLAN.md
+last_updated: "2026-12-09T20:08:00.000Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 14 execution started
-state_head: 3593178ea733cf43df7d4b6cbc30b2fc2c082395
+last_activity_desc: Phase 14 Plan 02 completed
+state_head: 5c52b5661216d193d61fbce59f98b27c57d5b2ff
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 65
-  completed_plans: 56
+  completed_plans: 57
   percent: 35
 ---
 
@@ -28,12 +28,12 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 6
 Phase: 14 (Borrowing, Reservations and Clearance Actions) — EXECUTING
-Plan: 2 of 6
+Plan: 3 of 6
 Status: Ready to execute
-Last activity: 2026-12-10 — Phase 14 execution started
+Last activity: 2026-12-10 — Completed 14-02-PLAN.md
 
 Progress: [████░░░░░░] 35%
 
@@ -104,6 +104,7 @@ Progress: [████░░░░░░] 35%
 | Phase 12 P02 | 30min | 2 tasks | 14 files |
 | Phase 12 P03 | 25min | 3 tasks | 15 files |
 | Phase 14 P01 | 7min | 2 tasks | 11 files |
+| Phase 14 P02 | 9min | 2 tasks | 9 files |
 
 ## Accumulated Context
 
@@ -159,6 +160,7 @@ Recent decisions affecting current work:
 - [Phase 12]: 12-02: change-password success always returns to sign-in (server revokes every session); notice is a fixed string; screen skips its own navigation if the nav graph already reached Login
 - [Phase 12]: 12-03: forced mode comes from session.mustChangePassword (memory only); 403 PASSWORD_CHANGE_REQUIRED marks the session through ApiClient.onPasswordChangeRequired and is not a session-ending code
 - [Phase 14]: 14-01: render all server-returned pickup dates in LazyRow without 7-day truncation; persist selectedDate and clientRequestId in rememberSaveable; keep refreshStudentData() unchanged
+- [Phase 14]: 14-02: ElmsBannerTone.Warning uses WarningOrange border/icon with onSurface ink for AA contrast in light and dark modes; BookCatalogScreen and BookDetailScreen run cancellation-safe loadCartState() with clearance.totalOutstanding fallback and reactive scheduleOnOpen collapse
 
 ### Roadmap Evolution
 
@@ -206,6 +208,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T19:57:15.769Z
-Stopped at: Completed 14-01-PLAN.md
+Last session: 2026-12-09T20:08:00.000Z
+Stopped at: Completed 14-02-PLAN.md
 Resume file: None
