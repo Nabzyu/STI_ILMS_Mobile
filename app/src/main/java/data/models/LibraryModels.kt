@@ -200,6 +200,38 @@ data class Reservation(
 
 data class ReservationEvent(val status: String, val at: String?)
 
+/** Server-calculated open pickup dates for scheduled borrowing (`GET api/v1/borrowing-schedules/dates`). */
+data class BorrowingScheduleDates(
+    val available: Boolean,
+    val dates: List<String>,
+    val semesterEnd: String?,
+)
+
+/** A student or faculty scheduled borrowing request (`GET api/v1/borrowing-schedules`). */
+data class BorrowingSchedule(
+    val id: String,
+    val titleId: String,
+    val title: String,
+    val pickupDate: String,
+    val status: String,
+    val reservationId: String? = null,
+    val reason: String? = null,
+) {
+    val normalizedStatus: String get() = status.trim().lowercase()
+
+    val isPending: Boolean get() = normalizedStatus == "scheduled"
+
+    val isPrepared: Boolean get() = normalizedStatus == "prepared"
+
+    /** Matches `BorrowingSchedules.tsx:91` 3-way badge labels. */
+    val statusBadgeLabel: String
+        get() = when (normalizedStatus) {
+            "scheduled" -> "Scheduled"
+            "unfulfilled" -> "Unfulfilled"
+            else -> "Cancelled"
+        }
+}
+
 /** Web stage names for a reservation status; an unmapped status reads as plain sentence text. */
 fun reservationStageLabel(status: String): String = when (val key = status.lowercase().replace(' ', '_')) {
     "received" -> "Request received"
@@ -470,7 +502,12 @@ data class DayHours(val day: DayOfWeek, val isOpen: Boolean, val opensAt: String
         get() = if (isOpen && opensAt != null && closesAt != null) "${opensAt.take(5)} – ${closesAt.take(5)}" else "Closed"
 }
 
-data class LibraryClosure(val date: LocalDate, val reason: String)
+data class LibraryClosure(
+    val date: LocalDate,
+    val reason: String,
+    val startsAt: String? = null,
+    val endsAt: String? = null,
+)
 
 /** Emailed-code challenge returned by `/auth/login` for Student and Faculty accounts. */
 data class LoginChallenge(

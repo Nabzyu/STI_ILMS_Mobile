@@ -7,6 +7,8 @@ import androidx.compose.runtime.setValue
 import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.BookCategory
+import com.example.stismartlib.data.models.BorrowingSchedule
+import com.example.stismartlib.data.models.BorrowingScheduleDates
 import com.example.stismartlib.data.models.CartItem
 import com.example.stismartlib.data.models.CatalogViewer
 import com.example.stismartlib.data.models.Research
@@ -19,7 +21,9 @@ import com.example.stismartlib.network.coverImageUrl
 import com.example.stismartlib.network.dto.BookCatalogItemDto
 import com.example.stismartlib.network.dto.BorrowRequestReceiptDto
 import com.example.stismartlib.network.dto.BorrowSubmitRequest
+import com.example.stismartlib.network.dto.BorrowingScheduleDto
 import com.example.stismartlib.network.dto.CatalogViewerDto
+import com.example.stismartlib.network.dto.CreateBorrowingScheduleRequest
 import com.example.stismartlib.network.dto.ResearchCatalogItemDto
 import com.example.stismartlib.network.dto.ReserveRequestDto
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +48,12 @@ class CatalogRepository(
     val bookCategories = mutableStateListOf<BookCategory>()
     val reservations = mutableStateListOf<Reservation>()
     var reservationsError by mutableStateOf<String?>(null)
+        private set
+    val borrowingSchedules = mutableStateListOf<BorrowingSchedule>()
+    var borrowingSchedulesError by mutableStateOf<String?>(null)
+        private set
+    /** Unpaid fines/charges reported by `GET api/v1/borrow/cart-state`; null until loaded. */
+    var cartOutstandingBalance by mutableStateOf<Double?>(null)
         private set
 
     /** Preview / demo seed: pretend both catalogs have a second page. */
@@ -197,15 +207,116 @@ class CatalogRepository(
     )
 
     /**
+     * Fetches `GET api/v1/borrow/cart-state` and updates [cartOutstandingBalance] when still signed in as the
+     * same account. Returns null on non-cancellation failures without altering existing state.
+     */
+    suspend fun loadCartState(): Double? = withContext(Dispatchers.IO) {
+        val accountId = auth.session.accountId
+        val state = orNullOnFailure { ApiClient.unwrap(ApiClient.api.cartState()) } ?: return@withContext null
+        synchronized(auth.sessionWriteLock) {
+            if (auth.session.isStillSignedInAs(accountId)) {
+                cartOutstandingBalance = state.outstandingBalance
+                state.outstandingBalance
+            } else {
+                null
+            }
+        }
+    }
+
+    /**
      * Drops cart titles the server already has an active loan or request for; returns how many.
      * If the check fails for any reason (route not deployed, offline, bad reply) the cart is left as it is.
      */
     suspend fun syncCartWithServer(): Int = withContext(Dispatchers.IO) {
-        val active = orNullOnFailure { ApiClient.unwrap(ApiClient.api.cartState()).activeTitleIds }
-        val drop = cartAfterSync(cart.map { it.book.id }, active)
-        if (drop.isNotEmpty()) cart.removeAll { it.book.id in drop }
+        val accountId = auth.session.accountId
+        val state = orNullOnFailure { ApiClient.unwrap(ApiClient.api.cartState()) }
+        if (state != null) {
+            synchronized(auth.sessionWriteLock) {
+                if (auth.session.isStillSignedInAs(accountId)) {
+                    cartOutstandingBalance = state.outstandingBalance
+                }
+            }
+        }
+        val drop = cartAfterSync(cart.map { it.book.id }, state?.activeTitleIds)
+        if (drop.isNotEmpty()) {
+            synchronized(auth.sessionWriteLock) {
+                if (auth.session.isStillSignedInAs(accountId)) {
+                    cart.removeAll { it.book.id in drop }
+                }
+            }
+        }
         drop.size
     }
+
+    /** Stateless read of server-calculated open pickup dates (`GET api/v1/borrowing-schedules/dates`). */
+    suspend fun loadBorrowingScheduleDates(): BorrowingScheduleDates = withContext(Dispatchers.IO) {
+        val dto = ApiClient.unwrap(ApiClient.api.borrowingScheduleDates())
+        BorrowingScheduleDates(
+            available = dto.available == true,
+            dates = dto.dates.orEmpty().map { it.trim() }.filter { it.isNotEmpty() },
+            semesterEnd = dto.semesterEnd?.trim()?.takeIf { it.isNotEmpty() },
+        )
+    }
+
+    suspend fun loadBorrowingSchedules() = withContext(Dispatchers.IO) {
+        auth.tracked(
+            fetch = {
+                ApiClient.unwrap(ApiClient.api.borrowingSchedules()).map { it.toBorrowingSchedule() }
+            },
+            setError = { borrowingSchedulesError = it },
+            fallback = "Scheduled requests could not be loaded.",
+        ) { rows ->
+            borrowingSchedules.clear()
+            borrowingSchedules.addAll(rows)
+        }
+    }
+
+    suspend fun createBorrowingSchedule(
+        titleId: String,
+        pickupDate: String,
+        clientRequestId: String,
+    ): BorrowingSchedule = withContext(Dispatchers.IO) {
+        val id = titleId.toIntOrNull()?.takeIf { it > 0 }
+            ?: throw ApiException("This book could not be scheduled.")
+        val saved = ApiClient.unwrap(
+            ApiClient.api.createBorrowingSchedule(
+                CreateBorrowingScheduleRequest(
+                    titleId = id,
+                    pickupDate = pickupDate.trim(),
+                    clientRequestId = clientRequestId,
+                ),
+            ),
+        ).toBorrowingSchedule()
+        reloadAfterWrite { loadBorrowingSchedules() }
+        saved
+    }
+
+    suspend fun cancelBorrowingSchedule(scheduleId: String): BorrowingSchedule = withContext(Dispatchers.IO) {
+        val id = scheduleId.toIntOrNull()?.takeIf { it > 0 }
+            ?: throw ApiException("This schedule could not be updated.")
+        val accountId = auth.session.accountId
+        val saved = ApiClient.unwrap(ApiClient.api.cancelBorrowingSchedule(id)).toBorrowingSchedule()
+        synchronized(auth.sessionWriteLock) {
+            if (auth.session.isStillSignedInAs(accountId)) {
+                val index = borrowingSchedules.indexOfFirst { it.id == saved.id }
+                if (index >= 0) {
+                    borrowingSchedules[index] = saved
+                }
+            }
+        }
+        reloadAfterWrite { loadBorrowingSchedules() }
+        saved
+    }
+
+    private fun BorrowingScheduleDto.toBorrowingSchedule(): BorrowingSchedule = BorrowingSchedule(
+        id = (scheduleId ?: 0).toString(),
+        titleId = (titleId ?: 0).toString(),
+        title = title.orEmpty(),
+        pickupDate = pickupDate?.trim().orEmpty(),
+        status = status.orEmpty(),
+        reservationId = reservationId?.toString(),
+        reason = reason?.trim()?.takeIf { it.isNotEmpty() },
+    )
 
     suspend fun loadReservations() = withContext(Dispatchers.IO) {
         auth.tracked(
@@ -305,6 +416,9 @@ class CatalogRepository(
         researchCursor = PageCursor()
         reservations.clear()
         reservationsError = null
+        borrowingSchedules.clear()
+        borrowingSchedulesError = null
+        cartOutstandingBalance = null
     }
 }
 

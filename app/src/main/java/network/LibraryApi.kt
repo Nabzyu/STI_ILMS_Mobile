@@ -8,8 +8,11 @@ import com.example.stismartlib.network.dto.InLibraryUseDto
 import com.example.stismartlib.network.dto.BorrowRequestReceiptDto
 import com.example.stismartlib.network.dto.BorrowSubmitRequest
 import com.example.stismartlib.network.dto.BorrowingHistoryDataDto
+import com.example.stismartlib.network.dto.BorrowingScheduleDatesDto
+import com.example.stismartlib.network.dto.BorrowingScheduleDto
 import com.example.stismartlib.network.dto.CartStateDto
 import com.example.stismartlib.network.dto.CatalogCopyDto
+import com.example.stismartlib.network.dto.CreateBorrowingScheduleRequest
 import com.example.stismartlib.network.dto.FineListDto
 import com.example.stismartlib.network.dto.FineReceiptDto
 import com.example.stismartlib.network.dto.LibraryScheduleDto
@@ -196,6 +199,22 @@ interface LibraryApi {
 
     @PUT("api/v1/reservations/{reservationId}/cancel")
     suspend fun cancelReservation(@Path("reservationId") reservationId: Int): Response<ApiEnvelope<Any>>
+
+    @GET("api/v1/borrowing-schedules/dates")
+    suspend fun borrowingScheduleDates(): Response<ApiEnvelope<BorrowingScheduleDatesDto>>
+
+    @GET("api/v1/borrowing-schedules")
+    suspend fun borrowingSchedules(): Response<ApiEnvelope<List<BorrowingScheduleDto>>>
+
+    @POST("api/v1/borrowing-schedules")
+    suspend fun createBorrowingSchedule(
+        @Body body: CreateBorrowingScheduleRequest,
+    ): Response<ApiEnvelope<BorrowingScheduleDto>>
+
+    @PUT("api/v1/borrowing-schedules/{scheduleId}/cancel")
+    suspend fun cancelBorrowingSchedule(
+        @Path("scheduleId") scheduleId: Int,
+    ): Response<ApiEnvelope<BorrowingScheduleDto>>
 
     @GET("api/v1/fines/me")
     suspend fun fines(

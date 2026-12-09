@@ -1,5 +1,6 @@
 package com.example.stismartlib.ui.dashboard.catalog
 
+import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
 import android.os.Build
@@ -21,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,7 +49,6 @@ import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.feedback.userFacingMessage
-import com.example.stismartlib.ui.theme.PrimaryBlue
 import kotlinx.coroutines.launch
 
 @Composable
@@ -56,12 +57,15 @@ fun BookDetailScreen(
     onBack: () -> Unit,
     onCartClick: () -> Unit,
     onViewLocation: (titleId: String) -> Unit = {},
+    scheduleOnOpen: Boolean = false,
+    onViewReservations: () -> Unit = {},
 ) {
     val repository = rememberLibraryRepository()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showApaCitation by remember { mutableStateOf(false) }
+    var scheduling by rememberSaveable(bookId, scheduleOnOpen) { mutableStateOf(scheduleOnOpen) }
     val loaded = rememberDetailItem(bookId, repository.books.find { it.id == bookId }) {
         repository.findOrFetchBook(bookId)
     }
@@ -89,6 +93,17 @@ fun BookDetailScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(book.availabilityLabel(), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 13.sp)
                 }
+            }
+        }
+        if (scheduleOnOpen && scheduling && book.totalCopies > 0) {
+            item {
+                Spacer(modifier = Modifier.height(12.dp))
+                ScheduleBorrowingSection(
+                    titleId = book.id,
+                    title = book.title,
+                    onClose = { scheduling = false },
+                    onViewReservations = onViewReservations,
+                )
             }
         }
         item {
@@ -149,6 +164,26 @@ fun BookDetailScreen(
                 variant = PortalButtonVariant.Secondary,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (book.totalCopies > 0) {
+                if (scheduling && !scheduleOnOpen) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ScheduleBorrowingSection(
+                        titleId = book.id,
+                        title = book.title,
+                        onClose = { scheduling = false },
+                        onViewReservations = onViewReservations,
+                    )
+                } else if (!scheduling) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PortalButton(
+                        text = "Schedule borrowing",
+                        onClick = { scheduling = true },
+                        variant = PortalButtonVariant.Secondary,
+                        leadingIcon = Lucide.CalendarDays,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
             if (book.availableCopies <= 0) {
                 Spacer(modifier = Modifier.height(8.dp))
                 PortalButton(

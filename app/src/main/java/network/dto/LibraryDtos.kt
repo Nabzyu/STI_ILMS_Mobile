@@ -79,8 +79,11 @@ data class AnnouncementDto(
     val publishedAt: String? = null,
 )
 
-/** `GET borrow/cart-state`: titles with an active loan or request. */
-data class CartStateDto(val activeTitleIds: List<Long>? = null)
+/** `GET borrow/cart-state`: titles with an active loan or request, plus outstanding unpaid balance. */
+data class CartStateDto(
+    val activeTitleIds: List<Long>? = null,
+    val outstandingBalance: Double? = null,
+)
 
 /** `GET borrowing/my-books`: the same row shape as borrowing history. */
 data class MyBooksDto(val items: List<BorrowingItemDto>? = null)
@@ -177,6 +180,33 @@ data class WeeklyHoursDto(
 data class LibraryClosureDto(
     val date: String? = null,
     val reason: String? = null,
+    val startsAt: String? = null,
+    val endsAt: String? = null,
+)
+
+/** `GET api/v1/borrowing-schedules/dates`: server-calculated open pickup dates through semester end. */
+data class BorrowingScheduleDatesDto(
+    val available: Boolean? = null,
+    val dates: List<String>? = null,
+    val semesterEnd: String? = null,
+)
+
+/** `GET api/v1/borrowing-schedules`, `POST`, and `PUT .../cancel` row. */
+data class BorrowingScheduleDto(
+    val scheduleId: Int? = null,
+    val titleId: Int? = null,
+    val title: String? = null,
+    val pickupDate: String? = null,
+    val status: String? = null,
+    val reservationId: Int? = null,
+    val reason: String? = null,
+)
+
+/** `POST api/v1/borrowing-schedules` request body. */
+data class CreateBorrowingScheduleRequest(
+    val titleId: Int,
+    val pickupDate: String,
+    val clientRequestId: String,
 )
 
 data class NotificationListDto(

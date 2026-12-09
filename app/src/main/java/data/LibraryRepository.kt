@@ -5,6 +5,8 @@ import com.example.stismartlib.data.models.ActivationAvailability
 import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.AttendancePass
 import com.example.stismartlib.data.models.Book
+import com.example.stismartlib.data.models.BorrowingSchedule
+import com.example.stismartlib.data.models.BorrowingScheduleDates
 import com.example.stismartlib.data.models.BorrowingSummary
 import com.example.stismartlib.data.models.CatalogViewer
 import com.example.stismartlib.data.models.ClearanceStanding
@@ -319,6 +321,9 @@ class LibraryRepository(
     val bookCategories get() = catalog.bookCategories
     val reservations get() = catalog.reservations
     val reservationsError: String? get() = catalog.reservationsError
+    val borrowingSchedules get() = catalog.borrowingSchedules
+    val borrowingSchedulesError: String? get() = catalog.borrowingSchedulesError
+    val cartOutstandingBalance: Double? get() = catalog.cartOutstandingBalance
 
     /** Preview / demo seed: pretend every list has a second page. */
     fun applyPreviewPaging() {
@@ -359,6 +364,8 @@ class LibraryRepository(
     /** Appends the next research page of the current search; no-op on the last page. */
     suspend fun loadMoreResearch() = catalog.loadMoreResearch()
 
+    suspend fun loadCartState(): Double? = catalog.loadCartState()
+
     /**
      * Drops cart titles the server already has an active loan or request for; returns how many.
      * If the check fails for any reason (route not deployed, offline, bad reply) the cart is left as it is.
@@ -366,6 +373,19 @@ class LibraryRepository(
     suspend fun syncCartWithServer(): Int = catalog.syncCartWithServer()
 
     suspend fun loadReservations() = catalog.loadReservations()
+
+    suspend fun loadBorrowingScheduleDates(): BorrowingScheduleDates = catalog.loadBorrowingScheduleDates()
+
+    suspend fun loadBorrowingSchedules() = catalog.loadBorrowingSchedules()
+
+    suspend fun createBorrowingSchedule(
+        titleId: String,
+        pickupDate: String,
+        clientRequestId: String,
+    ): BorrowingSchedule = catalog.createBorrowingSchedule(titleId, pickupDate, clientRequestId)
+
+    suspend fun cancelBorrowingSchedule(scheduleId: String): BorrowingSchedule =
+        catalog.cancelBorrowingSchedule(scheduleId)
 
     suspend fun submitBorrowCart(): String = catalog.submitBorrowCart()
 
