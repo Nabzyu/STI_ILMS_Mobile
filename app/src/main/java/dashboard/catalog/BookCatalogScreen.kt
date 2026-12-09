@@ -74,7 +74,6 @@ import com.example.stismartlib.ui.dashboard.components.CatalogViewPrefs
 import com.example.stismartlib.ui.dashboard.components.CatalogViewToggle
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.theme.EyebrowStyle
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 @Composable
@@ -103,17 +102,9 @@ fun BookCatalogScreen(
     LaunchedEffect(Unit) {
         if (repository.bookCategories.isEmpty()) runCatching { repository.loadBookCategories() }
     }
-    LaunchedEffect(Unit) {
-        if (repository.cartOutstandingBalance == null) {
-            try {
-                repository.loadCartState()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // Non-fatal: guard falls back to clearance.totalOutstanding and unpaid fines.
-            }
-        }
-    }
+    // Refresh on every entry: a cached balance would keep blocking scheduling after a fine is paid.
+    // loadCartState rethrows cancellation and returns null on failure, leaving the old value.
+    LaunchedEffect(Unit) { repository.loadCartState() }
 
     val libraryClosed = computeLibraryClosedNow(repository.librarySchedule).closed
     val unpaidFinesTotal = repository.fines

@@ -52,7 +52,6 @@ import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.feedback.userFacingMessage
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -70,17 +69,9 @@ fun BookDetailScreen(
     val scope = rememberCoroutineScope()
     var showApaCitation by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        if (repository.cartOutstandingBalance == null) {
-            try {
-                repository.loadCartState()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // Non-fatal: guard falls back to clearance.totalOutstanding and unpaid fines.
-            }
-        }
-    }
+    // Refresh on every entry: a cached balance would keep blocking scheduling after a fine is paid.
+    // loadCartState rethrows cancellation and returns null on failure, leaving the old value.
+    LaunchedEffect(Unit) { repository.loadCartState() }
 
     val libraryClosed = computeLibraryClosedNow(repository.librarySchedule).closed
     val unpaidFinesTotal = repository.fines
