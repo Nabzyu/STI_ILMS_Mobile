@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 14
 current_phase_name: Borrowing, Reservations and Clearance Actions
-current_plan: 4
+current_plan: 2
 status: executing
-stopped_at: Phase 14 context gathered
-last_updated: "2026-12-09T19:45:00.728Z"
-last_activity: 2026-12-09
-last_activity_desc: Phase 12 execution started
-state_head: c745e75b51d51a1038d2d10281540dd7e54539e7
+stopped_at: Completed 14-01-PLAN.md
+last_updated: "2026-12-09T19:57:16.873Z"
+last_activity: 2026-12-10
+last_activity_desc: Phase 14 execution started
+state_head: 3593178ea733cf43df7d4b6cbc30b2fc2c082395
 progress:
   total_phases: 17
   completed_phases: 6
-  total_plans: 63
-  completed_plans: 55
+  total_plans: 65
+  completed_plans: 56
   percent: 35
 ---
 
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A student can sign in, see their own library data and borrow books reliably, with one account's data never leaking to another and the session token never left unprotected.
-**Current focus:** Phase 12 — Account and Sign-in Parity
+**Current focus:** Phase 14 — Borrowing, Reservations and Clearance Actions
 
 ## Current Position
 
-Current Plan: 4
+Current Plan: 2
 Total Plans in Phase: 6
-Phase: 14 (Borrowing, Reservations and Clearance Actions) — READY TO EXECUTE
-Plan: 4 of 4
-Status: Paused at 12-04 Task 3 (device check by Ethan, deferred). Resume: Ethan runs steps 2-6, then continuation agent writes 12-04-SUMMARY, then phase review and verification.
-Last activity: 2026-12-09 — Phase 12 execution started
+Phase: 14 (Borrowing, Reservations and Clearance Actions) — EXECUTING
+Plan: 2 of 6
+Status: Ready to execute
+Last activity: 2026-12-10 — Phase 14 execution started
 
 Progress: [████░░░░░░] 35%
 
@@ -103,6 +103,7 @@ Progress: [████░░░░░░] 35%
 | Phase 12 P01 | 20min | 3 tasks | 12 files |
 | Phase 12 P02 | 30min | 2 tasks | 14 files |
 | Phase 12 P03 | 25min | 3 tasks | 15 files |
+| Phase 14 P01 | 7min | 2 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -157,6 +158,7 @@ Recent decisions affecting current work:
 - [Phase 12]: 12-01: reset-link wait starts only after a successful request, as on the web; clearPendingRecovery and the activation grant kept
 - [Phase 12]: 12-02: change-password success always returns to sign-in (server revokes every session); notice is a fixed string; screen skips its own navigation if the nav graph already reached Login
 - [Phase 12]: 12-03: forced mode comes from session.mustChangePassword (memory only); 403 PASSWORD_CHANGE_REQUIRED marks the session through ApiClient.onPasswordChangeRequired and is not a session-ending code
+- [Phase 14]: 14-01: render all server-returned pickup dates in LazyRow without 7-day truncation; persist selectedDate and clientRequestId in rememberSaveable; keep refreshStudentData() unchanged
 
 ### Roadmap Evolution
 
@@ -204,6 +206,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T19:01:09.260Z
-Stopped at: Phase 14 context gathered
-Resume file: .planning/phases/14-borrowing-reservations-and-clearance-actions/14-CONTEXT.md
+Last session: 2026-12-09T19:57:15.769Z
+Stopped at: Completed 14-01-PLAN.md
+Resume file: None

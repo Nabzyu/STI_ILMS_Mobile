@@ -202,7 +202,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 10. Push Notifications (FCM) | 11/11 | Complete    | 2026-11-29 |
 | 12. Account and Sign-in Parity | 3/4 | In Progress | - |
 | 13. Screen Content and Live Status Parity | 0/TBD | Not started | - |
-| 14. Borrowing, Reservations and Clearance Actions | 0/6 | Planned | - |
+| 14. Borrowing, Reservations and Clearance Actions | 1/6 | In Progress | - |
 | 15. Online Payments | 0/TBD | Not started | - |
 | 16. Printing Payment, Transactions and Refunds | 0/TBD | Not started | - |
 | 17. Floor Plan Map | 0/TBD | Not started | - |
@@ -362,11 +362,11 @@ Plans:
   3. Reservations show each one's queue position, and Cancel where `StudentReservations` offers it
   4. From Borrowing History, a student reports a borrowed or overdue book as lost through a confirm step matching `ReportLostDialog`, and Clearance links "View active loans" and displays staff-confirmed unpaid replacement charges (`ConfirmLossDialog` is staff-only on the web; per Phase 14 D-05). Clearance shows the clearance days the way `ClearanceCalendar` does
   5. Scheduled borrows, cancels and lost-book reports are verified against the fake API only; none is sent to production during verification
-**Plans**: 6 plans
+**Plans**: 1/6 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 14-01-PLAN.md — Scheduled borrowing foundation & BookDetail tracer (DTOs, Retrofit, models, LibraryDates, loadCartState, ScheduleBorrowingSection, UUID retry safety) + REQUIREMENTS/ROADMAP alignment (BRW-01, BRW-02, CLR-01)
+- [x] 14-01-PLAN.md — Scheduled borrowing foundation & BookDetail tracer (DTOs, Retrofit, models, LibraryDates, loadCartState, ScheduleBorrowingSection, UUID retry safety) + REQUIREMENTS/ROADMAP alignment (BRW-01, BRW-02, CLR-01)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 14-02-PLAN.md — Scheduled borrowing guards (Warning banner tone, computeLibraryClosedNow, active loadCartState + clearance fallback, duplicate/2-pending limits) & Catalog list/grid calendar shortcut (BRW-01, BRW-02)
