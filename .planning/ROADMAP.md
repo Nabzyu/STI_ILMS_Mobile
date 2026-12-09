@@ -372,7 +372,7 @@ Plans:
   3. Reservations show each one's queue position, and Cancel where `StudentReservations` offers it
   4. From Borrowing History, a student reports a borrowed or overdue book as lost through a confirm step matching `ReportLostDialog`, and Clearance links "View active loans" and displays staff-confirmed unpaid replacement charges (`ConfirmLossDialog` is staff-only on the web; per Phase 14 D-05). Clearance shows the clearance days the way `ClearanceCalendar` does
   5. Scheduled borrows, cancels and lost-book reports are verified against the fake API only; none is sent to production during verification
-**Plans**: 2/6 plans executed
+**Plans**: 3/6 plans executed
 
 Plans:
 **Wave 1**
@@ -382,7 +382,7 @@ Plans:
 - [x] 14-02-PLAN.md — Scheduled borrowing guards (Warning banner tone, computeLibraryClosedNow, active loadCartState + clearance fallback, duplicate/2-pending limits) & Catalog list/grid calendar shortcut (BRW-01, BRW-02)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 14-03-PLAN.md — Requests & reservations parity: stacked Scheduled borrowing section, Active/History tabs, full card parity, View location, parallel loading, non-dismissible cancel dialogs (BRW-02, BRW-03)
+- [x] 14-03-PLAN.md — Requests & reservations parity: stacked Scheduled borrowing section, Active/History tabs, full card parity, View location, parallel loading, non-dismissible cancel dialogs (BRW-02, BRW-03)
 
 **Wave 4** *(blocked on Wave 3 completion: single Gradle module/build dir without worktrees)*
 - [ ] 14-04-PLAN.md — Student lost-book reporting on BorrowingHistoryScreen (ReportLostDialog + optimistic Pending + 3-list reloadAfterWrite + concurrency/retry tests) (CLR-01)
