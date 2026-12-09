@@ -164,3 +164,13 @@ data class ResetLinkRequest(val identifier: String)
 /** Same neutral message whether or not an account matched. */
 data class ResetLinkData(val message: String? = null)
 
+
+/** Body of POST /auth/change-password, the web's snake_case keys (D-06). */
+data class ChangePasswordRequest(
+    @SerializedName("current_password") val currentPassword: String,
+    @SerializedName("new_password") val newPassword: String,
+    @SerializedName("confirm_password") val confirmPassword: String,
+)
+
+/** The server always signs every session out on success. */
+data class ChangePasswordData(val signedOut: Boolean? = null, val message: String? = null)

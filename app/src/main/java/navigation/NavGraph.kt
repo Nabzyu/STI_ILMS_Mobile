@@ -9,6 +9,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.auth.ActivateAccountScreen
+import com.example.stismartlib.ui.auth.ChangePasswordScreen
 import com.example.stismartlib.ui.auth.ForgotPasswordScreen
 import com.example.stismartlib.ui.auth.LoginScreen
 import com.example.stismartlib.data.models.UserType
@@ -53,6 +54,10 @@ fun AppNavGraph(startDestination: String = Screen.Login.route) {
             ForgotPasswordScreen(navController = navController)
         }
 
+        composable(Screen.ChangePassword.route) {
+            ChangePasswordScreen(navController)
+        }
+
         composable(
             route = Screen.Dashboard.route,
             arguments = listOf(
@@ -72,7 +77,8 @@ fun AppNavGraph(startDestination: String = Screen.Login.route) {
                     navController.navigate(Screen.Login.route) {
                         popUpTo(0) { inclusive = true }
                     }
-                }
+                },
+                onChangePassword = { navController.navigate(Screen.ChangePassword.route) }
             )
         }
 

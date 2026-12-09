@@ -135,7 +135,8 @@ private fun NavController.openStackedRoute(route: String) {
 @Composable
 fun DashboardScreen(
     userType: UserType,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onChangePassword: () -> Unit = {}
 ) {
     val repository = rememberLibraryRepository()
     repository.setUserType(userType)
@@ -724,7 +725,7 @@ fun DashboardScreen(
                         ClearanceScreen()
                     }
                     composable(DashboardRoute.Profile.route) {
-                        ProfileScreen()
+                        ProfileScreen(onChangePassword = onChangePassword)
                     }
                     composable(DashboardRoute.MyBooks.route) {
                         MyBooksScreen()

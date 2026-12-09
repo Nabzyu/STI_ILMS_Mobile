@@ -9,6 +9,9 @@ import java.io.IOException
 /** Set when an account whose role is not Student or Faculty signs in or is restored. */
 const val UNSUPPORTED_ACCOUNT_CODE = "ACCOUNT_ROLE_NOT_SUPPORTED"
 
+/** Client-side reason: the password was changed in the app, which signs the account out everywhere (D-07). */
+const val PASSWORD_CHANGED_CODE = "PASSWORD_CHANGED"
+
 /** One copy for both paths (sign-in and launch). */
 const val UNSUPPORTED_ACCOUNT_MESSAGE =
     "This app is for students and faculty only. Please use the library website."
@@ -88,6 +91,9 @@ fun sessionEndedMessage(code: String): String = when (code) {
         "Your account is currently deactivated. Please coordinate with the campus librarian."
     UNSUPPORTED_ACCOUNT_CODE ->
         UNSUPPORTED_ACCOUNT_MESSAGE
+    // Fixed string, equal to the server's success message today.
+    PASSWORD_CHANGED_CODE ->
+        "Password changed. Sign in with your new password."
     else ->
         "Please sign in again to continue."
 }

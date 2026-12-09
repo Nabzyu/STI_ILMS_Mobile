@@ -28,6 +28,8 @@ import com.example.stismartlib.network.dto.RenewalPreflightDto
 import com.example.stismartlib.network.dto.RenewalRequestDto
 import com.example.stismartlib.network.dto.ClearanceRecordDto
 import com.example.stismartlib.network.dto.RefreshRequest
+import com.example.stismartlib.network.dto.ChangePasswordData
+import com.example.stismartlib.network.dto.ChangePasswordRequest
 import com.example.stismartlib.network.dto.ResetLinkData
 import com.example.stismartlib.network.dto.ResetLinkRequest
 import com.example.stismartlib.network.dto.PrintPricingDto
@@ -112,6 +114,10 @@ interface LibraryApi {
     /** Emails a reset link to the account's saved school email; the same neutral reply whether or not an account matched. */
     @POST("api/v1/auth/password-recovery/link")
     suspend fun passwordRecoveryLink(@Body body: ResetLinkRequest): Response<ApiEnvelope<ResetLinkData>>
+
+    /** Changes the signed-in account's password; the interceptor adds the stored bearer, and the server then revokes every session. */
+    @POST("api/v1/auth/change-password")
+    suspend fun changePassword(@Body body: ChangePasswordRequest): Response<ApiEnvelope<ChangePasswordData>>
 
     /** Student account activation against the semester roster (replaces the retired `/auth/register`). */
     @GET("api/v1/auth/roster-registration")

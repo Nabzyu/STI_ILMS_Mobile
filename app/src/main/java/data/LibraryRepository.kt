@@ -114,6 +114,8 @@ class LibraryRepository(
 
     suspend fun requestPasswordResetLink(identifier: String): String? = auth.requestPasswordResetLink(identifier)
 
+    suspend fun changePassword(current: String, new: String, confirm: String) = auth.changePassword(current, new, confirm)
+
     fun clearPendingRecovery() = auth.clearPendingRecovery()
 
     fun onServerSessionEnded(code: String) = auth.onServerSessionEnded(code)

@@ -12,6 +12,9 @@ sealed class Screen(val route: String) {
 
     object ForgotPassword : Screen("forgot_password")
 
+    /** Change password: from Profile, or forced after a temporary password (12-03). */
+    object ChangePassword : Screen("change_password")
+
     object Dashboard : Screen("dashboard/{userType}") {
         fun create(userType: UserType): String = "dashboard/${userType.name}"
     }

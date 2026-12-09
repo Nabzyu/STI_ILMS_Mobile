@@ -14,6 +14,7 @@ import com.example.stismartlib.network.LibraryApi
 import com.example.stismartlib.network.SESSION_IDLE_CODE
 import com.example.stismartlib.network.SessionEndingCodes
 import com.example.stismartlib.network.deviceSessionIdOf
+import com.example.stismartlib.network.dto.ChangePasswordRequest
 import com.example.stismartlib.network.dto.DeviceSwitchRequest
 import com.example.stismartlib.network.dto.LoginResendRequest
 import com.example.stismartlib.network.dto.LoginVerifyRequest
@@ -25,6 +26,7 @@ import com.example.stismartlib.network.dto.RosterVerifyRequest
 import com.example.stismartlib.session.SessionActivityTracker
 import com.example.stismartlib.session.SessionStorage
 import com.example.stismartlib.ui.auth.normalizeSchoolId
+import com.example.stismartlib.ui.feedback.PASSWORD_CHANGED_CODE
 import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_CODE
 import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_MESSAGE
 import com.example.stismartlib.ui.feedback.sanitizeApiMessage
@@ -180,6 +182,21 @@ class AuthSessionRepository(
     suspend fun requestPasswordResetLink(identifier: String): String? = withContext(Dispatchers.IO) {
         ApiClient.unwrap(ApiClient.api.passwordRecoveryLink(ResetLinkRequest(identifier.trim())))
             .message?.let(::sanitizeApiMessage)
+    }
+
+    /**
+     * Changes the password (D-06). The server has already revoked every session for the account when this
+     * succeeds, so the app signs out through [logout], which clears lists, cart, tokens and push (D-07), and
+     * leaves the notice for the sign-in screen. Errors are thrown unchanged; a wrong current password keeps the session.
+     */
+    suspend fun changePassword(current: String, new: String, confirm: String) = withContext(Dispatchers.IO) {
+        ApiClient.unwrap(ApiClient.api.changePassword(ChangePasswordRequest(current, new, confirm)))
+        // logout() clears the reason, so it is set after logout() and under the same lock, before any recomposition can read it.
+        synchronized(sessionWriteLock) {
+            logout()
+            sessionEndReason = PASSWORD_CHANGED_CODE
+        }
+        Unit
     }
 
     /**

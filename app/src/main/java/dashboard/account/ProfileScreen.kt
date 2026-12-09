@@ -57,7 +57,7 @@ private const val MAX_AVATAR_BYTES = 2 * 1024 * 1024
 private val ALLOWED_AVATAR_MIME = setOf("image/png", "image/jpeg", "image/webp")
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onChangePassword: () -> Unit = {}) {
     val repository = rememberLibraryRepository()
     val profile = repository.profile
     val avatar = repository.profileAvatar
@@ -314,6 +314,18 @@ fun ProfileScreen() {
                 }
 
                 if (repository.showPhoneSwitch) item { PhoneNotificationsRow() }
+
+                item {
+                    SectionCard {
+                        PortalButton(
+                            text = "Change password",
+                            onClick = onChangePassword,
+                            variant = PortalButtonVariant.Ghost,
+                            leadingIcon = Lucide.LockKeyhole,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
 
                 item {
                     SectionCard {
