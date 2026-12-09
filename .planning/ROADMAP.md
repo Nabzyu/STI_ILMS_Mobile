@@ -202,7 +202,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 10. Push Notifications (FCM) | 11/11 | Complete    | 2026-11-29 |
 | 12. Account and Sign-in Parity | 3/4 | In Progress | - |
 | 13. Screen Content and Live Status Parity | 0/TBD | Not started | - |
-| 14. Borrowing, Reservations and Clearance Actions | 0/4 | Planned | - |
+| 14. Borrowing, Reservations and Clearance Actions | 0/6 | Planned | - |
 | 15. Online Payments | 0/TBD | Not started | - |
 | 16. Printing Payment, Transactions and Refunds | 0/TBD | Not started | - |
 | 17. Floor Plan Map | 0/TBD | Not started | - |
@@ -362,20 +362,26 @@ Plans:
   3. Reservations show each one's queue position, and Cancel where `StudentReservations` offers it
   4. From clearance, a student reports a borrowed book as lost through a confirm step matching `ConfirmLossDialog`, then sees the resulting charge. Clearance shows the clearance days the way `ClearanceCalendar` does
   5. Scheduled borrows, cancels and lost-book reports are verified against the fake API only; none is sent to production during verification
-**Plans**: 4 plans
+**Plans**: 6 plans
 
 Plans:
 **Wave 1**
-- [ ] 14-01-PLAN.md — Scheduled borrowing end to end (BookDetail inline form, Catalog calendar shortcut, UUID retry safety, closed/fines/limit/duplicate guards) + REQUIREMENTS/ROADMAP alignment (BRW-01, BRW-02, CLR-01)
+- [ ] 14-01-PLAN.md — Scheduled borrowing foundation & BookDetail tracer (DTOs, Retrofit, models, LibraryDates, loadCartState, ScheduleBorrowingSection, UUID retry safety) + REQUIREMENTS/ROADMAP alignment (BRW-01, BRW-02, CLR-01)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 14-02-PLAN.md — Requests & reservations parity: stacked Scheduled borrowing section, Active/History tabs, full card parity, View location, parallel loading, non-dismissible cancel dialogs (BRW-02, BRW-03)
+- [ ] 14-02-PLAN.md — Scheduled borrowing guards (Warning banner tone, computeLibraryClosedNow, active loadCartState + clearance fallback, duplicate/2-pending limits) & Catalog list/grid calendar shortcut (BRW-01, BRW-02)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 14-03-PLAN.md — Student lost-book reporting (ReportLostDialog + optimistic Pending + 3-list reloadAfterWrite) and ClearanceCalendarCard + ClearanceScreen web parity (CLR-01, CLR-02)
+- [ ] 14-03-PLAN.md — Requests & reservations parity: stacked Scheduled borrowing section, Active/History tabs, full card parity, View location, parallel loading, non-dismissible cancel dialogs (BRW-02, BRW-03)
 
-**Wave 4** *(blocked on Wave 3 completion)*
-- [ ] 14-04-PLAN.md — Seeded Light/Dark previews, full debug & release suite, and Pixel_5 emulator visual verification (light, dark, 1.3x font scale) via PreviewActivity (BRW-01, BRW-02, BRW-03, CLR-01, CLR-02)
+**Wave 4** *(blocked on Wave 3 completion: single Gradle module/build dir without worktrees)*
+- [ ] 14-04-PLAN.md — Student lost-book reporting on BorrowingHistoryScreen (ReportLostDialog + optimistic Pending + 3-list reloadAfterWrite + concurrency/retry tests) (CLR-01)
+
+**Wave 5** *(blocked on Wave 4 completion)*
+- [ ] 14-05-PLAN.md — Clearance calendar & standing parity (unpaidOverdueFines Double + LibraryRepositoryFacadeTest/PreviewScaffold alignment, Quoted+Book Price filter, multi-window ClearanceCalendarCard, ClearanceScreen + links) (CLR-01, CLR-02)
+
+**Wave 6** *(blocked on Wave 5 completion)*
+- [ ] 14-06-PLAN.md — Seeded Light/Dark previews, full debug & release suite, and Pixel_5 emulator visual verification (all light, dark incl. BookCatalogScreenDarkPreview, warning, and 1.3x font scale) via PreviewActivity (BRW-01, BRW-02, BRW-03, CLR-01, CLR-02)
 **UI hint**: yes
 
 ### Phase 15: Online Payments

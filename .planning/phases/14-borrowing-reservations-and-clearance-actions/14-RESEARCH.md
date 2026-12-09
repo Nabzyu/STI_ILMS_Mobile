@@ -721,14 +721,10 @@ fun requestIdFor(date: String): String {
 
 ---
 
-## Open Questions
+## Open Questions (RESOLVED)
 
-1. **Schedule-cancel dialog confirm button text (`Confirm cancellation` vs `Cancel schedule`):**
-   - What we know: `BorrowingSchedules.tsx:106` uses `"Cancel schedule"` on the card button, and `BorrowingSchedules.tsx:138` uses `"Confirm cancellation"` on the dialog danger button; D-10 briefly summarized it as `"Cancel schedule"`.
-   - Recommendation: Use `"Cancel schedule"` on the card button and `"Confirm cancellation"` in the dialog per D-00 (word-for-word web copy).
-2. **`BookCatalogScreen` calendar icon placement on compact 2-column grid tiles (`BookCatalogGridTile`):**
-   - What we know: `BookCatalogScreen` supports both List (`ElmsListRow`) and 2-column Grid (`BookCatalogGridTile`) modes (`CatalogViewToggle.kt:93-126`). Both need the `Lucide.CalendarDays` shortcut (min `48.dp` touch target) without crowding the status badge.
-   - Recommendation: In List mode, place the `48.dp` calendar icon button beside the `StatusBadge` in `trailing`. In Grid mode, place `StatusBadge` and the `48.dp` calendar icon button in a bottom `Row(Arrangement.SpaceBetween, Alignment.CenterVertically)` inside `BookCatalogGridTile`.
+1. **Schedule-cancel dialog confirm button text (`Confirm cancellation` vs `Cancel schedule`):** **RESOLVED:** Use `"Cancel schedule"` on the card button (`BorrowingSchedules.tsx:106`) and `"Confirm cancellation"` in the confirmation dialog (`BorrowingSchedules.tsx:138`, `"Cancelling…"` while busy) per D-00's word-for-word web copy rule. Implemented in Plan `14-03` (`BorrowingSchedulesSection.kt`).
+2. **`BookCatalogScreen` calendar icon placement on compact 2-column grid tiles (`BookCatalogGridTile`):** **RESOLVED:** In List mode (`ElmsListRow`), place the `48.dp` `Lucide.CalendarDays` icon button beside `StatusBadge` in `trailing`; in 2-column Grid mode (`BookCatalogGridTile`), place `StatusBadge` and the `48.dp` `Lucide.CalendarDays` icon button in a bottom `Row(Arrangement.SpaceBetween, Alignment.CenterVertically)`. Implemented in Plan `14-02` (`BookCatalogScreen.kt` and `CatalogViewToggle.kt`).
 
 ---
 
