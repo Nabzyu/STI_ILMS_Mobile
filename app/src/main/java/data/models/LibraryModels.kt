@@ -335,6 +335,8 @@ data class LibrarySession(
     val schoolId: String = "",
     val accountId: Int = 0,
     val isAuthenticated: Boolean = false,
+    /** The server requires a new password before anything else (temporary password, D-09). Lives in the session value so every sign-out resets it; never stored on disk. */
+    val mustChangePassword: Boolean = false,
 ) {
     /** True when the account that started a request is still the one signed in, so its late reply may be written back. */
     fun isStillSignedInAs(startedForAccountId: Int): Boolean =
@@ -489,6 +491,7 @@ sealed interface LoginStep {
         val role: String,
         val refreshToken: String? = null,
         val expiresInSeconds: Int? = null,
+        val mustChangePassword: Boolean = false,
     ) : LoginStep
 
     /** Another session for this account is still live; [switchToken] ends it and signs in here. */

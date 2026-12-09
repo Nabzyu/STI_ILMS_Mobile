@@ -239,6 +239,7 @@ class AuthSessionRepository(
             schoolId = step.schoolId,
             accountId = step.accountId,
             isAuthenticated = true,
+            mustChangePassword = step.mustChangePassword,
         )
         sessionEndReason = null
         startIdleTrackerIfLegacy()

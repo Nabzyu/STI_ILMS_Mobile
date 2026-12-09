@@ -60,6 +60,8 @@ data class LoginData(
     val switchToken: String? = null,
     /** Opaque 30-day refresh token; absent from servers that do not offer refresh yet. */
     val refreshToken: String? = null,
+    /** True while the library's temporary password is unchanged; the app opens the forced Change password screen (D-09). */
+    val mustChangePassword: Boolean? = null,
 )
 
 /** Body of `POST /auth/refresh`. */

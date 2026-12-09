@@ -43,6 +43,7 @@ import com.example.stismartlib.data.models.LoginChallenge
 import com.example.stismartlib.data.models.LoginOutcome
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.navigation.Screen
+import com.example.stismartlib.navigation.homeRouteFor
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.AppDialog
 import com.example.stismartlib.ui.components.AppDialogType
@@ -105,7 +106,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
 
     fun goToWorkspace() {
         password = ""
-        navController.navigate(Screen.Dashboard.create(repository.session.userType)) {
+        navController.navigate(homeRouteFor(repository.session)) {
             popUpTo(Screen.Login.route) { inclusive = true }
         }
     }

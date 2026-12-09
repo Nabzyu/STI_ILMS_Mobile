@@ -48,6 +48,7 @@ fun interpretLoginData(data: LoginData, requestedSchoolId: String): LoginStep {
         role = user.role.orEmpty(),
         refreshToken = data.refreshToken?.takeIf { it.isNotBlank() },
         expiresInSeconds = data.expiresIn,
+        mustChangePassword = data.mustChangePassword == true,
     )
 }
 

@@ -34,6 +34,7 @@ import com.example.stismartlib.navigation.Screen
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.PortalButton
+import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.components.StiMark
@@ -56,8 +57,17 @@ fun ChangePasswordScreen(navController: NavHostController) {
     var banner by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
 
+    // From the session, never a nav argument: a restored back stack cannot turn the forced mode off (D-09).
+    val forced = repository.session.mustChangePassword
+
+    fun leaveForced() {
+        repository.logout()
+        navController.navigate(Screen.Login.route) { popUpTo(0) { inclusive = true } }
+    }
+
     // A running change cannot be abandoned half way: the server may already have signed the account out.
-    BackHandler(enabled = isBusy) {}
+    // Leaving the forced screen signs out because the web never lets the student past it (D-10).
+    BackHandler(enabled = forced || isBusy) { if (!isBusy) leaveForced() }
 
     val transformation =if (showPassword) VisualTransformation.None else PasswordVisualTransformation()
 
@@ -78,7 +88,11 @@ fun ChangePasswordScreen(navController: NavHostController) {
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = "Choose a new password. You will sign in again afterwards.",
+            text = if (forced) {
+                "The library set a temporary password for you. Choose your own password to continue."
+            } else {
+                "Choose a new password. You will sign in again afterwards."
+            },
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
             fontSize = 14.sp,
             lineHeight = 20.sp
@@ -90,7 +104,7 @@ fun ChangePasswordScreen(navController: NavHostController) {
         Spacer(modifier = Modifier.height(28.dp))
 
         PortalField(
-            label = "Current password",
+            label = if (forced) "Temporary password" else "Current password",
             value = current,
             onValueChange = {
                 current = it
@@ -171,6 +185,19 @@ fun ChangePasswordScreen(navController: NavHostController) {
                 .fillMaxWidth()
                 .sizeIn(minHeight = 52.dp)
         )
+        if (forced) {
+            Spacer(modifier = Modifier.height(8.dp))
+            PortalButton(
+                text = "Log out",
+                onClick = ::leaveForced,
+                variant = PortalButtonVariant.Ghost,
+                leadingIcon = Lucide.LogOut,
+                enabled = !isBusy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sizeIn(minHeight = 52.dp)
+            )
+        }
     }
     }
 }

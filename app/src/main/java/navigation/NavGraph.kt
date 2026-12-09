@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.auth.ActivateAccountScreen
 import com.example.stismartlib.ui.auth.ChangePasswordScreen
@@ -19,6 +20,13 @@ import com.example.stismartlib.ui.dashboard.DashboardScreen
 fun shouldReturnToSignIn(isAuthenticated: Boolean, route: String?): Boolean =
     !isAuthenticated && route != null && route != Screen.Login.route &&
         route != Screen.ActivateAccount.route && route != Screen.ForgotPassword.route
+
+/**
+ * Where a signed-in session lands: the forced Change password screen while the server requires a new
+ * password (D-09), else the dashboard.
+ */
+fun homeRouteFor(session: LibrarySession): String =
+    if (session.mustChangePassword) Screen.ChangePassword.route else Screen.Dashboard.create(session.userType)
 
 @Composable
 fun AppNavGraph(startDestination: String = Screen.Login.route) {
