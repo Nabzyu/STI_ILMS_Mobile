@@ -27,7 +27,6 @@ import com.example.stismartlib.data.models.ClearanceWindow
 import com.example.stismartlib.data.models.FineReceipt
 import com.example.stismartlib.data.models.FineRecord
 import com.example.stismartlib.data.models.FineStatus
-import com.example.stismartlib.data.models.NotificationCategory
 import com.example.stismartlib.data.models.NotificationItem
 import com.example.stismartlib.data.models.PrintPaperOption
 import com.example.stismartlib.data.models.PrintReceipt
@@ -368,10 +367,21 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 id = "preview-note-1",
                 title = "Book due soon",
                 message = "Return Introduction to Algorithms by Sep 15.",
-                time = "2h ago",
-                category = NotificationCategory.REMINDERS,
+                time = "Sep 15, 2026, 10:26 AM",
+                type = "Due Date",
                 isRead = false,
                 actionPath = "/student/borrowing",
+            ),
+        )
+        repository.notifications.add(
+            NotificationItem(
+                id = "preview-note-2",
+                title = "Library closed on Friday",
+                message = "The library is closed for the school event.",
+                time = "Sep 14, 2026, 9:00 AM",
+                type = "Announcement",
+                priority = "Important",
+                isRead = true,
             ),
         )
     }

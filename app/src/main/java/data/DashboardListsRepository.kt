@@ -26,7 +26,6 @@ import com.example.stismartlib.data.models.FineSummary
 import com.example.stismartlib.data.models.InLibraryUse
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.MyBook
-import com.example.stismartlib.data.models.NotificationCategory
 import com.example.stismartlib.data.models.NotificationItem
 import com.example.stismartlib.data.models.RenewalBlocker
 import com.example.stismartlib.data.models.RenewalDecision
@@ -52,6 +51,7 @@ import com.example.stismartlib.network.dto.RenewalRequestDto
 import com.example.stismartlib.network.dto.ServiceChargeDto
 import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
+import com.example.stismartlib.ui.format.formatManilaDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.Instant
@@ -285,18 +285,13 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         auth.tracked(
             fetch = {
                 (ApiClient.unwrap(ApiClient.api.notifications()).items ?: emptyList()).map { item ->
-                    val category = when {
-                        item.type?.contains("print", ignoreCase = true) == true -> NotificationCategory.PRINTING
-                        item.type?.contains("book", ignoreCase = true) == true -> NotificationCategory.BOOKS
-                        item.type?.contains("remind", ignoreCase = true) == true -> NotificationCategory.REMINDERS
-                        else -> NotificationCategory.GENERAL
-                    }
                     NotificationItem(
                         id = (item.notificationId ?: 0).toString(),
                         title = item.title.orEmpty(),
                         message = item.body.orEmpty(),
-                        time = formatDate(item.createdAt) ?: "—",
-                        category = category,
+                        time = formatManilaDateTime(item.createdAt),
+                        type = item.type.orEmpty(),
+                        priority = item.priority?.takeIf { it.isNotBlank() },
                         isRead = item.isRead == true,
                         actionPath = item.actionPath,
                     )

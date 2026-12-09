@@ -274,19 +274,14 @@ fun reservationStageLabel(status: String): String = when (val key = status.lower
     else -> key.replace('_', ' ').replaceFirstChar { it.uppercase() }
 }
 
-enum class NotificationCategory(val label: String) {
-    BOOKS("Books"),
-    PRINTING("Printing"),
-    REMINDERS("Reminders"),
-    GENERAL("General"),
-}
-
 data class NotificationItem(
     val id: String,
     val title: String,
     val message: String,
     val time: String,
-    val category: NotificationCategory = NotificationCategory.GENERAL,
+    /** The server's type name, e.g. "Due Date"; it picks the icon and is shown in the row meta. */
+    val type: String = "",
+    val priority: String? = null,
     val isRead: Boolean = false,
     val actionPath: String? = null,
 )

@@ -30,6 +30,7 @@ import com.example.stismartlib.data.ClosureGroup
 import com.example.stismartlib.data.StatusTone
 import com.example.stismartlib.data.formatClosureRange
 import com.example.stismartlib.data.formatManilaTime12
+import com.example.stismartlib.data.formatPhDate
 import com.example.stismartlib.data.groupConsecutiveClosures
 import com.example.stismartlib.ui.components.ElmsLoadingBlock
 import com.example.stismartlib.ui.components.PageHeader
@@ -94,34 +95,37 @@ fun LibraryHoursCard(
     }
 }
 
-/** Notifications section: the full week and every posted closure. */
+/** Notifications section: the full week in 12-hour time and every posted closure, as the web's notification center shows them. */
 @Composable
 fun LibraryScheduleSection(schedule: LibrarySchedule, today: LocalDate = campusToday()) {
-    SectionCard {
-        Text("Library schedule", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-        Text("Asia/Manila campus time", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-        Spacer(modifier = Modifier.height(12.dp))
-        if (schedule.weekly.isEmpty()) {
-            Text("Opening hours are not posted yet.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-        } else {
-            schedule.weekly.chunked(2).forEach { pair ->
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionCard {
+            Text("Library schedule", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Text("Campus hours (12-hour AM/PM)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            Spacer(modifier = Modifier.height(12.dp))
+            DayOfWeek.values().toList().chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    pair.forEach { day -> DayTile(day, isToday = day.day == today.dayOfWeek, modifier = Modifier.weight(1f)) }
+                    pair.forEach { day -> DayTile(day, schedule.hoursFor(day), isToday = day == today.dayOfWeek, modifier = Modifier.weight(1f)) }
                     if (pair.size == 1) Spacer(modifier = Modifier.weight(1f))
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text("Upcoming closures", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(8.dp))
-        val closures = schedule.closures.filter { !it.date.isBefore(today) }
-        if (closures.isEmpty()) {
-            Text("No upcoming closures are recorded.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
-        } else {
+        SectionCard {
+            Text("Upcoming closures", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(8.dp))
+            val closures = schedule.closures.filter { !it.date.isBefore(today) }
+            if (closures.isEmpty()) {
+                Text("No upcoming closures are recorded.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
+            }
             closures.forEach { closure ->
+                val window = if (closure.startsAt != null && closure.endsAt != null) {
+                    "${formatManilaTime12(closure.startsAt)} – ${formatManilaTime12(closure.endsAt)}"
+                } else {
+                    "All day"
+                }
                 Column(modifier = Modifier.padding(vertical = 6.dp)) {
-                    Text(closure.date.format(ClosureDate), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    Text("${formatPhDate(closure.date)} · $window", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                     Text(closure.reason, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
                 }
             }
@@ -130,7 +134,7 @@ fun LibraryScheduleSection(schedule: LibrarySchedule, today: LocalDate = campusT
 }
 
 @Composable
-private fun DayTile(day: DayHours, isToday: Boolean, modifier: Modifier = Modifier) {
+private fun DayTile(day: DayOfWeek, hours: DayHours?, isToday: Boolean, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .clip(ShapeXl)
@@ -138,12 +142,17 @@ private fun DayTile(day: DayHours, isToday: Boolean, modifier: Modifier = Modifi
             .padding(12.dp)
     ) {
         Text(
-            if (isToday) "${day.day.label()} · Today" else day.day.label(),
+            if (isToday) "${day.label()} · Today" else day.label(),
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
             fontSize = 13.sp,
         )
-        Text(day.label, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+        val open = hours?.takeIf { it.isOpen }
+        Text(
+            if (open != null) "${formatManilaTime12(open.opensAt)} – ${formatManilaTime12(open.closesAt)}" else "Closed",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+        )
     }
 }
 
