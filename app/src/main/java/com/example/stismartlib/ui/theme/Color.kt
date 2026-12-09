@@ -57,6 +57,39 @@ val WarningOrange = Color(0xFFF76707)
 val ErrorRed = Color(0xFFB42318)
 val InfoBlue = StiBrandBlue
 
+/** Web StatCard warning accent. */
+val WarningAccent = Color(0xFFD97706)
+
+/** Web dark-mode --sl-error. */
+val DarkErrorRed = Color(0xFFDC2626)
+
+/** One status tone: chip fill, text, border and icon colours (web badgeToneStyles / statToneClasses). */
+data class ToneColors(val soft: Color, val ink: Color, val ring: Color, val icon: Color)
+
+data class SemanticColors(
+    val error: ToneColors,
+    val warning: ToneColors,
+    val success: ToneColors,
+    val info: ToneColors,
+    val neutral: ToneColors,
+)
+
+val LightSemanticColors = SemanticColors(
+    error = ToneColors(Color(0xFFFEF2F2), Color(0xFF991B1B), Color(0xFFFECACA), Color(0xFFB42318)),
+    warning = ToneColors(Color(0xFFFFFBEB), Color(0xFF92400E), Color(0xFFFDE68A), Color(0xFFB45309)),
+    success = ToneColors(Color(0xFFF0FDF4), Color(0xFF166534), Color(0xFFBBF7D0), Color(0xFF166534)),
+    info = ToneColors(Color(0x1A0B5EA2), Color(0xFF0B5EA2), Color(0x380B5EA2), Color(0xFF0B5EA2)),
+    neutral = ToneColors(Color(0xFFF1F5F9), Color(0xFF475569), Color(0xFFCBD5E1), Color(0xFF475569)),
+)
+
+val DarkSemanticColors = SemanticColors(
+    error = ToneColors(Color(0x42B42318), Color(0xFFFCA5A5), Color(0x59F87171), Color(0xFFFCA5A5)),
+    warning = ToneColors(Color(0x47B45309), Color(0xFFFCD34D), Color(0x59FBBF24), Color(0xFFFCD34D)),
+    success = ToneColors(Color(0x47166534), Color(0xFF86EFAC), Color(0x594ADE80), Color(0xFF86EFAC)),
+    info = ToneColors(Color(0x383892E0), Color(0xFF93C5FD), Color(0x5960A5FA), Color(0xFF93C5FD)),
+    neutral = ToneColors(Color(0x1AFFFFFF), Color(0xFFCBD5E1), Color(0x26FFFFFF), Color(0xFFCBD5E1)),
+)
+
 /* —— Light surfaces (web :root) —— */
 val LightBackground = Color(0xFFFFFFFF)
 val LightSurface = Color(0xFFFFFFFF)

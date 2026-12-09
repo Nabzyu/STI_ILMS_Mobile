@@ -61,8 +61,13 @@ import com.example.stismartlib.ui.theme.ElmsCyan
 import com.example.stismartlib.ui.theme.EyebrowStyle
 import com.example.stismartlib.ui.theme.StiMarkBlue
 import com.example.stismartlib.ui.theme.StiYellow
+import com.example.stismartlib.data.StatusTone
+import com.example.stismartlib.data.resolveStatusTone
+import com.example.stismartlib.data.statusBadgeLabel
 import com.example.stismartlib.ui.theme.SuccessGreen
+import com.example.stismartlib.ui.theme.ToneColors
 import com.example.stismartlib.ui.theme.WarningOrange
+import com.example.stismartlib.ui.theme.semanticColors
 
 val ShapeXl = RoundedCornerShape(12.dp)
 val Shape2Xl = RoundedCornerShape(16.dp)
@@ -229,19 +234,53 @@ fun StatCard(
 }
 
 @Composable
-fun StatusBadge(label: String, warning: Boolean = false) {
-    val background = if (warning) AccentYellow35 else MaterialTheme.colorScheme.surfaceVariant
-    Text(
-        text = label,
-        color = MaterialTheme.colorScheme.onSurface,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
+private fun toneColors(tone: StatusTone): ToneColors {
+    val semantic = MaterialTheme.semanticColors
+    return when (tone) {
+        StatusTone.Error -> semantic.error
+        StatusTone.Warning -> semantic.warning
+        StatusTone.Success -> semantic.success
+        StatusTone.Info -> semantic.info
+        StatusTone.Neutral -> semantic.neutral
+    }
+}
+
+private fun toneIcon(tone: StatusTone): ImageVector = when (tone) {
+    StatusTone.Error -> Lucide.CircleAlert
+    StatusTone.Warning -> Lucide.Clock3
+    StatusTone.Success -> Lucide.CircleCheck
+    StatusTone.Info -> Lucide.Info
+    StatusTone.Neutral -> Lucide.CircleMinus
+}
+
+@Composable
+fun StatusBadge(label: String, tone: StatusTone = resolveStatusTone(label)) {
+    val colors = toneColors(tone)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .clip(ShapePill)
-            .background(background)
-            .border(1.dp, MaterialTheme.colorScheme.outline, ShapePill)
-            .padding(horizontal = 10.dp, vertical = 4.dp)
-    )
+            .background(colors.soft)
+            .border(1.dp, colors.ring, ShapePill)
+            .padding(horizontal = 10.dp, vertical = 2.dp)
+    ) {
+        Icon(toneIcon(tone), contentDescription = null, tint = colors.ink, modifier = Modifier.size(13.dp))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(
+            text = statusBadgeLabel(label),
+            color = colors.ink,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
+/** Old call shape: the web map wins; warning only colours a label the map does not know. */
+@Composable
+fun StatusBadge(label: String, warning: Boolean) {
+    val mapped = resolveStatusTone(label)
+    StatusBadge(label, if (mapped == StatusTone.Neutral && warning) StatusTone.Warning else mapped)
 }
 
 @Composable

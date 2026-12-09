@@ -123,7 +123,7 @@ fun FinesScreen() {
                             FineAmount("Balance", peso(fine.amount), Modifier.weight(1f), bold = true)
                         }
                         Spacer(modifier = Modifier.height(4.dp))
-                        StatusBadge(fine.paymentStatus.label, warning = fine.paymentStatus == FineStatus.UNPAID)
+                        StatusBadge(fine.paymentStatus.label)
                     }
                 }
             }
@@ -198,7 +198,7 @@ private fun FineReceiptsSection(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(peso(receipt.amount), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     if (receipt.status.isNotBlank()) {
-                        StatusBadge(receipt.status, warning = receipt.isReversed)
+                        StatusBadge(receipt.status)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     PortalButton(
