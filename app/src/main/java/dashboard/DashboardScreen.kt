@@ -86,7 +86,6 @@ import com.example.stismartlib.ui.dashboard.reserve.ReserveBookScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchCatalogScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchDetailScreen
 import com.example.stismartlib.ui.dashboard.search.GlobalSearchScreen
-import com.example.stismartlib.ui.theme.ElmsCyan
 import com.example.stismartlib.ui.theme.LocalThemeController
 import com.example.stismartlib.ui.theme.StiMarkBlue
 import com.example.stismartlib.ui.theme.StiYellow
@@ -260,7 +259,7 @@ fun DashboardScreen(
                                     .sizeIn(minHeight = 48.dp)
                                     .clip(ShapeXl)
                                     .background(
-                                        if (selected) ElmsCyan.copy(alpha = 0.15f) else Color.Transparent
+                                        if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f) else Color.Transparent
                                     )
                                     .clickable {
                                         // Secondary screens (notifications, fines, …) stack; tabs restore.
@@ -289,13 +288,13 @@ fun DashboardScreen(
                                 Icon(
                                     item.icon,
                                     contentDescription = item.label,
-                                    tint = if (selected) ElmsCyan else MaterialTheme.colorScheme.onSurface,
+                                    tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Text(
                                     item.label,
-                                    color = if (selected) ElmsCyan else MaterialTheme.colorScheme.onSurface,
+                                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
                                     fontSize = 15.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                                 )
@@ -460,7 +459,7 @@ fun DashboardScreen(
                             Icon(
                                 Lucide.Search,
                                 contentDescription = null,
-                                tint = ElmsCyan,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -474,7 +473,7 @@ fun DashboardScreen(
                                 Icon(
                                     Lucide.Bell,
                                     contentDescription = null,
-                                    tint = ElmsCyan,
+                                    tint = MaterialTheme.colorScheme.onSurface,
                                     modifier = Modifier.size(24.dp)
                                 )
                                 ElmsCountBadge(
@@ -502,7 +501,7 @@ fun DashboardScreen(
                                     .size(32.dp)
                                     .clip(CircleShape)
                                     .background(StiYellow)
-                                    .border(1.dp, ElmsCyan.copy(alpha = 0.25f), CircleShape),
+                                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -539,7 +538,7 @@ fun DashboardScreen(
                             },
                             label = { Text(dest.label, fontSize = 11.sp) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = ElmsCyan,
+                                selectedIconColor = MaterialTheme.colorScheme.onSurface,
                                 selectedTextColor = MaterialTheme.colorScheme.onSurface,
                                 indicatorColor = Color.Transparent,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,

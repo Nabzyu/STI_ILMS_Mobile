@@ -55,7 +55,6 @@ import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.components.StiMark
 import com.example.stismartlib.ui.feedback.sessionEndedMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
-import com.example.stismartlib.ui.theme.ElmsCyan
 import com.example.stismartlib.ui.theme.EyebrowStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -315,7 +314,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
             Checkbox(
                 checked = showPassword,
                 onCheckedChange = { showPassword = it },
-                colors = CheckboxDefaults.colors(checkedColor = ElmsCyan, uncheckedColor = ElmsCyan)
+                colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.onSurface, uncheckedColor = MaterialTheme.colorScheme.onSurface)
             )
             Text(
                 "Show password",
@@ -374,7 +373,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Text(
                 text = "Forgot password?",
-                color = ElmsCyan,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold,
                 textDecoration = TextDecoration.Underline,
                 fontSize = 14.sp,
@@ -390,7 +389,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Text(
                 text = "Activate your account",
-                color = ElmsCyan,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Black,
                 textDecoration = TextDecoration.Underline,
                 fontSize = 14.sp,

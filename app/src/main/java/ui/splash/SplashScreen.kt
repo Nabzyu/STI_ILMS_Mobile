@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stismartlib.R
 import com.example.stismartlib.ui.components.StiMarkTile
-import com.example.stismartlib.ui.theme.ElmsCyan
 
 /** Preview-only branded splash. Cold start uses the Android SplashScreen API. */
 @Composable
@@ -45,7 +44,7 @@ fun SplashScreen() {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = stringResource(R.string.system_full_descriptor),
-                color = ElmsCyan,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.7.sp

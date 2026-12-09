@@ -60,7 +60,6 @@ import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.theme.AccentYellow
 import com.example.stismartlib.ui.theme.ElmsCyan
-import com.example.stismartlib.ui.theme.ElmsCyanSoft
 
 @Composable
 fun DashboardOverviewScreen(
@@ -446,7 +445,7 @@ private fun WidgetHeader(
         if (onViewAll != null) {
             Text(
                 "View all",
-                color = ElmsCyan,
+                color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 13.sp,
                 modifier = Modifier
@@ -479,7 +478,7 @@ private fun QuickStat(
         Spacer(modifier = Modifier.height(6.dp))
         Text(
             value,
-            color = if (highlight) ElmsCyan else MaterialTheme.colorScheme.onSurface,
+            color = if (highlight) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
             fontSize = 22.sp
         )
@@ -497,7 +496,7 @@ private fun FacultyOverview(schedule: LibrarySchedule?, summary: DashboardSummar
         PushOptInCard()
         ElmsSectionCard {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Lucide.ShieldCheck, contentDescription = null, tint = ElmsCyan, modifier = Modifier.size(28.dp))
+                Icon(Lucide.ShieldCheck, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(28.dp))
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text("Faculty workspace", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
@@ -513,7 +512,7 @@ private fun FacultyOverview(schedule: LibrarySchedule?, summary: DashboardSummar
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(Shape2Xl)
-                    .background(ElmsCyanSoft)
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
                     .padding(16.dp)
             ) {
                 Text(

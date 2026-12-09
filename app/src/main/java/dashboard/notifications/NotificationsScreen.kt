@@ -49,8 +49,6 @@ import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.feedback.userFacingMessage
-import com.example.stismartlib.ui.theme.ElmsCyan
-import com.example.stismartlib.ui.theme.ElmsCyanSoft
 import com.example.stismartlib.ui.dashboard.schedule.LibraryScheduleSection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -286,7 +284,7 @@ private fun NotificationRow(
 ) {
     ElmsSectionCard(
         contentPadding = 12.dp,
-        modifier = if (item.isRead) Modifier else Modifier.background(ElmsCyanSoft)
+        modifier = if (item.isRead) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Row(
             modifier = Modifier
@@ -309,7 +307,7 @@ private fun NotificationRow(
                 Icon(
                     Lucide.Bell,
                     contentDescription = null,
-                    tint = ElmsCyan,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(22.dp)
                 )
             }

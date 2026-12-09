@@ -57,10 +57,10 @@ import com.example.stismartlib.R
 import com.example.stismartlib.ui.theme.AccentYellow35
 import com.example.stismartlib.ui.theme.CardShadow
 import com.example.stismartlib.ui.theme.ElmsCyan
-import com.example.stismartlib.ui.theme.ElmsCyanSoft
 import com.example.stismartlib.ui.theme.EyebrowStyle
 import com.example.stismartlib.ui.theme.StiMarkBlue
 import com.example.stismartlib.ui.theme.StiYellow
+import com.example.stismartlib.ui.theme.SuccessGreen
 
 val ShapeXl = RoundedCornerShape(12.dp)
 val Shape2Xl = RoundedCornerShape(16.dp)
@@ -212,7 +212,7 @@ fun StatCard(
             Box(
                 modifier = Modifier
                     .clip(ShapeXl)
-                    .background(if (highlight) AccentYellow35 else ElmsCyanSoft)
+                    .background(if (highlight) AccentYellow35 else MaterialTheme.colorScheme.surfaceVariant)
                     .padding(10.dp)
             ) {
                 Icon(
@@ -228,7 +228,7 @@ fun StatCard(
 
 @Composable
 fun StatusBadge(label: String, warning: Boolean = false) {
-    val background = if (warning) AccentYellow35 else ElmsCyanSoft
+    val background = if (warning) AccentYellow35 else MaterialTheme.colorScheme.surfaceVariant
     Text(
         text = label,
         color = MaterialTheme.colorScheme.onSurface,
@@ -390,12 +390,12 @@ fun ElmsBanner(
     val bg = when (tone) {
         ElmsBannerTone.Error -> MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
         ElmsBannerTone.Success -> SuccessGreenSoft
-        ElmsBannerTone.Info -> ElmsCyanSoft
+        ElmsBannerTone.Info -> MaterialTheme.colorScheme.surfaceVariant
     }
     val fg = when (tone) {
         ElmsBannerTone.Error -> MaterialTheme.colorScheme.error
-        ElmsBannerTone.Success -> Color(0xFF2B8A3E)
-        ElmsBannerTone.Info -> ElmsCyan
+        ElmsBannerTone.Success -> SuccessGreen
+        ElmsBannerTone.Info -> MaterialTheme.colorScheme.onSurface
     }
     Text(
         text = message,
@@ -411,7 +411,7 @@ fun ElmsBanner(
     )
 }
 
-private val SuccessGreenSoft = Color(0x1A2B8A3E)
+private val SuccessGreenSoft = SuccessGreen.copy(alpha = 0.1f)
 
 @Composable
 fun ElmsEmptyState(
@@ -459,7 +459,7 @@ fun ElmsLoadingBlock(modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center
     ) {
         CircularProgressIndicator(
-            color = ElmsCyan,
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(36.dp),
             strokeWidth = 3.dp
         )
@@ -547,7 +547,7 @@ fun PortalField(
     val borderColor = when {
         error != null -> MaterialTheme.colorScheme.error
         !enabled -> MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-        focused -> ElmsCyan
+        focused -> MaterialTheme.colorScheme.onSurface
         else -> MaterialTheme.colorScheme.outline
     }
     val contentAlpha = if (enabled) 1f else 0.45f
@@ -602,7 +602,7 @@ fun PortalField(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    cursorBrush = SolidColor(ElmsCyan),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
                     visualTransformation = visualTransformation,
                     keyboardOptions = keyboardOptions,
                     modifier = Modifier

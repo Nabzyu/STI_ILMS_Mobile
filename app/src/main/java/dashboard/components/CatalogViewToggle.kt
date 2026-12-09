@@ -34,8 +34,6 @@ import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.ui.components.ElmsSectionCard
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatusBadge
-import com.example.stismartlib.ui.theme.ElmsCyan
-import com.example.stismartlib.ui.theme.ElmsCyanSoft
 
 @Composable
 fun CatalogViewToggle(
@@ -75,7 +73,7 @@ private fun CatalogViewToggleButton(
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(ShapeXl)
             .background(
-                if (selected) ElmsCyan.copy(alpha = 0.15f)
+                if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
                 else Color.Transparent
             )
             .semantics { this.contentDescription = contentDescription }
@@ -85,7 +83,7 @@ private fun CatalogViewToggleButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (selected) ElmsCyan else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp)
         )
     }
@@ -142,13 +140,13 @@ fun ResearchCatalogGridTile(
                 .fillMaxWidth()
                 .aspectRatio(3f / 4f)
                 .clip(ShapeXl)
-                .background(ElmsCyanSoft),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Lucide.FileText,
                 contentDescription = null,
-                tint = ElmsCyan,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(36.dp)
             )
         }

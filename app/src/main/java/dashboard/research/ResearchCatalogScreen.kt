@@ -55,7 +55,6 @@ import com.example.stismartlib.ui.dashboard.components.CatalogViewPrefs
 import com.example.stismartlib.ui.dashboard.components.CatalogViewToggle
 import com.example.stismartlib.ui.dashboard.components.ResearchCatalogGridTile
 import com.example.stismartlib.ui.feedback.userFacingMessage
-import com.example.stismartlib.ui.theme.ElmsCyan
 import kotlinx.coroutines.delay
 
 @Composable
@@ -289,7 +288,7 @@ fun ResearchListItem(item: Research, onClick: () -> Unit) {
                 Icon(
                     Lucide.FileText,
                     contentDescription = null,
-                    tint = ElmsCyan,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(24.dp)
                 )
             },

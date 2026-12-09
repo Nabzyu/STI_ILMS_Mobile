@@ -45,7 +45,6 @@ import com.example.stismartlib.ui.components.StatCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.format.formatDateMedium
 import com.example.stismartlib.ui.theme.ElmsCyan
-import com.example.stismartlib.ui.theme.ElmsCyanSoft
 import androidx.compose.ui.text.style.TextAlign
 
 @Composable
@@ -120,7 +119,7 @@ fun AttendanceScreen() {
                             .fillMaxWidth(0.7f)
                             .aspectRatio(1f)
                             .clip(ShapeXl)
-                            .background(ElmsCyanSoft)
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
                             .border(1.dp, MaterialTheme.colorScheme.outline, ShapeXl),
                         contentAlignment = Alignment.Center
                     ) {

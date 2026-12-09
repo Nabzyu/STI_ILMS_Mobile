@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.stismartlib.ui.theme.DarkOnSurface
 import com.example.stismartlib.ui.theme.AccentYellow
 import com.example.stismartlib.ui.theme.ErrorRed
 import com.example.stismartlib.ui.theme.PrimaryBlue
@@ -62,8 +63,8 @@ private data class DialogStyle(
 private fun AppDialogType.style(isDark: Boolean): DialogStyle = when (this) {
     AppDialogType.INFO -> DialogStyle(
         icon = Icons.Outlined.Info,
-        accentColor = PrimaryBlue,
-        iconBackground = PrimaryBlue.copy(alpha = if (isDark) 0.25f else 0.10f)
+        accentColor = if (isDark) DarkOnSurface else PrimaryBlue,
+        iconBackground = (if (isDark) DarkOnSurface else PrimaryBlue).copy(alpha = 0.10f)
     )
     AppDialogType.SUCCESS -> DialogStyle(
         icon = Icons.Outlined.CheckCircle,
@@ -82,8 +83,8 @@ private fun AppDialogType.style(isDark: Boolean): DialogStyle = when (this) {
     )
     AppDialogType.CONFIRM -> DialogStyle(
         icon = Icons.Outlined.Info,
-        accentColor = PrimaryBlue,
-        iconBackground = PrimaryBlue.copy(alpha = if (isDark) 0.25f else 0.10f)
+        accentColor = if (isDark) DarkOnSurface else PrimaryBlue,
+        iconBackground = (if (isDark) DarkOnSurface else PrimaryBlue).copy(alpha = 0.10f)
     )
     AppDialogType.LOGOUT -> DialogStyle(
         icon = Icons.Outlined.Logout,

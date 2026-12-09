@@ -47,7 +47,6 @@ import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.format.formatDateMedium
-import com.example.stismartlib.ui.theme.ElmsCyan
 import kotlinx.coroutines.launch
 
 @Composable
@@ -166,7 +165,7 @@ private fun ReservationCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(ElmsCyan.copy(alpha = 0.12f))
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f))
                     .padding(10.dp)
             )
             Spacer(modifier = Modifier.size(8.dp))

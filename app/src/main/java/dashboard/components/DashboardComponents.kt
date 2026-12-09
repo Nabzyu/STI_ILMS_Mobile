@@ -385,7 +385,7 @@ fun ProcessStepCard(
     isCompleted: Boolean = false
 ) {
     val stepColor = when {
-        isCompleted -> Color(0xFF2B8A3E)
+        isCompleted -> Color(0xFF166534)
         isActive -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.outline
     }

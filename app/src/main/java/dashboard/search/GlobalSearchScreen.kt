@@ -39,7 +39,6 @@ import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.feedback.userFacingMessage
-import com.example.stismartlib.ui.theme.ElmsCyan
 import kotlinx.coroutines.delay
 
 private const val SEARCH_DEBOUNCE_MS = 300L
@@ -163,7 +162,7 @@ fun GlobalSearchScreen(
                                 SearchResultKind.Research -> Lucide.FileText
                             },
                             contentDescription = null,
-                            tint = ElmsCyan,
+                            tint = MaterialTheme.colorScheme.onSurface,
                         )
                     },
                     trailing = {

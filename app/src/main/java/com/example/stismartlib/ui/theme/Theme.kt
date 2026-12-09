@@ -51,7 +51,7 @@ private val DarkColorScheme = darkColorScheme(
     onSurfaceVariant = DarkOnSurfaceMuted,
     outline = DarkBorder,
     outlineVariant = Color(0x2EFFFFFF),
-    error = Color(0xFFFF6B6B),
+    error = Color(0xFFFFB4AB),
     onError = DarkBackground
 )
 
