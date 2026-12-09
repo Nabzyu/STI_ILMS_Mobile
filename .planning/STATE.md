@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 13
 current_phase_name: Screen Content and Live Status Parity
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 13-01-PLAN.md
-last_updated: "2026-12-09T21:26:45.573Z"
+stopped_at: Completed 13-02-PLAN.md
+last_updated: "2026-12-09T21:34:28.480Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 13 execution resumed (wave continue)
-state_head: e92804a73285eaa585a52e8d8483e1aa818c0736
+state_head: fd1ecfcd576997fb33583b23b67b2cb1050425db
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 71
-  completed_plans: 62
+  completed_plans: 63
   percent: 35
 ---
 
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 8
 Phase: 13 (Screen Content and Live Status Parity) — EXECUTING
-Plan: 2 of 8
+Plan: 3 of 8
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 13 execution resumed (wave continue)
 
@@ -110,6 +110,7 @@ Progress: [████░░░░░░] 35%
 | Phase 14 P05 | 7min | 3 tasks | 12 files |
 | Phase 14 P06 | 35min | 2 tasks | 8 files |
 | Phase 13 P01 | 40min | 3 tasks | 11 files |
+| Phase 13 P02 | 45min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -171,6 +172,7 @@ Recent decisions affecting current work:
 - [Phase 14]: 14-05: ClearanceSummaryDto/ClearanceStanding.unpaidOverdueFines decoded as Double; toClearanceStanding preserves full ISO timestamps, maps multi-window ClearanceSchedule and ClearanceOverride, and filters Confirmed+Unpaid lost-book charges to Quoted and Book Price; ClearanceScreen renders ClearanceCalendarCard below the brand-blue hero with Locale.US PHP formatting and View active loans / View fines links
 - [Phase 14]: linkInk() helper for dark-mode legible link text and icons, because StiBrandBlue is also the dark primary
 - [Phase 13]: 13-01: ElmsBanner error and dark-mode error use colorScheme.error (ErrorRed light, DarkErrorRed #dc2626 dark); StatusBadge keeps old (label, warning) overload so the web tone map wins everywhere
+- [Phase 13]: 13-02: schedule polls follow the web (30 s foreground, 2/4/8/16/30 s backoff); the attendance pass uses a 30 s foreground timer (D-04 fallback)
 
 ### Roadmap Evolution
 
@@ -218,6 +220,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T21:26:44.208Z
-Stopped at: Completed 13-01-PLAN.md
+Last session: 2026-12-09T21:34:27.011Z
+Stopped at: Completed 13-02-PLAN.md
 Resume file: None

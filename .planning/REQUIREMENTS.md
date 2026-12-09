@@ -157,7 +157,7 @@ Source: `.planning/codebase/CONCERNS.md` "Web parity gaps" and the screen-to-pag
 
 - [ ] **VER-01**: A sign-in from a new device shows the same prompt and choices as the web's `DeviceSwitchPrompt`
 - [ ] **VER-02**: Faculty see every faculty-only item and the faculty wording the web shows on its faculty routes
-- [ ] **VER-03**: The attendance pass and the library open status update the way the web's do (`attendance-updates.ts`, `useLibraryOpenStatus.ts`), without restarting the app
+- [x] **VER-03**: The attendance pass and the library open status update the way the web's do (`attendance-updates.ts`, `useLibraryOpenStatus.ts`), without restarting the app
 
 ## v2 Requirements
 
@@ -286,7 +286,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | UIX-06 | Phase 13 | Complete |
 | VER-01 | Phase 12 | Pending |
 | VER-02 | Phase 13 | Pending |
-| VER-03 | Phase 13 | Pending |
+| VER-03 | Phase 13 | Complete |
 
 **Coverage:**
 - v1 requirements: 92 total (10 added 2026-11-16 for Phase 7, 22 added 2026-11-24 for Phase 10, 8 added 2026-11-29 for Phase 11, 28 added 2026-12-09 for Phases 12-17)
