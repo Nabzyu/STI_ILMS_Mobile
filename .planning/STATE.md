@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 14
 current_phase_name: Borrowing, Reservations and Clearance Actions
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: Completed 14-03-PLAN.md
-last_updated: "2026-12-09T20:20:30.000Z"
+stopped_at: Completed 14-04-PLAN.md
+last_updated: "2026-12-09T20:28:30.000Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 14 Plan 03 completed
-state_head: bb6597278de7a6484ce17ad8687e89bffa807dca
+last_activity_desc: Phase 14 Plan 04 completed
+state_head: 67cc5b73bf0228916c13ecd02302109f222abe2d
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 65
-  completed_plans: 58
+  completed_plans: 59
   percent: 35
 ---
 
@@ -28,19 +28,19 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 4
+Current Plan: 5
 Total Plans in Phase: 6
 Phase: 14 (Borrowing, Reservations and Clearance Actions) — EXECUTING
-Plan: 4 of 6
+Plan: 5 of 6
 Status: Ready to execute
-Last activity: 2026-12-10 — Completed 14-03-PLAN.md
+Last activity: 2026-12-10 — Completed 14-04-PLAN.md
 
 Progress: [████░░░░░░] 35%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 38
+- Total plans completed: 39
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -106,6 +106,7 @@ Progress: [████░░░░░░] 35%
 | Phase 14 P01 | 7min | 2 tasks | 11 files |
 | Phase 14 P02 | 9min | 2 tasks | 9 files |
 | Phase 14 P03 | 10min | 2 tasks | 7 files |
+| Phase 14 P04 | 6min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -163,6 +164,7 @@ Recent decisions affecting current work:
 - [Phase 14]: 14-01: render all server-returned pickup dates in LazyRow without 7-day truncation; persist selectedDate and clientRequestId in rememberSaveable; keep refreshStudentData() unchanged
 - [Phase 14]: 14-02: ElmsBannerTone.Warning uses WarningOrange border/icon with onSurface ink for AA contrast in light and dark modes; BookCatalogScreen and BookDetailScreen run cancellation-safe loadCartState() with clearance.totalOutstanding fallback and reactive scheduleOnOpen collapse
 - [Phase 14]: 14-03: ReserveBookScreen stacks BorrowingSchedulesSection above Active/History ElmsPillTab with independent loadRequestsAndSchedulesInParallel (guarded by isAuthenticated on open), converts waitingExpiresAt ISO instants in Asia/Manila via formatWaitingExpiryDate, and routes both cancel dialogs through CancelActionState/runCancelAction
+- [Phase 14]: 14-04: DashboardListsRepository.reportLostBook validates transactionId > 0, applies optimistic Pending under sessionWriteLock guarded by isStillSignedInAs(accountId) (short-circuiting follow-up reloadAfterWrite calls if logged out), and ReportLostDialog owns its retryable inline error state without mutating auth.lastError
 
 ### Roadmap Evolution
 
@@ -210,6 +212,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T20:20:30.000Z
-Stopped at: Completed 14-03-PLAN.md
+Last session: 2026-12-09T20:28:30.000Z
+Stopped at: Completed 14-04-PLAN.md
 Resume file: None
