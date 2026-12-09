@@ -66,6 +66,7 @@ import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.StatusBadge
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.dashboard.components.BookCatalogGridTile
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.dashboard.components.CatalogViewMode
@@ -360,7 +361,7 @@ fun BookCatalogScreen(
                                                     Icon(
                                                         imageVector = Lucide.CalendarDays,
                                                         contentDescription = "Schedule borrowing for ${book.title}",
-                                                        tint = MaterialTheme.colorScheme.primary.copy(
+                                                        tint = linkInk().copy(
                                                             alpha = if (schedulingEnabled) 1f else 0.38f,
                                                         ),
                                                         modifier = Modifier.size(20.dp),

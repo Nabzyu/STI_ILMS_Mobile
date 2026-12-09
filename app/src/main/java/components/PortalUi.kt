@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -673,3 +674,9 @@ fun PortalField(
         }
     }
 }
+
+/** Brand blue is the dark-mode primary surface, so text and icons on dark surfaces need onSurface to stay legible. */
+@Composable
+fun linkInk(): Color =
+    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) MaterialTheme.colorScheme.onSurface
+    else MaterialTheme.colorScheme.primary

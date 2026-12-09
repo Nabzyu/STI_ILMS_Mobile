@@ -52,6 +52,7 @@ import com.example.stismartlib.ui.components.Shape3Xl
 import com.example.stismartlib.ui.components.ShapePill
 import com.example.stismartlib.ui.components.StatCard
 import com.example.stismartlib.ui.components.StatusBadge
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.format.formatDateTimeOrDate
 import com.example.stismartlib.ui.theme.AccentYellow
 import com.example.stismartlib.ui.theme.SuccessGreen
@@ -280,7 +281,7 @@ fun ClearanceScreen(
                                     Text(
                                         text = "View active loans",
                                         style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = linkInk(),
                                         fontWeight = FontWeight.SemiBold,
                                         textDecoration = TextDecoration.Underline,
                                     )
@@ -382,7 +383,7 @@ fun ClearanceScreen(
                                         Text(
                                             text = "View fines",
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = MaterialTheme.colorScheme.primary,
+                                            color = linkInk(),
                                             fontWeight = FontWeight.SemiBold,
                                             textDecoration = TextDecoration.Underline,
                                         )
@@ -531,7 +532,7 @@ fun ClearanceScreen(
                             Icon(
                                 imageVector = Lucide.Clock3,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = linkInk(),
                                 modifier = Modifier.size(20.dp),
                             )
                             Column(modifier = Modifier.weight(1f)) {

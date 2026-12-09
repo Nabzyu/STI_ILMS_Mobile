@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -102,7 +103,7 @@ internal fun ReportLostDialogContent(
                 onClick = onDismiss,
                 enabled = !state.busy,
             ) {
-                Text("Keep book record")
+                Text("Keep book record", color = linkInk())
             }
         },
         confirmButton = {

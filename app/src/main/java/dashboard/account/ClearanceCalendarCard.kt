@@ -28,6 +28,7 @@ import com.example.stismartlib.data.clearanceWindowStatus
 import com.example.stismartlib.data.models.ClearanceSchedule
 import com.example.stismartlib.ui.components.ElmsSectionCard
 import com.example.stismartlib.ui.components.StatusBadge
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.format.formatDateTimeOrDate
 import java.time.Instant
 
@@ -57,7 +58,7 @@ internal fun ClearanceCalendarCard(
             Icon(
                 imageVector = Lucide.CalendarDays,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
+                tint = linkInk(),
                 modifier = Modifier.size(18.dp),
             )
             Text(
