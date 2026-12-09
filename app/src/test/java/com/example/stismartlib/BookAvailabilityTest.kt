@@ -6,6 +6,9 @@ import com.example.stismartlib.data.bookAvailabilityMessage
 import com.example.stismartlib.data.bookAvailabilityTone
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.LibrarySession
+import com.example.stismartlib.data.models.catalogCopyLocation
+import com.example.stismartlib.data.models.catalogEditionLine
+import com.example.stismartlib.data.models.catalogFileUrl
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
@@ -112,5 +115,53 @@ class BookAvailabilityTest {
             assertNull(repository.fetchBookOverview("-1"))
         }
         assertTrue(paths.isEmpty())
+    }
+
+    @Test
+    fun publicRecordMaps() {
+        val details = runBlocking { repository.fetchCatalogDetails("12") }
+
+        requireNotNull(details)
+        assertEquals(3, details.copyCount)
+        assertEquals(1, details.available)
+        assertEquals(2008, details.copyrightYear)
+        assertEquals(listOf("BSIT"), details.programs)
+        assertTrue(details.courses.isEmpty())
+        assertEquals(1, details.copies.size)
+        assertEquals(2, details.copies[0].shelfColumn)
+        assertNull(details.copies[0].deweyCode)
+        assertEquals("Sample.pdf", details.files.single().name)
+        assertEquals(listOf("/api/public/catalog/titles/12"), paths.toList())
+    }
+
+    @Test
+    fun badDetailIdsSendNothing() {
+        runBlocking {
+            assertNull(repository.fetchCatalogDetails("abc"))
+            assertNull(repository.fetchCatalogDetails("0"))
+        }
+        assertTrue(paths.isEmpty())
+    }
+
+    @Test
+    fun copyLocationLine() {
+        assertEquals("A-1, Column 1, Row 1 · Available", catalogCopyLocation("A-1", null, null, "Available"))
+        assertEquals("B-2, Column 2, Row 3 · Borrowed", catalogCopyLocation("B-2", 2, 3, "Borrowed"))
+    }
+
+    @Test
+    fun editionLine() {
+        assertEquals("Not recorded · Unknown pages", catalogEditionLine(null, null))
+        assertEquals("1st · 464 pages", catalogEditionLine("1st", 464))
+    }
+
+    @Test
+    fun fileLinksUseOnlyTheConfiguredBaseAndAPositiveId() {
+        assertEquals(
+            "https://example.test/api/public/catalog/files/9",
+            catalogFileUrl(9, "https://example.test/"),
+        )
+        assertNull(catalogFileUrl(0, "https://example.test/"))
+        assertNull(catalogFileUrl(-4, "https://example.test/"))
     }
 }

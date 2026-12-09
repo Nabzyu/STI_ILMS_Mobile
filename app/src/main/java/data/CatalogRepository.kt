@@ -11,6 +11,9 @@ import com.example.stismartlib.data.models.BookCopy
 import com.example.stismartlib.data.models.BorrowingSchedule
 import com.example.stismartlib.data.models.BorrowingScheduleDates
 import com.example.stismartlib.data.models.CartItem
+import com.example.stismartlib.data.models.CatalogDetails
+import com.example.stismartlib.data.models.CatalogDetailsCopy
+import com.example.stismartlib.data.models.CatalogDetailsFile
 import com.example.stismartlib.data.models.CatalogViewer
 import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.data.models.Reservation
@@ -25,6 +28,7 @@ import com.example.stismartlib.network.dto.BorrowSubmitRequest
 import com.example.stismartlib.network.dto.BorrowingScheduleDto
 import com.example.stismartlib.network.dto.CatalogViewerDto
 import com.example.stismartlib.network.dto.CreateBorrowingScheduleRequest
+import com.example.stismartlib.network.dto.PublicTitleDto
 import com.example.stismartlib.network.dto.ResearchCatalogItemDto
 import com.example.stismartlib.network.dto.ReserveRequestDto
 import kotlinx.coroutines.Dispatchers
@@ -147,6 +151,12 @@ class CatalogRepository(
         ApiClient.unwrap(ApiClient.api.bookOverview(titleId)).toBook()
     }
 
+    /** The web's public catalog record for a title (copyright, programs, copy locations, digital files). */
+    suspend fun fetchCatalogDetails(titleId: String): CatalogDetails? = withContext(Dispatchers.IO) {
+        val id = titleId.toIntOrNull()?.takeIf { it > 0 } ?: return@withContext null
+        ApiClient.unwrap(ApiClient.api.publicTitle(id)).toCatalogDetails()
+    }
+
     /** The loaded research record, or the server's copy when it is on a page not loaded yet. */
     suspend fun findOrFetchResearch(researchId: String): Research? = withContext(Dispatchers.IO) {
         research.find { it.id == researchId }?.let { return@withContext it }
@@ -190,6 +200,37 @@ class CatalogRepository(
                 deweyCode = copy.deweyCode?.takeIf { it.isNotBlank() },
                 deweyDescription = copy.deweyDescription?.takeIf { it.isNotBlank() },
             )
+        },
+    )
+
+    private fun PublicTitleDto.toCatalogDetails(): CatalogDetails = CatalogDetails(
+        kind = kind.orEmpty(),
+        copyrightYear = copyrightYear,
+        edition = edition,
+        pages = pages,
+        resourceType = resourceType,
+        programs = programs.orEmpty().mapNotNull { it.name?.takeIf(String::isNotBlank) },
+        courses = courses.orEmpty().mapNotNull { it.name?.takeIf(String::isNotBlank) },
+        synopsis = synopsis.orEmpty(),
+        glossary = glossary.orEmpty(),
+        copyCount = copyCount ?: 0,
+        available = available ?: 0,
+        copies = copies.orEmpty().mapNotNull { copy ->
+            val id = copy.id ?: return@mapNotNull null
+            CatalogDetailsCopy(
+                id = id,
+                accession = copy.accession.orEmpty(),
+                shelf = copy.shelf.orEmpty(),
+                shelfColumn = copy.shelfColumn,
+                shelfRow = copy.shelfRow,
+                availability = copy.availability.orEmpty(),
+                deweyCode = copy.deweyCode?.takeIf { it.isNotBlank() },
+                deweyDescription = copy.deweyDescription?.takeIf { it.isNotBlank() },
+            )
+        },
+        files = files.orEmpty().mapNotNull { file ->
+            val id = file.id ?: return@mapNotNull null
+            CatalogDetailsFile(id, file.name.orEmpty())
         },
     )
 

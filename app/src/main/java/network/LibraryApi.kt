@@ -3,6 +3,7 @@ package com.example.stismartlib.network
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.AttendancePassDto
 import com.example.stismartlib.network.dto.BookCatalogItemDto
+import com.example.stismartlib.network.dto.PublicTitleDto
 import com.example.stismartlib.network.dto.BookCategoryDto
 import com.example.stismartlib.network.dto.InLibraryUseDto
 import com.example.stismartlib.network.dto.BorrowRequestReceiptDto
@@ -152,6 +153,9 @@ interface LibraryApi {
 
     @GET("api/v1/catalog/books/{titleId}")
     suspend fun bookOverview(@Path("titleId") titleId: Int): Response<ApiEnvelope<BookCatalogItemDto>>
+
+    @GET("api/public/catalog/titles/{id}")
+    suspend fun publicTitle(@Path("id") id: Int): Response<ApiEnvelope<PublicTitleDto>>
 
     @GET("api/v1/catalog/research/{id}")
     suspend fun researchOverview(@Path("id") id: Int): Response<ApiEnvelope<ResearchCatalogItemDto>>

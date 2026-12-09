@@ -42,6 +42,48 @@ data class BookCopy(
     val deweyDescription: String?,
 )
 
+/** The web's public catalog record behind "Catalog information & digital books". */
+data class CatalogDetails(
+    val kind: String,
+    val copyrightYear: Int?,
+    val edition: String?,
+    val pages: Int?,
+    val resourceType: String?,
+    val programs: List<String>,
+    val courses: List<String>,
+    val synopsis: String,
+    val glossary: String,
+    val copyCount: Int,
+    val available: Int,
+    val copies: List<CatalogDetailsCopy>,
+    val files: List<CatalogDetailsFile>,
+)
+
+data class CatalogDetailsCopy(
+    val id: Int,
+    val accession: String,
+    val shelf: String,
+    val shelfColumn: Int?,
+    val shelfRow: Int?,
+    val availability: String,
+    val deweyCode: String?,
+    val deweyDescription: String?,
+)
+
+data class CatalogDetailsFile(val id: Int, val name: String)
+
+/** "A-1, Column 2, Row 3 · Available"; the web defaults a missing column or row to 1. */
+fun catalogCopyLocation(shelf: String, column: Int?, row: Int?, availability: String): String =
+    "$shelf, Column ${column ?: 1}, Row ${row ?: 1} · $availability"
+
+/** "1st · 464 pages"; blanks read "Not recorded" and "Unknown" as on the web. */
+fun catalogEditionLine(edition: String?, pages: Int?): String =
+    "${edition?.takeIf { it.isNotBlank() } ?: "Not recorded"} · ${pages ?: "Unknown"} pages"
+
+/** A digital file's public link, built only from the configured base and a positive id, never a server string. */
+fun catalogFileUrl(fileId: Int, baseUrl: String): String? =
+    fileId.takeIf { it > 0 }?.let { "${baseUrl.trimEnd('/')}/api/public/catalog/files/$it" }
+
 data class PrintReceipt(
     val id: String,
     val receiptNumber: String,

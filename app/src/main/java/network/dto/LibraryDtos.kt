@@ -39,6 +39,43 @@ data class BookCopyDto(
     val deweyDescription: String? = null,
 )
 
+/** `GET api/public/catalog/titles/{id}`: the web's catalog record; counts can arrive as quoted numbers. */
+data class PublicTitleDto(
+    val id: Int? = null,
+    val kind: String? = null,
+    val copyrightYear: Int? = null,
+    val edition: String? = null,
+    val pages: Int? = null,
+    val resourceType: String? = null,
+    val programs: List<NamedDto>? = null,
+    val courses: List<NamedDto>? = null,
+    val synopsis: String? = null,
+    val glossary: String? = null,
+    val copyCount: Int? = null,
+    val borrowed: Int? = null,
+    val reserved: Int? = null,
+    val available: Int? = null,
+    val copies: List<PublicTitleCopyDto>? = null,
+    val files: List<PublicTitleFileDto>? = null,
+)
+
+data class NamedDto(val name: String? = null)
+
+data class PublicTitleCopyDto(
+    val id: Int? = null,
+    val accession: String? = null,
+    val barcode: String? = null,
+    val shelf: String? = null,
+    val shelfColumn: Int? = null,
+    val shelfRow: Int? = null,
+    val condition: String? = null,
+    val availability: String? = null,
+    val deweyCode: String? = null,
+    val deweyDescription: String? = null,
+)
+
+data class PublicTitleFileDto(val id: Int? = null, val name: String? = null)
+
 data class ResearchCatalogItemDto(
     val titleId: Int? = null,
     val researchRecordId: Int? = null,

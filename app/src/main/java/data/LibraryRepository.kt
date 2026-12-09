@@ -5,6 +5,7 @@ import com.example.stismartlib.data.models.ActivationAvailability
 import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.AttendancePass
 import com.example.stismartlib.data.models.Book
+import com.example.stismartlib.data.models.CatalogDetails
 import com.example.stismartlib.data.models.BorrowingSchedule
 import com.example.stismartlib.data.models.BorrowingScheduleDates
 import com.example.stismartlib.data.models.BorrowingSummary
@@ -365,6 +366,9 @@ class LibraryRepository(
 
     /** The server's record with stock counts and copies, never the cached list copy. */
     suspend fun fetchBookOverview(bookId: String): Book? = catalog.fetchBookOverview(bookId)
+
+    /** The public catalog record for the details panel; no repository state is written. */
+    suspend fun fetchCatalogDetails(titleId: String): CatalogDetails? = catalog.fetchCatalogDetails(titleId)
 
     /** The loaded research record, or the server's copy when it is on a page not loaded yet. */
     suspend fun findOrFetchResearch(researchId: String): Research? = catalog.findOrFetchResearch(researchId)

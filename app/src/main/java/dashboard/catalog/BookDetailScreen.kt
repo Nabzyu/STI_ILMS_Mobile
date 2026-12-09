@@ -32,10 +32,10 @@ import com.example.stismartlib.data.LiveRefresh
 import com.example.stismartlib.data.computeLibraryClosedNow
 import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.Book
+import com.example.stismartlib.data.models.CatalogDetails
 import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.apaCitation
 import com.example.stismartlib.data.rememberLibraryRepository
-import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.AppDialog
 import com.example.stismartlib.ui.components.AppDialogType
 import com.example.stismartlib.ui.components.DetailFallback
@@ -55,12 +55,14 @@ fun BookDetailScreen(
     onViewLocation: (titleId: String) -> Unit = {},
     scheduleOnOpen: Boolean = false,
     onViewReservations: () -> Unit = {},
+    previewDetails: CatalogDetails? = null,
 ) {
     val repository = rememberLibraryRepository()
     val clipboard = LocalClipboardManager.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showApaCitation by remember { mutableStateOf(false) }
+    var reserving by remember { mutableStateOf(false) }
 
     // Refresh on every entry: a cached balance would keep blocking scheduling after a fine is paid.
     // loadCartState rethrows cancellation and returns null on failure, leaving the old value.
@@ -118,6 +120,14 @@ fun BookDetailScreen(
     ) {
         item {
             BookOverviewHeader(book)
+            Spacer(modifier = Modifier.height(12.dp))
+            PortalButton(
+                text = "View location",
+                onClick = { onViewLocation(book.id) },
+                variant = PortalButtonVariant.Secondary,
+                leadingIcon = Lucide.MapPin,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
         if (scheduleOnOpen && scheduling && blockReason == null && book.totalCopies > 0) {
             item {
@@ -131,7 +141,9 @@ fun BookDetailScreen(
             }
         }
         item {
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
+            BookAvailabilitySummary(book)
+            Spacer(modifier = Modifier.height(12.dp))
             BookMetadataGrid(book, showStockMessage = overview != null)
         }
         book.previewBarcode?.let { barcode ->
@@ -142,42 +154,10 @@ fun BookDetailScreen(
         }
         item {
             Spacer(modifier = Modifier.height(12.dp))
-            PortalButton(text = "Generate APA reference", onClick = { showApaCitation = true }, variant = PortalButtonVariant.Secondary, modifier = Modifier.fillMaxWidth())
-            Spacer(modifier = Modifier.height(8.dp))
-            PortalButton(
-                text = "View on floor plan",
-                onClick = { onViewLocation(book.id) },
-                variant = PortalButtonVariant.Secondary,
-                leadingIcon = Lucide.MapPin,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            PortalButton(
-                text = if (inCart) "Already in cart" else "Add to cart",
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    when (repository.addToCart(book)) {
-                        AddToCartResult.Success ->
-                            Toast.makeText(context, "Added to cart", Toast.LENGTH_SHORT).show()
-                        AddToCartResult.AlreadyInCart ->
-                            Toast.makeText(context, "Book is already in cart", Toast.LENGTH_SHORT).show()
-                        AddToCartResult.LimitReached ->
-                            Toast.makeText(
-                                context,
-                                "Your cart can hold ${repository.cartLimit()} books. Remove one before adding another.",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                    }
-                }
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            PortalButton(
-                text = "View book cart (${repository.cart.size})",
-                onClick = onCartClick,
-                variant = PortalButtonVariant.Secondary,
-                modifier = Modifier.fillMaxWidth()
-            )
-            if (book.totalCopies > 0) {
+            CatalogDetailsPanel(book.id, previewDetails = previewDetails)
+        }
+        if (book.totalCopies > 0) {
+            item {
                 if (scheduling && blockReason == null && !scheduleOnOpen) {
                     Spacer(modifier = Modifier.height(12.dp))
                     ScheduleBorrowingSection(
@@ -187,7 +167,7 @@ fun BookDetailScreen(
                         onViewReservations = onViewReservations,
                     )
                 } else if (!scheduling || blockReason != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     PortalButton(
                         text = "Schedule borrowing",
                         onClick = { if (blockReason == null) scheduling = true },
@@ -206,27 +186,69 @@ fun BookDetailScreen(
                     }
                 }
             }
-            if (book.availableCopies <= 0) {
+        }
+        item {
+            Spacer(modifier = Modifier.height(12.dp))
+            IndividualCopiesSection(book.copies)
+        }
+        item {
+            Spacer(modifier = Modifier.height(12.dp))
+            PortalButton(text = "Generate APA reference", onClick = { showApaCitation = true }, variant = PortalButtonVariant.Secondary, modifier = Modifier.fillMaxWidth())
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = bookShelf(book) ?: "Shelf not recorded",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (book.availableCopies > 0) {
                 Spacer(modifier = Modifier.height(8.dp))
                 PortalButton(
-                    text = "Reserve this title",
+                    text = if (inCart) "In borrow cart" else "Borrow book",
+                    enabled = !inCart,
+                    modifier = Modifier.fillMaxWidth(),
                     onClick = {
+                        when (repository.addToCart(book)) {
+                            AddToCartResult.Success ->
+                                Toast.makeText(context, "Added to cart", Toast.LENGTH_SHORT).show()
+                            AddToCartResult.AlreadyInCart ->
+                                Toast.makeText(context, "Book is already in cart", Toast.LENGTH_SHORT).show()
+                            AddToCartResult.LimitReached ->
+                                Toast.makeText(
+                                    context,
+                                    "Your cart can hold ${repository.cartLimit()} books. Remove one before adding another.",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                        }
+                    }
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            PortalButton(
+                text = "View book cart (${repository.cart.size})",
+                onClick = onCartClick,
+                variant = PortalButtonVariant.Secondary,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (book.totalCopies > 0 && book.availableCopies <= 0) {
+                Spacer(modifier = Modifier.height(8.dp))
+                PortalButton(
+                    text = if (reserving) "Please wait…" else "Reserve book",
+                    enabled = !reserving,
+                    onClick = {
+                        reserving = true
                         scope.launch {
                             try {
                                 repository.reserveBook(book)
                                 Toast.makeText(context, "Reservation submitted", Toast.LENGTH_SHORT).show()
-                            } catch (error: ApiException) {
-                                Toast.makeText(
-                                    context,
-                                    userFacingMessage(error, "Unable to reserve this title."),
-                                    Toast.LENGTH_LONG,
-                                ).show()
                             } catch (error: Exception) {
+                                if (error is CancellationException) throw error
                                 Toast.makeText(
                                     context,
                                     userFacingMessage(error, "Unable to reserve this title."),
                                     Toast.LENGTH_LONG,
                                 ).show()
+                            } finally {
+                                reserving = false
                             }
                         }
                     },
