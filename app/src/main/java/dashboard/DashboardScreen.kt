@@ -739,7 +739,14 @@ fun DashboardScreen(
                         FinesScreen()
                     }
                     composable(DashboardRoute.Clearance.route) {
-                        ClearanceScreen()
+                        ClearanceScreen(
+                            onViewActiveLoans = {
+                                dashboardNavController.navigate(DashboardRoute.BorrowingHistory.route)
+                            },
+                            onViewFines = {
+                                dashboardNavController.navigate(DashboardRoute.Fines.route)
+                            },
+                        )
                     }
                     composable(DashboardRoute.Profile.route) {
                         ProfileScreen(onChangePassword = onChangePassword)
