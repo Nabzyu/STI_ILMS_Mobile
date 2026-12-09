@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 13
 current_phase_name: Screen Content and Live Status Parity
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 13-02-PLAN.md
-last_updated: "2026-12-09T21:34:28.480Z"
+stopped_at: Completed 13-03-PLAN.md
+last_updated: "2026-12-09T21:42:41.526Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 13 execution resumed (wave continue)
-state_head: fd1ecfcd576997fb33583b23b67b2cb1050425db
+state_head: 50800cc9dac7190d0fa1590fd8c1852aef817f8e
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 71
-  completed_plans: 63
+  completed_plans: 64
   percent: 35
 ---
 
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 8
 Phase: 13 (Screen Content and Live Status Parity) — EXECUTING
-Plan: 3 of 8
+Plan: 4 of 8
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 13 execution resumed (wave continue)
 
@@ -111,6 +111,7 @@ Progress: [████░░░░░░] 35%
 | Phase 14 P06 | 35min | 2 tasks | 8 files |
 | Phase 13 P01 | 40min | 3 tasks | 11 files |
 | Phase 13 P02 | 45min | 3 tasks | 15 files |
+| Phase 13 P03 | 50min | 3 tasks | 14 files |
 
 ## Accumulated Context
 
@@ -173,6 +174,8 @@ Recent decisions affecting current work:
 - [Phase 14]: linkInk() helper for dark-mode legible link text and icons, because StiBrandBlue is also the dark primary
 - [Phase 13]: 13-01: ElmsBanner error and dark-mode error use colorScheme.error (ErrorRed light, DarkErrorRed #dc2626 dark); StatusBadge keeps old (label, warning) overload so the web tone map wins everywhere
 - [Phase 13]: 13-02: schedule polls follow the web (30 s foreground, 2/4/8/16/30 s backoff); the attendance pass uses a 30 s foreground timer (D-04 fallback)
+- [Phase 13]: Fines totals come from the server's FineList.summary; row sums only as a fallback for an older server
+- [Phase 13]: NotificationCategory removed; the server's type and priority drive the icon, chip and meta
 
 ### Roadmap Evolution
 
@@ -220,6 +223,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T21:34:27.011Z
-Stopped at: Completed 13-02-PLAN.md
+Last session: 2026-12-09T21:42:40.118Z
+Stopped at: Completed 13-03-PLAN.md
 Resume file: None
