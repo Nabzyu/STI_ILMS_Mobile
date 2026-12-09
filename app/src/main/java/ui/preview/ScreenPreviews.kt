@@ -1,9 +1,14 @@
 package com.example.stismartlib.ui.preview
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
+import com.example.stismartlib.data.models.BorrowingSchedule
 import com.example.stismartlib.data.models.LoginChallenge
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.auth.ChangePasswordScreen
@@ -32,9 +37,13 @@ import com.example.stismartlib.ui.dashboard.borrow.BorrowProcessScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookCartScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookCatalogScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookDetailScreen
+import com.example.stismartlib.ui.dashboard.catalog.ScheduleBorrowingContent
+import com.example.stismartlib.ui.dashboard.catalog.ScheduleFormState
 import com.example.stismartlib.ui.dashboard.history.BorrowingHistoryScreen
 import com.example.stismartlib.ui.dashboard.history.RenewDialogState
 import com.example.stismartlib.ui.dashboard.history.RenewLoanDialogContent
+import com.example.stismartlib.ui.dashboard.history.ReportLostDialogContent
+import com.example.stismartlib.ui.dashboard.history.ReportLostState
 import com.example.stismartlib.ui.dashboard.notifications.NotificationsScreen
 import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
 import com.example.stismartlib.ui.dashboard.overview.PushOptInCardContent
@@ -843,6 +852,187 @@ private fun PhoneNotificationsErrorDarkPreview() {
                 isSaving = false,
                 error = "This feature is not available right now.",
                 onCheckedChange = {},
+            )
+        }
+    }
+}
+
+private val PreviewScheduleOpenState = ScheduleFormState(
+    titleId = "preview-book-1",
+    loading = false,
+    available = true,
+    dates = listOf("2026-12-10", "2026-12-11", "2026-12-12", "2026-12-14", "2026-12-15"),
+    semesterEnd = "2026-12-18",
+    selectedDate = "2026-12-12",
+    pendingSchedules = emptyList(),
+)
+
+private val PreviewScheduleWarningState = ScheduleFormState(
+    titleId = "preview-book-1",
+    loading = false,
+    available = true,
+    dates = listOf("2026-12-10", "2026-12-11", "2026-12-12"),
+    semesterEnd = "2026-12-18",
+    selectedDate = "2026-12-12",
+    pendingSchedules = listOf(
+        BorrowingSchedule(
+            id = "preview-sched-1",
+            titleId = "preview-book-1",
+            title = "Introduction to Algorithms",
+            pickupDate = "2026-12-12",
+            status = "scheduled",
+        ),
+    ),
+)
+
+@Preview(name = "Schedule borrowing", showBackground = true, showSystemUi = true)
+@Composable
+private fun ScheduleBorrowingPreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview {
+            Box(modifier = Modifier.padding(16.dp)) {
+                ScheduleBorrowingContent(
+                    title = "Introduction to Algorithms",
+                    state = PreviewScheduleOpenState,
+                    onSelectDate = {},
+                    onReview = NoOp,
+                    onDismissConfirm = NoOp,
+                    onConfirmSave = NoOp,
+                    onClose = NoOp,
+                    onViewReservations = NoOp,
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Schedule borrowing · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun ScheduleBorrowingDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        NestedPreview {
+            Box(modifier = Modifier.padding(16.dp)) {
+                ScheduleBorrowingContent(
+                    title = "Introduction to Algorithms",
+                    state = PreviewScheduleOpenState,
+                    onSelectDate = {},
+                    onReview = NoOp,
+                    onDismissConfirm = NoOp,
+                    onConfirmSave = NoOp,
+                    onClose = NoOp,
+                    onViewReservations = NoOp,
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Schedule borrowing · Duplicate warning", showBackground = true, showSystemUi = true)
+@Composable
+private fun ScheduleBorrowingWarningPreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview {
+            Box(modifier = Modifier.padding(16.dp)) {
+                ScheduleBorrowingContent(
+                    title = "Introduction to Algorithms",
+                    state = PreviewScheduleWarningState,
+                    onSelectDate = {},
+                    onReview = NoOp,
+                    onDismissConfirm = NoOp,
+                    onConfirmSave = NoOp,
+                    onClose = NoOp,
+                    onViewReservations = NoOp,
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "Report lost dialog", showBackground = true, showSystemUi = true)
+@Composable
+private fun ReportLostDialogPreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview {
+            ReportLostDialogContent(
+                title = "Introduction to Algorithms",
+                state = ReportLostState(
+                    busy = false,
+                    error = "Unable to submit right now. Please try again.",
+                ),
+                onConfirm = NoOp,
+                onDismiss = NoOp,
+            )
+        }
+    }
+}
+
+@Preview(name = "Report lost dialog · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun ReportLostDialogDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        NestedPreview {
+            ReportLostDialogContent(
+                title = "Introduction to Algorithms",
+                state = ReportLostState(
+                    busy = false,
+                    error = "Unable to submit right now. Please try again.",
+                ),
+                onConfirm = NoOp,
+                onDismiss = NoOp,
+            )
+        }
+    }
+}
+
+@Preview(name = "Requests & reservations · Parity", showBackground = true, showSystemUi = true)
+@Composable
+private fun ReserveBookParityPreview() {
+    PreviewApp {
+        NestedPreview {
+            ReserveBookScreen(
+                onBack = NoOp,
+                onBrowseCatalog = NoOp,
+                onViewLocation = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Requests & reservations · Parity · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun ReserveBookParityDarkPreview() {
+    PreviewApp(darkTheme = true) {
+        NestedPreview {
+            ReserveBookScreen(
+                onBack = NoOp,
+                onBrowseCatalog = NoOp,
+                onViewLocation = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Clearance · Parity", showBackground = true, showSystemUi = true)
+@Composable
+private fun ClearanceParityPreview() {
+    PreviewApp {
+        NestedPreview {
+            ClearanceScreen(
+                onViewActiveLoans = NoOp,
+                onViewFines = NoOp,
+            )
+        }
+    }
+}
+
+@Preview(name = "Clearance · Parity · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun ClearanceParityDarkPreview() {
+    PreviewApp(darkTheme = true) {
+        NestedPreview {
+            ClearanceScreen(
+                onViewActiveLoans = NoOp,
+                onViewFines = NoOp,
             )
         }
     }

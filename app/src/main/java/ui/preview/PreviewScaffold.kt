@@ -10,13 +10,20 @@ import com.example.stismartlib.data.models.AvatarApprovalStatus
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.BorrowStatus
 import com.example.stismartlib.data.models.BorrowingRecord
+import com.example.stismartlib.data.models.BorrowingSchedule
 import com.example.stismartlib.data.models.DashboardSummary
 import com.example.stismartlib.data.models.DayHours
 import com.example.stismartlib.data.models.LibraryAnnouncement
 import com.example.stismartlib.data.models.LibraryClosure
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.campusToday
+import com.example.stismartlib.data.models.ClearanceFineItem
+import com.example.stismartlib.data.models.ClearanceLoanItem
+import com.example.stismartlib.data.models.ClearanceLostBookItem
+import com.example.stismartlib.data.models.ClearanceOverride
+import com.example.stismartlib.data.models.ClearanceSchedule
 import com.example.stismartlib.data.models.ClearanceStanding
+import com.example.stismartlib.data.models.ClearanceWindow
 import com.example.stismartlib.data.models.FineReceipt
 import com.example.stismartlib.data.models.FineRecord
 import com.example.stismartlib.data.models.FineStatus
@@ -150,15 +157,42 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
             ),
         )
     }
+    if (repository.borrowingSchedules.isEmpty()) {
+        repository.borrowingSchedules.add(
+            BorrowingSchedule(
+                id = "preview-sched-1",
+                titleId = sampleBook.id,
+                title = sampleBook.title,
+                pickupDate = "2026-12-12",
+                status = "scheduled",
+            ),
+        )
+        repository.borrowingSchedules.add(
+            BorrowingSchedule(
+                id = "preview-sched-2",
+                titleId = unavailableBook.id,
+                title = unavailableBook.title,
+                pickupDate = "2026-12-10",
+                status = "unfulfilled",
+                reason = "No copies were available on the scheduled pickup date.",
+            ),
+        )
+    }
     if (repository.reservations.isEmpty()) {
         repository.reservations.add(
             Reservation(
                 id = "preview-res-1",
                 book = sampleBook,
                 queuePosition = 1,
-                dateReserved = "2026-10-01",
+                dateReserved = "2026-12-08T01:15:00.000Z",
                 status = "pending",
                 pickupDeadline = null,
+                scheduledPickupDate = "2026-12-12",
+                waitingExpiresAt = "2026-12-16T09:30:00.000Z",
+                events = listOf(
+                    ReservationEvent("received", "2026-12-08T01:15:00.000Z"),
+                    ReservationEvent("waiting", "2026-12-08T01:16:00.000Z"),
+                ),
             ),
         )
         repository.reservations.add(
@@ -166,14 +200,14 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 id = "preview-res-2",
                 book = sampleBook.copy(id = "preview-book-ready", title = "Clean Code"),
                 queuePosition = 1,
-                dateReserved = "2026-10-05",
+                dateReserved = "2026-12-05T01:00:00.000Z",
                 status = "ready_for_pickup",
-                pickupDeadline = "2026-10-16",
+                pickupDeadline = "2026-12-16T09:00:00.000Z",
                 barcode = "STI-000123",
                 conditionStatus = "Good",
                 events = listOf(
-                    ReservationEvent("received", "2026-10-05 09:00 AM"),
-                    ReservationEvent("ready_for_pickup", "2026-10-14 02:30 PM"),
+                    ReservationEvent("received", "2026-12-05T01:00:00.000Z"),
+                    ReservationEvent("ready_for_pickup", "2026-12-09T06:30:00.000Z"),
                 ),
             ),
         )
@@ -182,11 +216,24 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 id = "preview-res-handover",
                 book = sampleBook.copy(id = "preview-book-handover", title = "Refactoring"),
                 queuePosition = 3,
-                dateReserved = "2026-10-20",
+                dateReserved = "2026-12-09T02:00:00.000Z",
                 status = "pending",
                 requestKind = "CartHandover",
                 instructions = "Bring your school ID to the circulation desk to collect this book.",
                 emailDelayed = true,
+            ),
+        )
+        repository.reservations.add(
+            Reservation(
+                id = "preview-res-cancelled",
+                book = unavailableBook,
+                queuePosition = 0,
+                dateReserved = "2026-11-28T03:00:00.000Z",
+                status = "cancelled",
+                events = listOf(
+                    ReservationEvent("received", "2026-11-28T03:00:00.000Z"),
+                    ReservationEvent("cancelled", "2026-11-29T05:00:00.000Z"),
+                ),
             ),
         )
     }
@@ -228,12 +275,66 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 statusLabel = "Requirements to complete",
                 headline = "Complete your library requirements before clearance day.",
                 reason = "Return 1 borrowed book before clearance.",
-                checkedAt = "2026-10-20",
+                checkedAt = "2026-12-09T09:00:00.000Z",
                 activeLoans = 1,
-                unpaidOverdueFines = 0.0,
-                unpaidReplacementCharges = 0.0,
-                totalOutstanding = 0.0,
-                scheduleLine = "Clearance deadline: October 30, 2026 at 5:00 PM (Philippine time)",
+                unpaidOverdueFines = 25.5,
+                unpaidReplacementCharges = 450.0,
+                totalOutstanding = 475.5,
+                loans = listOf(
+                    ClearanceLoanItem(
+                        title = sampleBook.title,
+                        status = "Overdue",
+                        dueAt = "2026-12-08T09:00:00.000Z",
+                        currentFine = 25.5,
+                        transactionId = 41,
+                        accessionNumber = "ACC-0011",
+                        overdueHours = 14,
+                    ),
+                ),
+                fines = listOf(
+                    ClearanceFineItem(
+                        title = sampleBook.title,
+                        amount = 25.5,
+                        basis = "Daily",
+                        overdueUnits = 3.0,
+                        rate = 8.5,
+                    ),
+                ),
+                lostBooks = listOf(
+                    ClearanceLostBookItem(
+                        title = "Refactoring",
+                        status = "Confirmed",
+                        replacementCharge = 450.0,
+                        paymentStatus = "Unpaid",
+                        verifiedAt = "2026-11-11T02:00:00.000Z",
+                    ),
+                ),
+                activeOverrideReason = "Graduating review",
+                activeOverride = ClearanceOverride(
+                    status = "Cleared",
+                    reason = "Graduating review",
+                    appliedBy = "Maria Cruz",
+                    appliedAt = "2026-11-12T04:00:00.000Z",
+                ),
+                schedule = ClearanceSchedule(
+                    group = "BSIT",
+                    deadlineAt = "2026-12-18T09:00:00.000Z",
+                    windows = listOf(
+                        ClearanceWindow(
+                            id = 1L,
+                            group = "BSIT",
+                            startsAt = "2026-12-08T00:00:00.000Z",
+                            endsAt = "2026-12-18T09:00:00.000Z",
+                        ),
+                        ClearanceWindow(
+                            id = 2L,
+                            group = "BSIT",
+                            startsAt = "2026-12-21T00:00:00.000Z",
+                            endsAt = "2026-12-23T09:00:00.000Z",
+                        ),
+                    ),
+                ),
+                scheduleLine = "Clearance deadline: Dec 18, 2026, 5:00 PM (Philippine time)",
                 hasLostAwaitingQuotation = true,
             )
         )
