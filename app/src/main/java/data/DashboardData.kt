@@ -290,3 +290,25 @@ fun clearanceLine(deadlineAt: String?, userType: UserType): String = when {
     userType == UserType.FACULTY -> "No schedule yet for clearance day."
     else -> "Keep your library obligations up to date."
 }
+
+private fun atBorrowLimit(borrowingLimit: Int?, activeBookCount: Int, cartCount: Int) =
+    borrowingLimit != null && activeBookCount + cartCount >= borrowingLimit
+
+/** The web's borrowBlockReason: unpaid fines first, then the borrowing limit; null when borrowing is open. */
+fun borrowBlockReason(outstandingFines: Double, borrowingLimit: Int?, activeBookCount: Int, cartCount: Int): String? = when {
+    outstandingFines > 0 -> "Settle your unpaid balance of ${formatPeso(outstandingFines)} before borrowing."
+    atBorrowLimit(borrowingLimit, activeBookCount, cartCount) ->
+        "Borrowing limit reached (${activeBookCount + cartCount} of $borrowingLimit)."
+    else -> null
+}
+
+/** The longer wording of the web's banner above the recommendations. */
+fun borrowBlockBanner(outstandingFines: Double, borrowingLimit: Int?, activeBookCount: Int, cartCount: Int): String? = when {
+    outstandingFines > 0 -> "Settle your unpaid balance of ${formatPeso(outstandingFines)} before borrowing books."
+    atBorrowLimit(borrowingLimit, activeBookCount, cartCount) ->
+        "Borrowing limit reached (${activeBookCount + cartCount} of $borrowingLimit). " +
+            "Return a book or remove an item from your cart to borrow another."
+    else -> null
+}
+
+fun recommendationAddedNotice(title: String): String = "$title was added to your borrow cart."

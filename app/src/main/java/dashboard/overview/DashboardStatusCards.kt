@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -69,7 +70,7 @@ import com.example.stismartlib.ui.theme.semanticColors
 // The web's right-column dashboard cards (UserDashboardPage.tsx lines 736-852, DashboardQrPass.tsx), in the web's words.
 
 @Composable
-private fun toneColors(tone: StatusTone): ToneColors {
+internal fun toneColors(tone: StatusTone): ToneColors {
     val semantic = MaterialTheme.semanticColors
     return when (tone) {
         StatusTone.Error -> semantic.error
@@ -176,19 +177,27 @@ fun OccupancyGauge(current: Int, capacity: Int, modifier: Modifier = Modifier) {
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(modifier = Modifier.height(4.dp))
-            Row(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(tone.soft)
-                    .border(1.dp, tone.ring, CircleShape)
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Lucide.Users, contentDescription = null, tint = tone.ink, modifier = Modifier.size(11.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(label, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tone.ink)
-            }
+            TonePill(label, tone, Lucide.Users)
         }
+    }
+}
+
+/** A small rounded chip in a status tone's soft fill, ring and ink colours. */
+@Composable
+internal fun TonePill(text: String, tone: ToneColors, icon: ImageVector? = null) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(tone.soft)
+            .border(1.dp, tone.ring, CircleShape)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = tone.ink, modifier = Modifier.size(11.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+        }
+        Text(text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tone.ink)
     }
 }
 

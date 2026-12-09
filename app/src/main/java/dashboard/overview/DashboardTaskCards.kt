@@ -322,7 +322,7 @@ private fun IconLine(icon: ImageVector, text: String) {
 }
 
 @Composable
-private fun Cover(title: String, url: String?, modifier: Modifier) {
+internal fun Cover(title: String, url: String?, modifier: Modifier) {
     BookCoverPlaceholder(title = title, color = ElmsCyan, imageUrl = url, modifier = modifier)
 }
 

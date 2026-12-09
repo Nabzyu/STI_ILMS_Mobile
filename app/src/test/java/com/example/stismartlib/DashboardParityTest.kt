@@ -1,16 +1,21 @@
 package com.example.stismartlib
 
 import com.example.stismartlib.data.DashboardDay
+import com.example.stismartlib.data.DashboardRecommendation
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.StatusTone
+import com.example.stismartlib.data.borrowBlockBanner
+import com.example.stismartlib.data.borrowBlockReason
 import com.example.stismartlib.data.clearanceLabel
 import com.example.stismartlib.data.clearanceLine
 import com.example.stismartlib.data.occupancyLabel
 import com.example.stismartlib.data.occupancyTone
+import com.example.stismartlib.data.recommendationAddedNotice
 import com.example.stismartlib.data.dashboardSubtitle
 import com.example.stismartlib.data.finesNote
 import com.example.stismartlib.data.firstName
 import com.example.stismartlib.data.limitNote
+import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.data.reservationNote
@@ -20,6 +25,7 @@ import com.example.stismartlib.data.unreadNote
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.UserDashboardDto
+import com.example.stismartlib.ui.dashboard.overview.RecommendationBorrowState
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
@@ -303,5 +309,68 @@ class DashboardParityTest {
         val occupancy = repository.dashboard?.occupancy ?: error("no occupancy")
         assertEquals(90, occupancy.current)
         assertEquals("Very busy", occupancyLabel(occupancy.current * 100 / occupancy.capacity))
+    }
+
+    @Test
+    fun unpaidBlocksBorrowing() {
+        assertEquals(
+            "Settle your unpaid balance of ₱25.00 before borrowing.",
+            borrowBlockReason(outstandingFines = 25.0, borrowingLimit = 2, activeBookCount = 0, cartCount = 0),
+        )
+        assertEquals(
+            "Settle your unpaid balance of ₱25.00 before borrowing books.",
+            borrowBlockBanner(outstandingFines = 25.0, borrowingLimit = 2, activeBookCount = 0, cartCount = 0),
+        )
+    }
+
+    @Test
+    fun limitBlocksBorrowing() {
+        assertEquals(
+            "Borrowing limit reached (2 of 2).",
+            borrowBlockReason(outstandingFines = 0.0, borrowingLimit = 2, activeBookCount = 1, cartCount = 1),
+        )
+        assertEquals(
+            "Borrowing limit reached (2 of 2). Return a book or remove an item from your cart to borrow another.",
+            borrowBlockBanner(outstandingFines = 0.0, borrowingLimit = 2, activeBookCount = 1, cartCount = 1),
+        )
+        assertNull(borrowBlockReason(0.0, 2, 1, 0))
+    }
+
+    @Test
+    fun facultyHasNoLimit() {
+        assertNull(borrowBlockReason(outstandingFines = 0.0, borrowingLimit = null, activeBookCount = 9, cartCount = 9))
+        assertNull(borrowBlockBanner(outstandingFines = 0.0, borrowingLimit = null, activeBookCount = 9, cartCount = 9))
+    }
+
+    @Test
+    fun addedNotice() {
+        assertEquals("Clean code was added to your borrow cart.", recommendationAddedNotice("Clean code"))
+    }
+
+    @Test
+    fun borrowingARecommendationAddsItToTheLocalCartOnce() = runBlocking {
+        val loaded = Book(
+            id = "31", title = "R1", author = "A1", isbn = "", category = "", yearPublished = 2020, publisher = "",
+            shelfLocation = "", availableCopies = 2, totalCopies = 2, description = "", callNumber = "",
+        )
+        repository.books.add(loaded)
+        val state = RecommendationBorrowState()
+        val rec = DashboardRecommendation("31", "R1", "A1", 2, null)
+
+        state.borrow(repository, rec)
+        assertEquals("R1 was added to your borrow cart.", state.notice)
+        assertNull(state.error)
+        assertNull(state.addingId)
+        assertEquals(listOf("31"), repository.cart.map { it.book.id })
+
+        state.borrow(repository, rec)
+        assertNull(state.notice)
+        assertEquals("This book is already in your borrow cart.", state.error)
+        assertEquals(1, repository.cart.size)
+
+        // An id that is neither loaded nor numeric cannot be fetched.
+        state.borrow(repository, DashboardRecommendation("x", "Missing", "A", 1, null))
+        assertEquals("The book could not be added to the cart.", state.error)
+        assertEquals(1, repository.cart.size)
     }
 }

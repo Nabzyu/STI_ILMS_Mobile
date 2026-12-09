@@ -50,6 +50,7 @@ fun DashboardOverviewScreen(
     onNavigateToFines: () -> Unit = {},
     onNavigateToClearance: () -> Unit = {},
     onNavigateToSchedule: () -> Unit = {},
+    onNavigateToBookDetail: (String) -> Unit = {},
 ) {
     val repository = rememberLibraryRepository()
     val scope = rememberCoroutineScope()
@@ -73,6 +74,7 @@ fun DashboardOverviewScreen(
     val data = repository.dashboard
     val dashboardError = repository.dashboardError
     var refreshError by remember { mutableStateOf<String?>(null) }
+    val borrow = remember { RecommendationBorrowState() }
 
     ElmsPullRefresh(
         onRefresh = { repository.refreshStudentData() },
@@ -111,6 +113,9 @@ fun DashboardOverviewScreen(
             if (dashboardError != null) {
                 item { ElmsBanner(message = dashboardError, tone = ElmsBannerTone.Error) }
             }
+            if (borrow.notice != null || borrow.error != null) {
+                item { RecommendationBorrowBanners(borrow, onOpenCart = onNavigateToCart) }
+            }
             item {
                 DashboardKpiStrip(
                     data = data,
@@ -121,6 +126,18 @@ fun DashboardOverviewScreen(
                 )
             }
             if (repository.showPushOptInCard) item { PushOptInCard() }
+            item {
+                RecommendationsCard(
+                    data = data,
+                    cartIds = repository.cart.mapTo(mutableSetOf()) { it.book.id },
+                    borrow = borrow,
+                    onBorrow = { book -> scope.launch { borrow.borrow(repository, book) } },
+                    onViewAll = onNavigateToBookCatalog,
+                    onViewDetails = onNavigateToBookDetail,
+                    onViewFines = onNavigateToFines,
+                    onViewMyBooks = onNavigateToMyBooks,
+                )
+            }
             item { CurrentLoanCard(data.currentLoan, onOpenMyBooks = onNavigateToMyBooks) }
             item { BookRequestCard(data.reservation, onOpenRequests = onNavigateToReserveBook) }
             item { PrintServiceCard(data.printRequest, onOpenPrinting = onNavigateToPrintingService) }
