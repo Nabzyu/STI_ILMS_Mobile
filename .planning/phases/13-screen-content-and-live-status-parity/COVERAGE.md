@@ -1,0 +1,1 @@
+No external API integration: Phase 13 only reads the app's own first-party library backend (sti-ormoc-smart-library) through the existing Retrofit client, adding fields and three read-only GETs on that same server (service charges, the public title record, the full dashboard payload); no third-party API, SDK or service is integrated.
