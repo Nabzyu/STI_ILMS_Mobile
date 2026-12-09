@@ -10,8 +10,8 @@ last_mapped_at: 2026-11-12
 
 **Runner:**
 - JUnit 4 (`junit:junit` 4.13.2 via `libs.junit`). Configured in `app/build.gradle.kts` as `testImplementation(libs.junit)`.
-- No Robolectric, MockK, Mockito, MockWebServer, or Turbine is declared.
-- Instrumented test dependencies are declared but unused: `androidx.test.ext:junit`, `espresso-core`, `compose-ui-test-junit4`, and `ui-test-manifest`, all in `app/build.gradle.kts`.
+- No Robolectric, MockK, Mockito, or Turbine is declared.
+- Instrumented tests use `androidx.test.ext:junit`, `compose-ui-test-junit4`, `ui-test-manifest` and `com.squareup.okhttp3:mockwebserver` (same version as OkHttp, `androidTestImplementation` only), all in `app/build.gradle.kts`.
 - Config: no separate test config file. Test runner defaults plus `testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"` in `app/build.gradle.kts`.
 
 **Assertion Library:**
@@ -25,7 +25,7 @@ last_mapped_at: 2026-11-12
 ./gradlew :app:testDebugUnitTest                                  # Run all unit tests
 ./gradlew :app:testDebugUnitTest --tests "*LoginRulesTest*"       # Run one class
 ./gradlew :app:testDebugUnitTest --tests "*CartSyncTest.keepsCartWhenCheckUnavailable"  # One test
-./gradlew :app:connectedDebugAndroidTest                          # Instrumented (none exist yet)
+./gradlew :app:connectedDebugAndroidTest                          # Instrumented (ThemePrefsTest, SignInAndSessionEndTest; needs an emulator)
 ```
 - Watch mode: not configured.
 - Coverage: no JaCoCo task is configured. Run from Android Studio's coverage runner if needed.
@@ -34,7 +34,7 @@ last_mapped_at: 2026-11-12
 
 **Location:**
 - All unit tests are in one flat package: `app/src/test/java/com/example/stismartlib/`. They are not co-located with source.
-- `app/src/androidTest/` exists but is empty. Put instrumented tests there.
+- `app/src/androidTest/java/com/example/stismartlib/` holds `ThemePrefsTest`, `FakeLibraryServer` (a MockWebServer JUnit rule) and `SignInAndSessionEndTest`.
 
 **Naming:**
 - `<Subject>Test.kt` for a unit under test: `LoginRulesTest.kt`, `CartSyncTest.kt`, `PagingTest.kt`, `SessionActivityTrackerTest.kt`.
@@ -151,7 +151,8 @@ Coverage numbers are not produced by a configured task.
 - Not present. `LibraryRepository` and `ApiClient` network paths are untested.
 
 **Instrumented Tests (`app/src/androidTest/`):**
-- Directory exists and is empty. Dependencies are declared (Espresso, Compose UI test). No tests run.
+- `ThemePrefsTest`: the theme save path on a real device.
+- `SignInAndSessionEndTest`: three Compose UI tests against `FakeLibraryServer` (MockWebServer wired through `ApiClient.apiOverride`): sign-in reaches the dashboard, a 401 `SESSION_EXPIRED` returns to sign-in with identity cleared and the theme kept, and the top bar has one Notifications button and no Messages button.
 
 **E2E Tests:**
 - Not used.
@@ -205,7 +206,7 @@ fun refreshStopsAtTheLastServerPage() = runBlocking {
 
 - No tests for `LibraryRepository`, `ApiClient`, `SessionStore`, or any Composable.
 - No coverage reporting configured.
-- Instrumented and Compose UI test dependencies are declared but unused. The `androidTest` directory is empty.
+- Instrumented tests cover only sign-in, server session end, the top bar and the theme save path. The new-device code step, staff refusal and the 30-day refresh path have no instrumented test.
 - `app/build.gradle.kts` does not set `testOptions` for Robolectric or resources, so Android framework classes cannot be used in unit tests without refactoring.
 
 ---

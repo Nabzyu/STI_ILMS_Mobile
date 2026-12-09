@@ -41,7 +41,7 @@ Back to [index](README.md).
 
 ## Tests
 
-Unit tests only (`app/src/test/java/com/example/stismartlib/`):
+Unit tests (`app/src/test/java/com/example/stismartlib/`, run on the JVM):
 - `ApiConfigTest` — base URL ends with `/` and equals the hosted web API.
 - `UserTypeTest` — server-role mapping, including admin and staff aliases and null.
 - `LoginRulesTest` — school ID rule, 6-digit code check and new-password rule.
@@ -49,10 +49,40 @@ Unit tests only (`app/src/test/java/com/example/stismartlib/`):
 - `SessionErrorsTest` — which codes end a session, 401 handling, sign-in error copy.
 - `LoginChallengeSaverTest` — the code step survives rotation; nothing else is saved.
 - `SessionActivityTrackerTest` — 10-minute idle limit and 30-second ping throttle.
+- `ThemeModeTest` — theme storage words, System fallback for missing or unknown values, and that the controller saves each change.
 
-The repositories are covered by `LogoutClearsStateTest`, `RefreshStudentDataTest`, `SignOutRevokeTest`, `SessionEndMappingTest`, `UnsupportedAccountTest`, `CartFlowTest`, `ProfileSaveTest`, `PrintingGuardsTest` and `LibraryRepositoryFacadeTest`, all on the `routedLibraryApi` stub; there is still no MockWebServer or Robolectric in the project.
+The repositories are covered by `LogoutClearsStateTest`, `RefreshStudentDataTest`, `SignOutRevokeTest`, `SessionEndMappingTest`, `UnsupportedAccountTest`, `CartFlowTest`, `ProfileSaveTest`, `PrintingGuardsTest` and `LibraryRepositoryFacadeTest`, all on the `routedLibraryApi` stub; the instrumented tests below use MockWebServer instead. There is no Robolectric in the project.
 
-No instrumented tests exist, though the Espresso / Compose UI test dependencies are declared.
+### Instrumented tests
+
+Location: `app/src/androidTest/java/com/example/stismartlib/`. They run on an emulator or device, not on the JVM.
+
+- `ThemePrefsTest` — the real-device save path for the theme: prefs round trip, a controller change reaching disk, and the saved mode as the controller's starting mode.
+- `SignInAndSessionEndTest` — drives the real app against a fake API:
+  - `signInReachesDashboard`: signing in as the made-up account lands on the dashboard; the stored token and the repository session match.
+  - `sessionEndReturnsToSignIn`: with Dark saved, a 401 `SESSION_EXPIRED` reply returns the app to the sign-in screen with its "session has ended" message, stored token and session cleared, identity reset, the screen still dark and the saved theme kept. It also proves the auth interceptor ran, because a session only ends when the failing request carried the stored token.
+  - `topBarHasOneNotificationsAndNoMessages`: the dashboard top bar has exactly one Notifications button and no Messages button (guards CLN-06).
+- `FakeLibraryServer` — a JUnit rule holding a MockWebServer (4.12.0, same version as the app's OkHttp, `androidTestImplementation` only). It is wired through the internal `ApiClient.apiOverride` seam with the app's own interceptors, so requests travel through the real Retrofit/OkHttp stack while release code and the release base URL stay untouched.
+
+Run them with the camera-less AVD:
+
+```bash
+# start the emulator in the background, then wait for sys.boot_completed = 1
+$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe -avd Pixel_5 -camera-back none -camera-front none -no-snapshot
+MSYS_NO_PATHCONV=1 $LOCALAPPDATA/Android/Sdk/platform-tools/adb.exe shell getprop sys.boot_completed
+
+./gradlew :app:connectedDebugAndroidTest --console=plain
+# one test
+./gradlew :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.example.stismartlib.SignInAndSessionEndTest#signInReachesDashboard" --console=plain
+```
+
+Results are written to `app/build/outputs/androidTest-results/connected/debug/`. The connected task uninstalls the app afterwards.
+
+Rules for these tests:
+- Made-up data only (`TEST0001`, `Test Student`, `test-token`, `test-password`). Never the production API, a real account or student data.
+- Teardown signs out while the fake server is still wired, then clears the override, then shuts the server down. Clearing the override first would send the sign-out revoke to production.
+- The floor plan and cover images still use the production host, so a new flow must not open them without extending the seam.
+- Not covered yet: the new-device code step, staff refusal and the 30-day refresh path.
 
 ## Device checks against production
 

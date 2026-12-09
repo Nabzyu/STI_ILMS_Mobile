@@ -19,7 +19,6 @@ Updated 2026-11-12 for branch `feat/october-features`: print submit, mark-as-rea
 - **401 without a code** is mapped to `INVALID_CREDENTIALS` ("Invalid student ID or password.") on any endpoint and does not clear the session. Correct behaviour depends on the server sending `JWT_INVALID`/`JWT_REQUIRED` codes.
 - **Session cleared but UI stays** — when `unwrap` clears the stored session on a JWT/deactivation code, the in-memory session and current screen remain until navigation or restart.
 - **Launch splash and window background follow the phone's system theme**, not the saved choice. The app's own screens show the saved theme from their first frame (accepted limit, D-04 amendment 2026-12-08).
-- **Messages and Notifications top-bar icons** go to the same screen and show the same count.
 
 - **Phone push waits for John's deploy.** Production has no `push/phone` routes yet, so the opt-in card and the Profile switch stay hidden in release builds. After he deploys: run E1 (a real send against production) and the server half of E7. D-24 stays a known limit until PR #39 deploys: today's server ends the phone session when the same student signs in on the web, which also stops phone push until the next phone sign-in re-registers it (D-14).
 
@@ -30,5 +29,5 @@ Updated 2026-11-12 for branch `feat/october-features`: print submit, mark-as-rea
 
 ## Build / dependency notes
 
-- No instrumented tests; repository and mapping logic are untested.
+- Instrumented tests cover sign-in and a server session end against a fake API (MockWebServer). The new-device code step, staff refusal and the 30-day refresh path are not covered yet.
 - Source directories don't match package names (see [Architecture](architecture.md#source-layout)).
