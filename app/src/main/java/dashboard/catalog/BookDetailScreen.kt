@@ -33,7 +33,7 @@ import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.CatalogDetails
 import com.example.stismartlib.data.models.FineStatus
-import com.example.stismartlib.data.models.apaCitation
+import com.example.stismartlib.data.buildApaBookReference
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.AppDialog
 import com.example.stismartlib.ui.components.AppDialogType
@@ -262,19 +262,20 @@ fun BookDetailScreen(
         }
     }
 
+    val reference = buildApaBookReference(book.author, book.yearPublished, book.title, book.publisher)
     AppDialog(
         visible = showApaCitation,
         onDismiss = { showApaCitation = false },
         type = AppDialogType.INFO,
-        title = "APA Citation",
-        message = book.apaCitation(),
-        confirmText = "Copy",
+        title = "APA 7th Edition reference",
+        message = reference,
+        confirmText = "Copy to clipboard",
         dismissText = "Close",
         onConfirm = {
-            clipboard.setText(AnnotatedString(book.apaCitation()))
+            clipboard.setText(AnnotatedString(reference))
             // Android 13+ shows its own clipboard confirmation; avoid a duplicate.
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                Toast.makeText(context, "Reference copied", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
             }
             showApaCitation = false
         }

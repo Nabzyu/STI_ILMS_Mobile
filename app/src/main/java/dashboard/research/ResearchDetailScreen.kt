@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.stismartlib.data.models.apaCitation
+import com.example.stismartlib.data.buildApaResearchReference
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.AppDialog
 import com.example.stismartlib.ui.components.AppDialogType
@@ -52,6 +52,7 @@ fun ResearchDetailScreen(
         repository.findOrFetchResearch(researchId)
     }
     val item = (loaded as? DetailLoad.Ready)?.item
+    val reference = item?.let { buildApaResearchReference(it.author, it.yearPublished, it.title, it.department) }.orEmpty()
 
     if (item == null) {
         DetailFallback(loaded, notFoundText = "Research not found.", onBack = onBack)
@@ -94,15 +95,15 @@ fun ResearchDetailScreen(
         visible = showApaCitation,
         onDismiss = { showApaCitation = false },
         type = AppDialogType.INFO,
-        title = "APA Citation",
-        message = item.apaCitation(),
-        confirmText = "Copy",
+        title = "APA 7th Edition reference",
+        message = reference,
+        confirmText = "Copy to clipboard",
         dismissText = "Close",
         onConfirm = {
-            clipboard.setText(AnnotatedString(item.apaCitation()))
+            clipboard.setText(AnnotatedString(reference))
             // Android 13+ shows its own clipboard confirmation; avoid a duplicate.
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                Toast.makeText(context, "Reference copied", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
             }
             showApaCitation = false
         }

@@ -269,6 +269,7 @@ class CatalogRepository(
         abstract = abstractText.orEmpty(),
         shelfLocation = shelfLocation.orEmpty().ifBlank { "—" },
         adviser = adviser.orEmpty(),
+        department = department.orEmpty(),
     )
 
     /**

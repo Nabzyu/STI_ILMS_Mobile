@@ -110,6 +110,8 @@ data class Research(
     val schoolName: String = "STI College",
     val coverColor: Long = 0xFF2B8A3E,
     val adviser: String = "",
+    /** The server's raw department; [category] falls back to "Research" when it is blank. */
+    val department: String = "",
 )
 
 data class BorrowingRecord(
@@ -537,14 +539,6 @@ data class AttendancePass(
     val qrBitmap: Bitmap? = null,
     val history: List<AttendanceVisit> = emptyList(),
 )
-
-fun Book.apaCitation(): String {
-    return "$author ($yearPublished). $title. $publisher."
-}
-
-fun Research.apaCitation(): String {
-    return "$author ($yearPublished). $title. $schoolName."
-}
 
 fun Book.availabilityLabel(): String =
     if (availableCopies > 0) "$availableCopies of $totalCopies available" else "Unavailable"
