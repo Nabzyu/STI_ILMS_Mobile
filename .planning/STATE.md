@@ -4,7 +4,7 @@ current_phase: 12
 current_phase_name: Account and Sign-in Parity
 current_plan: 4
 status: executing
-stopped_at: Completed 12-03-PLAN.md
+stopped_at: "12-04 paused at Task 3 device checkpoint (Ethan deferred 2026-12-09); Tasks 1-2 committed 4b956ac, ca981cb; no 12-04-SUMMARY yet"
 last_updated: "2026-12-09T15:05:49.643Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 12 execution started
@@ -32,7 +32,7 @@ Current Plan: 4
 Total Plans in Phase: 4
 Phase: 12 (Account and Sign-in Parity) — EXECUTING
 Plan: 4 of 4
-Status: Ready to execute
+Status: Paused at 12-04 Task 3 (device check by Ethan, deferred). Resume: Ethan runs steps 2-6, then continuation agent writes 12-04-SUMMARY, then phase review and verification.
 Last activity: 2026-12-09 — Phase 12 execution started
 
 Progress: [████░░░░░░] 35%
