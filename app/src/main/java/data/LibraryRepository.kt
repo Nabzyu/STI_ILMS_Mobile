@@ -232,6 +232,8 @@ class LibraryRepository(
     val inLibraryError: String? get() = lists.inLibraryError
     val librarySchedule: LibrarySchedule? get() = lists.librarySchedule
     val dashboardSummary: DashboardSummary? get() = lists.dashboardSummary
+    val dashboard: DashboardData? get() = lists.dashboard
+    val dashboardError: String? get() = lists.dashboardError
     val notifications get() = lists.notifications
     val notificationsError: String? get() = lists.notificationsError
     val attendancePass: AttendancePass? get() = lists.attendancePass
@@ -241,6 +243,9 @@ class LibraryRepository(
 
     /** Preview / demo seed; not used by production API flows. */
     fun applyPreviewDashboardSummary(summary: DashboardSummary) = lists.applyPreviewDashboardSummary(summary)
+
+    /** Preview / demo seed; not used by production API flows. */
+    fun applyPreviewDashboard(data: DashboardData?) = lists.applyPreviewDashboard(data)
 
     /** Preview / demo seed; not used by production API flows. */
     fun applyPreviewClearance(standing: ClearanceStanding) = lists.applyPreviewClearance(standing)
@@ -288,8 +293,8 @@ class LibraryRepository(
         }
     }
 
-    /** Occupancy and the current announcement; the dashboard hides them while this is null. */
-    suspend fun loadDashboardSummary() = lists.loadDashboardSummary()
+    /** The web's dashboard payload (counts and cards); a failure keeps the last data and sets [dashboardError]. */
+    suspend fun loadDashboard() = lists.loadDashboard()
 
     /** Opening hours and closures; screens hide the schedule while this is null. */
     suspend fun loadLibrarySchedule() = lists.loadLibrarySchedule()
@@ -426,7 +431,7 @@ class LibraryRepository(
                 { printing.loadPrintHistory() },
                 { printing.loadPrintReceipts() },
                 { lists.loadLibrarySchedule() },
-                { lists.loadDashboardSummary() },
+                { lists.loadDashboard() },
                 { lists.loadAttendancePass() },
             )
             // Not one of the lists and not awaited: a slow FCM register must not hold the loading spinner.

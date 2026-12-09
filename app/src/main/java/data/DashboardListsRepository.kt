@@ -87,6 +87,11 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         private set
     var dashboardSummary by mutableStateOf<DashboardSummary?>(null)
         private set
+    /** The web's whole dashboard payload; null until the first load (and after sign-out). */
+    var dashboard by mutableStateOf<DashboardData?>(null)
+        private set
+    var dashboardError by mutableStateOf<String?>(null)
+        private set
     val notifications = mutableStateListOf<NotificationItem>()
     var notificationsError by mutableStateOf<String?>(null)
         private set
@@ -102,6 +107,11 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     /** Preview / demo seed; not used by production API flows. */
     fun applyPreviewDashboardSummary(summary: DashboardSummary) {
         dashboardSummary = summary
+    }
+
+    /** Preview / demo seed; not used by production API flows. */
+    fun applyPreviewDashboard(data: DashboardData?) {
+        dashboard = data
     }
 
     /** Preview / demo seed; not used by production API flows. */
@@ -305,9 +315,19 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         }
     }
 
-    /** Occupancy and the current announcement; the dashboard hides them while this is null. */
-    suspend fun loadDashboardSummary() = withContext(Dispatchers.IO) {
-        auth.tracked(fetch = { ApiClient.unwrap(ApiClient.api.userDashboard()).toSummary() }) { dashboardSummary = it }
+    /**
+     * The web's dashboard payload. A failed load keeps the last data and sets [dashboardError]; one reply also
+     * feeds [dashboardSummary] so the occupancy and announcement cards need no second request.
+     */
+    suspend fun loadDashboard() = withContext(Dispatchers.IO) {
+        auth.tracked(
+            fetch = { ApiClient.unwrap(ApiClient.api.userDashboard()) },
+            setError = { dashboardError = it },
+            fallback = "The dashboard could not be loaded.",
+        ) { dto ->
+            dashboard = dto.toDashboardData()
+            dashboardSummary = dto.toSummary()
+        }
     }
 
     /** Opening hours and closures; screens hide the schedule while this is null. */
@@ -520,6 +540,8 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         fineReceiptsError = null
         librarySchedule = null
         dashboardSummary = null
+        dashboard = null
+        dashboardError = null
         myBooks.clear()
         myBooksError = null
         inLibraryUses.clear()

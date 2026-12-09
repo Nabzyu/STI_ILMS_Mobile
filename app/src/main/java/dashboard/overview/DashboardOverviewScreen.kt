@@ -28,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,12 +43,14 @@ import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.BorrowStatus
 import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.PrintStatus
+import com.example.stismartlib.data.LiveRefresh
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.dashboard.schedule.LibraryHoursCard
 import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.ElmsListRow
+import com.example.stismartlib.ui.components.ElmsLoadingBlock
 import com.example.stismartlib.ui.components.ElmsPillTab
 import com.example.stismartlib.ui.components.ElmsPullRefresh
 import com.example.stismartlib.ui.components.ElmsSectionCard
@@ -60,6 +63,8 @@ import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.theme.AccentYellow
 import com.example.stismartlib.ui.theme.ElmsCyan
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
 fun DashboardOverviewScreen(
@@ -73,22 +78,28 @@ fun DashboardOverviewScreen(
     onNavigateToNotifications: () -> Unit,
     onLogout: () -> Unit,
     onNavigateToFloorPlan: () -> Unit = {},
+    onNavigateToCart: () -> Unit = {},
+    onNavigateToMyBooks: () -> Unit = {},
+    onNavigateToFines: () -> Unit = {},
 ) {
     val repository = rememberLibraryRepository()
-    if (repository.session.userType == UserType.FACULTY) {
-        ElmsPullRefresh(
-            onRefresh = { runCatching { repository.loadDashboardSummary() } },
-            onRefreshError = {},
-        ) {
-            FacultyOverview(
-                schedule = repository.librarySchedule,
-                summary = repository.dashboardSummary,
-                onViewMap = onNavigateToFloorPlan,
-            )
+    val scope = rememberCoroutineScope()
+    // The web refreshes the dashboard every 5 s while visible (usePaymentUpdates(load, 5000)).
+    LiveRefresh(accountId = repository.session.accountId, everyMs = DASHBOARD_REFRESH_MS) { repository.loadDashboard() }
+    val reload: () -> Unit = {
+        scope.launch {
+            try {
+                repository.loadDashboard()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // tracked() already put the failure in dashboardError.
+            }
         }
-        return
     }
 
+    val data = repository.dashboard
+    val dashboardError = repository.dashboardError
     val activeLoans = repository.borrowingHistory.filter {
         it.borrowStatus == BorrowStatus.BORROWED || it.borrowStatus == BorrowStatus.OVERDUE
     }
@@ -111,6 +122,16 @@ fun DashboardOverviewScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        if (data == null) {
+            item {
+                if (dashboardError == null) {
+                    ElmsLoadingBlock()
+                } else {
+                    DashboardUnavailable(error = dashboardError, onRetry = reload)
+                }
+            }
+            return@LazyColumn
+        }
         if (refreshError != null) {
             item {
                 ElmsBanner(message = refreshError.orEmpty(), tone = ElmsBannerTone.Error)
@@ -120,19 +141,31 @@ fun DashboardOverviewScreen(
                 ElmsBanner(message = "Some of your library data could not be refreshed.", tone = ElmsBannerTone.Error)
             }
         }
-        if (repository.showPushOptInCard) item { PushOptInCard() }
-
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ElmsPillTab(label = "Dashboard", selected = true, onClick = {})
-                ElmsPillTab(
-                    label = "Updates",
-                    selected = false,
-                    onClick = onNavigateToNotifications,
-                    count = unread.takeIf { it > 0 }
-                )
-            }
+            DashboardHeader(
+                data = data,
+                cartCount = repository.cart.size,
+                userType = repository.session.userType,
+                onBrowseCatalog = onNavigateToBookCatalog,
+                onBrowseResearch = onNavigateToResearchCatalog,
+                onOpenCart = onNavigateToCart,
+                onRefresh = reload,
+            )
         }
+        // A later failed load keeps the last data on screen under this banner.
+        if (dashboardError != null) {
+            item { ElmsBanner(message = dashboardError, tone = ElmsBannerTone.Error) }
+        }
+        item {
+            DashboardKpiStrip(
+                data = data,
+                onLoans = onNavigateToMyBooks,
+                onRequests = onNavigateToReserveBook,
+                onUnread = onNavigateToNotifications,
+                onFines = onNavigateToFines,
+            )
+        }
+        if (repository.showPushOptInCard) item { PushOptInCard() }
 
         repository.dashboardSummary?.let { summary ->
             item { LibraryPulseCards(summary) }
@@ -408,6 +441,23 @@ fun DashboardOverviewScreen(
             Spacer(modifier = Modifier.height(24.dp))
         }
     }
+    }
+}
+
+private const val DASHBOARD_REFRESH_MS = 5_000L
+
+@Composable
+private fun DashboardUnavailable(error: String, onRetry: () -> Unit) {
+    ElmsSectionCard {
+        Text(
+            "Dashboard unavailable",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        ElmsBanner(message = error, tone = ElmsBannerTone.Error)
+        Spacer(modifier = Modifier.height(12.dp))
+        PortalButton(text = "Try again", onClick = onRetry, leadingIcon = Lucide.RotateCcw)
     }
 }
 

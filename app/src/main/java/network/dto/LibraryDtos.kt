@@ -116,10 +116,109 @@ data class CatalogCopyDto(
     val barcodeImageData: String? = null,
 )
 
-/** `GET dashboard` (Student/Faculty); only the fields the app shows. */
+/** `GET dashboard` (Student/Faculty): the web's `UserDashboardData`. Every field is optional so a partial reply still parses; the account's school ID is already in the session and is not parsed again. */
 data class UserDashboardDto(
+    val clearanceSchedule: DashboardClearanceScheduleDto? = null,
+    val generatedAt: String? = null,
+    val user: DashboardUserDto? = null,
+    val profile: DashboardProfileDto? = null,
+    val summary: DashboardSummaryCountsDto? = null,
     val occupancy: OccupancyDto? = null,
     val announcement: AnnouncementDto? = null,
+    val currentLoan: DashboardLoanDto? = null,
+    val reservation: DashboardReservationDto? = null,
+    val printRequest: DashboardPrintDto? = null,
+    val latestNotification: DashboardNotificationDto? = null,
+    val recentHistory: List<DashboardHistoryDto>? = null,
+    val recommendations: List<DashboardRecommendationDto>? = null,
+)
+
+data class DashboardClearanceScheduleDto(val deadlineAt: String? = null)
+
+data class DashboardUserDto(val name: String? = null, val program: String? = null, val role: String? = null)
+
+data class DashboardProfileDto(
+    val name: String? = null,
+    val seatCapacity: Int? = null,
+    val mapPath: String? = null,
+    val schedule: List<DashboardDayDto>? = null,
+    val nextClosure: DashboardClosureDto? = null,
+)
+
+/** `day` is 1 = Monday to 7 = Sunday. */
+data class DashboardDayDto(
+    val day: Int? = null,
+    val isOpen: Boolean? = null,
+    val opensAt: String? = null,
+    val closesAt: String? = null,
+)
+
+data class DashboardClosureDto(val date: String? = null, val reason: String? = null)
+
+data class DashboardSummaryCountsDto(
+    val activeLoans: Int? = null,
+    val activeBookCount: Int? = null,
+    val borrowingLimit: Int? = null,
+    val activeReservations: Int? = null,
+    val unreadNotifications: Int? = null,
+    val outstandingFines: Double? = null,
+    val clearanceStatus: String? = null,
+    val clearanceComputedStatus: String? = null,
+)
+
+data class DashboardLoanDto(
+    val id: Long? = null,
+    val title: String? = null,
+    val author: String? = null,
+    val barcode: String? = null,
+    val shelfLocation: String? = null,
+    val status: String? = null,
+    val dueAt: String? = null,
+    val coverPath: String? = null,
+)
+
+data class DashboardReservationDto(
+    val id: Long? = null,
+    val title: String? = null,
+    val coverPath: String? = null,
+    val queuePosition: Int? = null,
+    val status: String? = null,
+    val pickupDeadline: String? = null,
+)
+
+data class DashboardPrintDto(
+    val id: Long? = null,
+    val fileName: String? = null,
+    val copies: Int? = null,
+    val printType: String? = null,
+    val cost: Double? = null,
+    val status: String? = null,
+    val createdAt: String? = null,
+)
+
+data class DashboardNotificationDto(
+    val id: Long? = null,
+    val title: String? = null,
+    val message: String? = null,
+    val type: String? = null,
+    val actionPath: String? = null,
+    val createdAt: String? = null,
+)
+
+data class DashboardHistoryDto(
+    val id: Long? = null,
+    val title: String? = null,
+    val coverPath: String? = null,
+    val status: String? = null,
+    val eventAt: String? = null,
+)
+
+data class DashboardRecommendationDto(
+    val id: Long? = null,
+    val title: String? = null,
+    val author: String? = null,
+    val availableCopies: Int? = null,
+    val coverPath: String? = null,
 )
 
 data class OccupancyDto(val current: Int? = null, val capacity: Int? = null)
