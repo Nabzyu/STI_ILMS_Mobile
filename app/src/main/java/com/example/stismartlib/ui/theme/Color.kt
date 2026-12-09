@@ -3,24 +3,19 @@ package com.example.stismartlib.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * SmartLib design tokens — aligned with STI-College-Library-System (JohnBazty/StiOrmocLibrary apps/web).
- * Brand navy for interactive states and light-mode ink; yellow STI mark; white/navy surfaces.
- *
- * Source of truth (web `index.css`):
- *   --sl-brand / --sl-text (light): #003399
- *   --sl-accent: #FFF200
- *   dark --sl-bg: #000d2b, --sl-bg-elevated: #001a4d, --sl-text: #f7f9ff
- *   errors #b42318 (dark #ffb4ab), success #166534
+ * SmartLib design tokens, mapped to the web's `apps/web/src/index.css` on web main (34dac1a).
+ * Brand #0b5ea2; light bg #f7f9fc, text #1e293b; dark bg #14151b, elevated #1e202b, text #e9eef8;
+ * error #b42318 (dark #dc2626), success #166534. Yellow is the STI mark accent.
  */
 
-/** Brand primary — STI navy */
-val StiBrandBlue = Color(0xFF003399)
-val StiBrandBlueSoft = Color(0x0D003399)   // ~5% — muted fills
-val StiBrandBlueMedium = Color(0x1A003399) // ~10%
-val StiBrandBlueStrong = Color(0x66003399) // ~40%
+/** Brand primary — web --sl-brand */
+val StiBrandBlue = Color(0xFF0B5EA2)
+val StiBrandBlueSoft = Color(0x0D0B5EA2)   // ~5% — muted fills
+val StiBrandBlueMedium = Color(0x1A0B5EA2) // ~10%
+val StiBrandBlueStrong = Color(0x660B5EA2) // ~40%
 
 /**
- * @deprecated Name kept for call-site compatibility; value is STI navy, not eLMS cyan.
+ * @deprecated Name kept for call-site compatibility; value is the web brand blue, not eLMS cyan.
  * Prefer [StiBrandBlue] in new code.
  */
 val ElmsCyan = StiBrandBlue
@@ -35,21 +30,21 @@ val AccentYellow10 = Color(0x1AFFF200)
 val AccentYellow35 = Color(0x59FFF200)
 val AccentYellow40 = Color(0x66FFF200)
 
-/** Ink on yellow surfaces — same as brand (web rule: yellow fill → navy text) */
+/** Ink on yellow surfaces — same as brand (web rule: yellow fill → brand text) */
 val StiMarkBlue = StiBrandBlue
 
 /** @deprecated Prefer StiBrandBlue / ElmsCyan; kept as alias for gradual migration */
 val PrimaryBlue = StiBrandBlue
 val PrimaryBlue5 = StiBrandBlueSoft
 val PrimaryBlue10 = StiBrandBlueMedium
-val PrimaryBlue15 = Color(0x26003399)
-val PrimaryBlue20 = Color(0x33003399)
-val PrimaryBlue45 = Color(0x73003399)
-val PrimaryBlue50 = Color(0x80003399)
-val PrimaryBlue60 = Color(0x99003399)
-val PrimaryBlue65 = Color(0xA6003399)
-val PrimaryBlue70 = Color(0xB3003399)
-val PrimaryBlue90 = Color(0xE6003399)
+val PrimaryBlue15 = Color(0x260B5EA2)
+val PrimaryBlue20 = Color(0x330B5EA2)
+val PrimaryBlue45 = Color(0x730B5EA2)
+val PrimaryBlue50 = Color(0x800B5EA2)
+val PrimaryBlue60 = Color(0x990B5EA2)
+val PrimaryBlue65 = Color(0xA60B5EA2)
+val PrimaryBlue70 = Color(0xB30B5EA2)
+val PrimaryBlue90 = Color(0xE60B5EA2)
 
 val SuccessGreen = Color(0xFF166534)
 val WarningYellow = AccentYellow
@@ -91,27 +86,27 @@ val DarkSemanticColors = SemanticColors(
 )
 
 /* —— Light surfaces (web :root) —— */
-val LightBackground = Color(0xFFFFFFFF)
-val LightSurface = Color(0xFFFFFFFF)
-val LightSurfaceVariant = Color(0x0D003399) // brand @ 5%
-val LightOnSurface = Color(0xFF003399)
-val LightOnSurfaceVariant = Color(0xA6003399) // brand @ ~65%
-val LightOutline = Color(0x26003399) // brand @ ~15%
-val LightOutlineStrong = Color(0x40003399)
-val LightPlaceholder = Color(0x66003399)
+val LightBackground = Color(0xFFF7F9FC) // --sl-bg
+val LightSurface = Color(0xFFFFFFFF) // --sl-bg-elevated
+val LightSurfaceVariant = Color(0xFFF1F5F9) // --sl-bg-subtle
+val LightOnSurface = Color(0xFF1E293B) // --sl-text
+val LightOnSurfaceVariant = Color(0xFF475569) // --sl-text-secondary
+val LightOutline = Color(0x1F132A3F) // --sl-border, 12%
+val LightOutlineStrong = Color(0x3D132A3F) // 24%
+val LightPlaceholder = Color(0xFF64748B) // --sl-text-muted
 val LightInput = Color(0xFFFFFFFF)
 val CardShadow = Color(0x14000000)
 
 /* —— Dark surfaces (web html.dark) —— */
-val DarkBackground = Color(0xFF000D2B)
-val DarkSurface = Color(0xFF001A4D)
-val DarkSurfaceVariant = Color(0xFF142C5B) // web --sl-bg-muted (white 8%) over #001a4d
-val DarkOnSurface = Color(0xFFF7F9FF)
-val DarkOnSurfaceMuted = Color(0xE0F7F9FF) // ~88%
-val DarkOnSurfaceSubtle = Color(0xB8F7F9FF) // ~72%
-val DarkBorder = Color(0x2EFFFFFF) // ~18%
-val DarkInput = Color(0xFF001433)
-val DarkFocusFill = Color(0xFF002266)
+val DarkBackground = Color(0xFF14151B)
+val DarkSurface = Color(0xFF1E202B)
+val DarkSurfaceVariant = Color(0xFF2C2D38) // --sl-bg-subtle, white 6% over #1e202b
+val DarkOnSurface = Color(0xFFE9EEF8)
+val DarkOnSurfaceMuted = Color(0xC7F7F9FF) // --sl-text-secondary, 78%
+val DarkOnSurfaceSubtle = Color(0x99F7F9FF) // --sl-text-muted, 60%
+val DarkBorder = Color(0x24FFFFFF) // 14%
+val DarkInput = Color(0xFF14151B)
+val DarkFocusFill = Color(0x333892E0) // dark --sl-brand-soft
 
 /* Legacy brand aliases → SmartLib light semantics */
 val BrandMutedBg = StiBrandBlueSoft
@@ -119,5 +114,5 @@ val BrandBorder = LightOutline
 val BrandBorderSoft = LightOutline
 val BrandBorderStrong = LightOutlineStrong
 val BrandTextMuted = LightOnSurfaceVariant
-val BrandTextSubtle = Color(0x66003399)
+val BrandTextSubtle = Color(0x660B5EA2)
 val BrandPlaceholder = LightPlaceholder

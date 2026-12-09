@@ -53,9 +53,9 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceMuted,
     outline = DarkBorder,
-    outlineVariant = Color(0x2EFFFFFF),
-    error = Color(0xFFFFB4AB),
-    onError = DarkBackground
+    outlineVariant = DarkBorder,
+    error = DarkErrorRed,
+    onError = Color.White
 )
 
 @Composable

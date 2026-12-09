@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,13 +44,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -64,9 +69,10 @@ import com.example.stismartlib.ui.theme.StiYellow
 import com.example.stismartlib.data.StatusTone
 import com.example.stismartlib.data.resolveStatusTone
 import com.example.stismartlib.data.statusBadgeLabel
+import com.example.stismartlib.ui.theme.ErrorRed
 import com.example.stismartlib.ui.theme.SuccessGreen
 import com.example.stismartlib.ui.theme.ToneColors
-import com.example.stismartlib.ui.theme.WarningOrange
+import com.example.stismartlib.ui.theme.WarningAccent
 import com.example.stismartlib.ui.theme.semanticColors
 
 val ShapeXl = RoundedCornerShape(12.dp)
@@ -188,46 +194,71 @@ fun StatCard(
     note: String? = null,
     icon: ImageVector,
     highlight: Boolean = false,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    tone: StatusTone? = null,
 ) {
-    SectionCard(modifier = modifier, contentPadding = 16.dp) {
-        Row(verticalAlignment = Alignment.Top) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    label,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    value,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (note != null) {
-                    Spacer(modifier = Modifier.height(4.dp))
+    val colors = tone?.let { toneColors(it) }
+    // The web draws a left accent for warning and error cards only.
+    val accent = when (tone) {
+        StatusTone.Warning -> WarningAccent
+        StatusTone.Error -> ErrorRed
+        else -> null
+    }
+    SectionCard(modifier = modifier, contentPadding = 0.dp) {
+        Box {
+            Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(16.dp)) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        note,
+                        label,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        value,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (note != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            note,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(ShapeXl)
+                        .background(
+                            when {
+                                colors != null -> colors.soft
+                                highlight -> AccentYellow35
+                                else -> MaterialTheme.colorScheme.surfaceVariant
+                            }
+                        )
+                        .padding(10.dp)
+                ) {
+                    Icon(
+                        icon,
+                        contentDescription = null,
+                        tint = when {
+                            colors != null -> colors.icon
+                            highlight -> StiMarkBlue
+                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.size(18.dp)
                     )
                 }
             }
-            Box(
-                modifier = Modifier
-                    .clip(ShapeXl)
-                    .background(if (highlight) AccentYellow35 else MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(10.dp)
-            ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = if (highlight) StiMarkBlue else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(18.dp)
-                )
+            if (accent != null) {
+                Box(Modifier.matchParentSize()) {
+                    Box(Modifier.width(3.dp).fillMaxHeight().background(accent))
+                }
             }
         }
     }
@@ -428,44 +459,55 @@ fun ElmsBanner(
     tone: ElmsBannerTone = ElmsBannerTone.Error,
     modifier: Modifier = Modifier,
     title: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
 ) {
-    val bg = when (tone) {
-        ElmsBannerTone.Error -> MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
-        ElmsBannerTone.Success -> SuccessGreenSoft
-        ElmsBannerTone.Info -> MaterialTheme.colorScheme.surfaceVariant
-        ElmsBannerTone.Warning -> WarningOrangeSoft
+    val semantic = MaterialTheme.semanticColors
+    // Web NoticeBanner: error and success are solid fills with white text; warning and info are soft fills.
+    val bg: Color
+    val border: Color
+    val fg: Color
+    when (tone) {
+        ElmsBannerTone.Error -> {
+            bg = MaterialTheme.colorScheme.error; border = bg; fg = Color.White
+        }
+        ElmsBannerTone.Success -> {
+            bg = SuccessGreen; border = bg; fg = Color.White
+        }
+        ElmsBannerTone.Warning -> {
+            val warning = MaterialTheme.semanticColors.warning
+            bg = warning.soft; border = warning.ring; fg = warning.ink
+        }
+        ElmsBannerTone.Info -> {
+            bg = semantic.info.soft; border = semantic.info.ring; fg = MaterialTheme.colorScheme.onSurface
+        }
     }
-    val fg = when (tone) {
-        ElmsBannerTone.Error -> MaterialTheme.colorScheme.error
-        ElmsBannerTone.Success -> SuccessGreen
-        ElmsBannerTone.Info -> MaterialTheme.colorScheme.onSurface
-        ElmsBannerTone.Warning -> MaterialTheme.colorScheme.onSurface
-    }
-    val borderColor = when (tone) {
-        ElmsBannerTone.Warning -> WarningOrange.copy(alpha = 0.5f)
-        else -> fg.copy(alpha = 0.25f)
+    val icon = when (tone) {
+        ElmsBannerTone.Error -> Lucide.CircleAlert
+        ElmsBannerTone.Success -> Lucide.CircleCheck
+        ElmsBannerTone.Warning -> Lucide.TriangleAlert
+        ElmsBannerTone.Info -> Lucide.Info
     }
     Row(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
+            .semantics { liveRegion = LiveRegionMode.Polite }
             .clip(ShapeXl)
             .background(bg)
-            .border(1.dp, borderColor, ShapeXl)
+            .border(1.dp, border, ShapeXl)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        if (tone == ElmsBannerTone.Warning) {
-            Icon(
-                imageVector = Lucide.TriangleAlert,
-                contentDescription = null,
-                tint = WarningOrange,
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .size(16.dp),
-            )
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = fg,
+            modifier = Modifier
+                .padding(top = 1.dp)
+                .size(18.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
             if (!title.isNullOrBlank()) {
                 Text(
                     text = title,
@@ -480,12 +522,14 @@ fun ElmsBanner(
                 fontSize = 13.sp,
                 fontWeight = if (title.isNullOrBlank()) FontWeight.SemiBold else FontWeight.Normal,
             )
+            if (actionLabel != null && onAction != null) {
+                TextButton(onClick = onAction) {
+                    Text(actionLabel, color = fg, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
         }
     }
 }
-
-private val SuccessGreenSoft = SuccessGreen.copy(alpha = 0.1f)
-private val WarningOrangeSoft = WarningOrange.copy(alpha = 0.12f)
 
 @Composable
 fun ElmsEmptyState(
@@ -493,7 +537,8 @@ fun ElmsEmptyState(
     description: String,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icon: ImageVector = Lucide.Inbox,
 ) {
     Column(
         modifier = modifier
@@ -501,18 +546,32 @@ fun ElmsEmptyState(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(ShapeXl)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        }
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
         )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            description,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (description.isNotBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
         if (actionLabel != null && onAction != null) {
             Spacer(modifier = Modifier.height(16.dp))
             PortalButton(
@@ -525,18 +584,27 @@ fun ElmsEmptyState(
 }
 
 @Composable
-fun ElmsLoadingBlock(modifier: Modifier = Modifier) {
-    Box(
+fun ElmsLoadingBlock(modifier: Modifier = Modifier, label: String? = null) {
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(32.dp),
-        contentAlignment = Alignment.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CircularProgressIndicator(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(36.dp),
             strokeWidth = 3.dp
         )
+        if (label != null) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                label,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 

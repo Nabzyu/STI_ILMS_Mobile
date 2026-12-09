@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.example.stismartlib.ui.theme.SuccessGreen
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
@@ -385,7 +386,7 @@ fun ProcessStepCard(
     isCompleted: Boolean = false
 ) {
     val stepColor = when {
-        isCompleted -> Color(0xFF166534)
+        isCompleted -> SuccessGreen
         isActive -> MaterialTheme.colorScheme.primary
         else -> MaterialTheme.colorScheme.outline
     }

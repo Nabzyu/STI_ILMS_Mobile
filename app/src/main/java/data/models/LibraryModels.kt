@@ -16,7 +16,7 @@ data class Book(
     val availableCopies: Int,
     val totalCopies: Int,
     val description: String,
-    val coverColor: Long = 0xFF003399,
+    val coverColor: Long = 0xFF0B5EA2,
     val callNumber: String = "",
     /** A physical copy's barcode for copy details; null when the title has no copy. */
     val previewBarcode: String? = null,
