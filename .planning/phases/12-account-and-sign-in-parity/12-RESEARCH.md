@@ -398,15 +398,19 @@ ApiClient.apiOverride = routedLibraryApi(onRequest = { requests += it }) { reque
 | A3 | A stale server-side push row after a change-password sign-out is pruned by FCM `UNREGISTERED` | Pattern 5 | Phone could receive pushes for the old account until next sign-in; low impact |
 | A4 | Ethan may want the staff/administrator sentence dropped from the forgot-password intro | Wording | Cosmetic |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Server message vs fixed string for the post-change notice (D-07).**
    - Known: the server text is exactly `Password changed. Sign in with your new password.`
    - Unclear: whether D-07 wants the live `data.message` (survives a server wording change) or a constant.
    - Recommendation: use the constant via `sessionEndedMessage(PASSWORD_CHANGED_CODE)`; mention in the plan that it equals the server literal. Switch to a plain-field carry only if Ethan objects.
+   - RESOLVED: fixed string, 12-02 Flagged assumptions.
 2. **How to verify the forced flow on production.** It needs an account with `must_change_password = TRUE`, which only an admin (John) can set; Ethan's test account will not have it. Recommendation: cover the forced flow entirely on the fake API (unit and `FakeLibraryServer` UI test) and list a production check as optional/human, dependent on John. Success criterion 5 permits this (fake API for everything except Ethan-driven changes).
+   - RESOLVED: fake API in 12-03; production check optional at the 12-04 checkpoint, only if John sets a temporary password.
 3. **Does a real production change-password need Ethan's go-ahead?** Yes, it changes the test account's password (CONTEXT specifics). Make it a `checkpoint:human-verify` at end of phase.
+   - RESOLVED: 12-04 Task 3 checkpoint, after Ethan's go-ahead.
 4. **Phase 7 server half pending:** when refresh tokens land, confirm the server revokes them on change-password (D-07 says yes). No app change needed.
+   - RESOLVED: no app change; follow-up for John's server work.
 
 ## Environment Availability
 
