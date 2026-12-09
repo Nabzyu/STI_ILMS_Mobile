@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import com.example.stismartlib.data.LiveRefresh
 import com.example.stismartlib.data.StatusTone
 import com.example.stismartlib.data.models.FineRecord
+import com.example.stismartlib.data.models.ServiceCharge
+import com.example.stismartlib.data.orNullOnFailure
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
@@ -62,11 +64,19 @@ fun FinesScreen() {
     val summary = repository.fineSummary
     val outstanding = summary?.outstanding ?: 0.0
 
+    var chargesLoaded by remember { mutableStateOf(false) }
+    // Service charges fail on their own (the section shows its own error), so they never block the fines.
+    val reload: suspend () -> Unit = {
+        orNullOnFailure { repository.loadServiceCharges() }
+        chargesLoaded = true
+        repository.loadFines()
+    }
+
     // The web refreshes payments on a 30 s timer while the page is visible.
-    LiveRefresh(accountId = repository.session.accountId, everyMs = 30_000L) { repository.loadFines() }
+    LiveRefresh(accountId = repository.session.accountId, everyMs = 30_000L, load = reload)
 
     ElmsPullRefresh(
-        onRefresh = { repository.loadFines() },
+        onRefresh = reload,
         onRefreshError = { refreshError = it },
     ) {
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -113,6 +123,13 @@ fun FinesScreen() {
                 fines.isEmpty() && (repository.finesError != null || refreshError != null) -> Unit
                 fines.isEmpty() -> item { ElmsEmptyState(title = "You have no fine records.", description = "") }
                 else -> items(fines, key = { it.id }) { fine -> FineRow(fine) }
+            }
+            item {
+                ServiceChargesSection(
+                    charges = repository.serviceCharges,
+                    error = repository.serviceChargesError,
+                    loading = !chargesLoaded,
+                )
             }
             item {
                 FineReceiptsSection(
@@ -162,6 +179,36 @@ private fun FineRow(fine: FineRecord) {
         Spacer(modifier = Modifier.height(8.dp))
         Text("Status", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
         StatusBadge(fine.statusLabel.ifBlank { fine.paymentStatus.label })
+    }
+}
+
+@Composable
+private fun ServiceChargesSection(charges: List<ServiceCharge>, error: String?, loading: Boolean) {
+    val muted = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f)
+    SectionCard {
+        Text("Other service charges", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+        Text("Only received money counts as collections.", color = muted, fontSize = 13.sp)
+        Spacer(modifier = Modifier.height(8.dp))
+        error?.let { ElmsBanner(message = it) }
+        when {
+            charges.isEmpty() && loading -> Text("Loading service charges…", color = muted, fontSize = 14.sp)
+            charges.isEmpty() && error == null -> Text("No other service charges.", color = muted, fontSize = 14.sp)
+            else -> charges.forEachIndexed { index, charge ->
+                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                Column(modifier = Modifier.padding(vertical = 10.dp)) {
+                    FineAmount("Service", charge.description, Modifier.fillMaxWidth(), bold = true)
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        FineAmount("Assessed", formatPeso(charge.assessed), Modifier.weight(1f))
+                        FineAmount("Paid", formatPeso(charge.paid), Modifier.weight(1f))
+                        FineAmount("Balance", formatPeso(charge.balance), Modifier.weight(1f), bold = true)
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text("Status", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    StatusBadge(charge.status.ifBlank { "Unknown" })
+                }
+            }
+        }
     }
 }
 

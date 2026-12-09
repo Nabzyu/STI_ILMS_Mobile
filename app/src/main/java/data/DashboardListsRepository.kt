@@ -31,6 +31,7 @@ import com.example.stismartlib.data.models.NotificationItem
 import com.example.stismartlib.data.models.RenewalBlocker
 import com.example.stismartlib.data.models.RenewalDecision
 import com.example.stismartlib.data.models.RenewalPreflight
+import com.example.stismartlib.data.models.ServiceCharge
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiConfig
 import com.example.stismartlib.network.ApiException
@@ -48,6 +49,7 @@ import com.example.stismartlib.network.dto.RenewalBlockerDto
 import com.example.stismartlib.network.dto.RenewalDecisionDto
 import com.example.stismartlib.network.dto.RenewalPreflightDto
 import com.example.stismartlib.network.dto.RenewalRequestDto
+import com.example.stismartlib.network.dto.ServiceChargeDto
 import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +68,9 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     var fineSummary by mutableStateOf<FineSummary?>(null)
         private set
     val fineReceipts = mutableStateListOf<FineReceipt>()
+    val serviceCharges = mutableStateListOf<ServiceCharge>()
+    var serviceChargesError by mutableStateOf<String?>(null)
+        private set
     val myBooks = mutableStateListOf<MyBook>()
     var myBooksError by mutableStateOf<String?>(null)
         private set
@@ -242,6 +247,18 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
             fineSummary = summary
         }
         loadFineReceipts()
+    }
+
+    suspend fun loadServiceCharges() = withContext(Dispatchers.IO) {
+        auth.tracked(
+            // shortcut: first page only (25 rows); add load-more if an account ever has more.
+            fetch = { ApiClient.unwrap(ApiClient.api.serviceCharges()).mapNotNull { it.toServiceCharge() } },
+            setError = { serviceChargesError = it },
+            fallback = "Unable to load service charges.",
+        ) { rows ->
+            serviceCharges.clear()
+            serviceCharges.addAll(rows)
+        }
     }
 
     /** Receipts are secondary to the fine list, so a failure here is shown in their own section. */
@@ -502,6 +519,8 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         fines.clear()
         finesError = null
         fineSummary = null
+        serviceCharges.clear()
+        serviceChargesError = null
         fineReceipts.clear()
         fineReceiptsError = null
         librarySchedule = null
@@ -541,6 +560,19 @@ internal fun FineObligationDto.toFineRecord(): FineRecord {
         typeLabel = typeLabel ?: type.orEmpty(),
         statusLabel = status.orEmpty(),
         occurredAt = occurredAt,
+    )
+}
+
+/** Null for a row without a charge id. */
+internal fun ServiceChargeDto.toServiceCharge(): ServiceCharge? {
+    val id = chargeId ?: return null
+    return ServiceCharge(
+        id = id.toString(),
+        description = description.orEmpty(),
+        assessed = assessed ?: 0.0,
+        paid = paid ?: 0.0,
+        balance = balance ?: 0.0,
+        status = status.orEmpty(),
     )
 }
 

@@ -18,6 +18,7 @@ import com.example.stismartlib.data.models.LoginOutcome
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.ProfileAvatar
 import com.example.stismartlib.data.models.Research
+import com.example.stismartlib.data.models.ServiceCharge
 import com.example.stismartlib.data.models.UserProfile
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.push.InMemoryPushChoices
@@ -219,6 +220,8 @@ class LibraryRepository(
     val finesError: String? get() = lists.finesError
     val fineSummary: FineSummary? get() = lists.fineSummary
     val fineReceipts get() = lists.fineReceipts
+    val serviceCharges: List<ServiceCharge> get() = lists.serviceCharges
+    val serviceChargesError: String? get() = lists.serviceChargesError
     val myBooks get() = lists.myBooks
     val myBooksError: String? get() = lists.myBooksError
     val historyCursor: PageCursor get() = lists.historyCursor
@@ -256,6 +259,8 @@ class LibraryRepository(
     suspend fun loadMyBooks() = lists.loadMyBooks()
 
     suspend fun loadFines() = lists.loadFines()
+
+    suspend fun loadServiceCharges() = lists.loadServiceCharges()
 
     suspend fun loadFineReceiptPdf(receiptId: String): ByteArray = lists.loadFineReceiptPdf(receiptId)
 

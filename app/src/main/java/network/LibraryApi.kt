@@ -15,6 +15,7 @@ import com.example.stismartlib.network.dto.CatalogCopyDto
 import com.example.stismartlib.network.dto.CreateBorrowingScheduleRequest
 import com.example.stismartlib.network.dto.FineListDto
 import com.example.stismartlib.network.dto.FineReceiptDto
+import com.example.stismartlib.network.dto.ServiceChargeDto
 import com.example.stismartlib.network.dto.LibraryScheduleDto
 import com.example.stismartlib.network.dto.MyBooksDto
 import com.example.stismartlib.network.dto.DeviceSwitchRequest
@@ -224,6 +225,9 @@ interface LibraryApi {
         // Same page size as the web's StudentFinesPage.
         @Query("limit") limit: Int = 100,
     ): Response<ApiEnvelope<FineListDto>>
+
+    @GET("api/v1/user/service-charges")
+    suspend fun serviceCharges(@Query("page") page: Int = 1): Response<ApiEnvelope<List<ServiceChargeDto>>>
 
     @GET("api/v1/profile/me")
     suspend fun profileMe(): Response<ApiEnvelope<ProfileMeDto>>

@@ -3,6 +3,7 @@ package com.example.stismartlib
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.FineSummary
 import com.example.stismartlib.data.models.LibrarySession
+import com.example.stismartlib.data.models.ServiceCharge
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
@@ -151,5 +152,71 @@ class FinesParityTest {
         assertEquals("—", formatManilaDateTime(null))
         assertEquals("—", formatManilaDateTime(""))
         assertEquals("soon", formatManilaDateTime("soon"))
+    }
+
+    private val chargesJson = """{"success":true,"data":[{"chargeId":7,"description":"ID lace replacement","assessed":50.0,"paid":20.0,"balance":30.0,"status":"Partially Paid","userName":"Test Student","schoolId":"TEST0001"}],"meta":{"pagination":{"total":1}}}"""
+
+    @Test
+    fun chargesMapFromTheServer() {
+        val queries = ConcurrentLinkedQueue<String>()
+        ApiClient.apiOverride = routedLibraryApi(onRequest = { request ->
+            if (request.url.encodedPath == "/api/v1/user/service-charges") queries.add(request.url.query.orEmpty())
+        }) { request ->
+            if (request.url.encodedPath == "/api/v1/user/service-charges") 200 to chargesJson else 404 to """{"success":false}"""
+        }
+
+        runBlocking { repository.loadServiceCharges() }
+
+        assertEquals(
+            listOf(ServiceCharge("7", "ID lace replacement", assessed = 50.0, paid = 20.0, balance = 30.0, status = "Partially Paid")),
+            repository.serviceCharges.toList(),
+        )
+        assertTrue(queries.toString(), queries.any { "page=1" in it })
+    }
+
+    @Test
+    fun chargesFailureSetsTheWebError() {
+        // A reply of the wrong shape is neither an ApiException nor an IOException, so userFacingMessage falls back to the web's words.
+        ApiClient.apiOverride = routedLibraryApi { 200 to """{"success":true,"data":{"rows":1}}""" }
+
+        runCatching { runBlocking { repository.loadServiceCharges() } }
+
+        assertTrue(repository.serviceCharges.isEmpty())
+        assertEquals("Unable to load service charges.", repository.serviceChargesError)
+    }
+
+    @Test
+    fun chargesServerErrorLeavesTheListEmptyWithAMessage() {
+        ApiClient.apiOverride = routedLibraryApi { 500 to """{"success":false}""" }
+
+        runCatching { runBlocking { repository.loadServiceCharges() } }
+
+        assertTrue(repository.serviceCharges.isEmpty())
+        assertTrue(repository.serviceChargesError?.isNotBlank() == true)
+    }
+
+    @Test
+    fun lateChargesReplyIsDropped() {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            if (request.url.encodedPath == "/api/v1/user/service-charges") {
+                started.countDown()
+                release.await(10, TimeUnit.SECONDS)
+                200 to chargesJson
+            } else {
+                404 to """{"success":false}"""
+            }
+        }
+
+        runBlocking {
+            val load = launch(Dispatchers.Default) { runCatching { repository.loadServiceCharges() } }
+            assertTrue("charges request never started", started.await(10, TimeUnit.SECONDS))
+            repository.logout()
+            release.countDown()
+            load.join()
+        }
+
+        assertTrue(repository.serviceCharges.isEmpty())
     }
 }

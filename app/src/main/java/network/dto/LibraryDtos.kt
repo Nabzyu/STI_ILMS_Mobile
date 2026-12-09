@@ -144,6 +144,16 @@ data class FineListDto(
     val summary: FineSummaryDto? = null,
 )
 
+/** `GET user/service-charges` row. The account's own name and school ID are not parsed; receipts belong to Pay and Transactions. */
+data class ServiceChargeDto(
+    val chargeId: Long? = null,
+    val description: String? = null,
+    val assessed: Double? = null,
+    val paid: Double? = null,
+    val balance: Double? = null,
+    val status: String? = null,
+)
+
 /** The server's totals for the whole fines list (the web's `FineList.summary`); waived is not shown. */
 data class FineSummaryDto(
     val assessed: Double? = null,

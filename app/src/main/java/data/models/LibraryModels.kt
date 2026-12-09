@@ -145,6 +145,16 @@ data class FineRecord(
 /** The server's fines totals, as the web's three stat cards show them. */
 data class FineSummary(val assessed: Double, val outstanding: Double, val collected: Double)
 
+/** One row of the web's "Other service charges" table. */
+data class ServiceCharge(
+    val id: String,
+    val description: String,
+    val assessed: Double,
+    val paid: Double,
+    val balance: Double,
+    val status: String,
+)
+
 /** Official receipt for a cash payment of fines or replacement charges. */
 data class FineReceipt(
     val id: String,
