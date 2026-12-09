@@ -44,14 +44,20 @@ fun <T : Any> rememberDetailItem(key: String, cached: T?, fetch: suspend () -> T
 
 /** Loading, not-found and error states for a detail screen whose item isn't ready. */
 @Composable
-fun DetailFallback(state: DetailLoad<*>, notFoundText: String, onBack: () -> Unit) {
+fun DetailFallback(
+    state: DetailLoad<*>,
+    notFoundText: String,
+    onBack: () -> Unit,
+    loadingLabel: String? = null,
+    failedTitle: String? = null,
+) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         when (state) {
-            DetailLoad.Loading -> ElmsLoadingBlock()
-            is DetailLoad.Failed -> ElmsBanner(message = state.message, tone = ElmsBannerTone.Error)
+            DetailLoad.Loading -> ElmsLoadingBlock(label = loadingLabel)
+            is DetailLoad.Failed -> ElmsBanner(message = state.message, tone = ElmsBannerTone.Error, title = failedTitle)
             else -> Text(notFoundText, color = MaterialTheme.colorScheme.onSurface)
         }
         PortalButton(text = "Go back", onClick = onBack, variant = PortalButtonVariant.Secondary)

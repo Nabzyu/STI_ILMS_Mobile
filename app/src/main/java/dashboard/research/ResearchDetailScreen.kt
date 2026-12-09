@@ -55,7 +55,13 @@ fun ResearchDetailScreen(
     val reference = item?.let { buildApaResearchReference(it.author, it.yearPublished, it.title, it.department) }.orEmpty()
 
     if (item == null) {
-        DetailFallback(loaded, notFoundText = "Research not found.", onBack = onBack)
+        DetailFallback(
+            loaded,
+            notFoundText = "Research not found.",
+            onBack = onBack,
+            loadingLabel = "Loading research details…",
+            failedTitle = "Research details unavailable",
+        )
         return
     }
 
@@ -65,7 +71,7 @@ fun ResearchDetailScreen(
             Spacer(modifier = Modifier.height(12.dp))
             BookCoverPlaceholder(title = item.title, color = Color(item.coverColor), modifier = Modifier.height(120.dp).fillMaxWidth())
             Spacer(modifier = Modifier.height(12.dp))
-            StatusBadge("View only", warning = true)
+            StatusBadge("View only")
         }
         item {
             Spacer(modifier = Modifier.height(16.dp))
@@ -73,15 +79,20 @@ fun ResearchDetailScreen(
                 Text("Department", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(item.category, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(8.dp))
+                Text("Year", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    item.yearPublished.takeIf { it > 0 }?.toString() ?: "Not recorded",
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("Shelf location", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(item.shelfLocation, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                Spacer(modifier = Modifier.height(8.dp))
                 Text("Adviser", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(item.adviser.ifBlank { "—" }, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Year", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(item.yearPublished.toString(), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Shelf", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(item.shelfLocation, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                Spacer(modifier = Modifier.height(8.dp))
+                Text("Abstract", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(item.abstract, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f), fontSize = 14.sp)
             }
         }

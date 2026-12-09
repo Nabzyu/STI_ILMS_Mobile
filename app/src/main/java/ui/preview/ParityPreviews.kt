@@ -10,6 +10,7 @@ import com.example.stismartlib.data.models.CatalogDetailsFile
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookDetailScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
+import com.example.stismartlib.ui.dashboard.research.ResearchDetailScreen
 import com.example.stismartlib.ui.dashboard.schedule.LibraryScheduleScreen
 
 // Phase 13 previews live here because ScreenPreviews.kt is already over the 800-line soft ceiling.
@@ -102,4 +103,24 @@ private fun BookDetailParityPreview() {
 @Composable
 private fun BookDetailParityDarkPreview() {
     PreviewApp(darkTheme = true) { ParityBookDetail() }
+}
+
+@Composable
+private fun ParityResearchDetail() {
+    PortalScreen {
+        // The seeded sample research record is synthetic.
+        ResearchDetailScreen(researchId = "preview-research-1", onBack = {})
+    }
+}
+
+@Preview(name = "Research detail", showBackground = true, showSystemUi = true)
+@Composable
+private fun ResearchDetailParityPreview() {
+    PreviewApp { ParityResearchDetail() }
+}
+
+@Preview(name = "Research detail · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun ResearchDetailParityDarkPreview() {
+    PreviewApp(darkTheme = true) { ParityResearchDetail() }
 }
