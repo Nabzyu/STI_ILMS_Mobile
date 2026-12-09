@@ -412,16 +412,25 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     )
 
     suspend fun reportLostBook(transactionId: String) = withContext(Dispatchers.IO) {
-        val id = transactionId.toIntOrNull()
-            ?: throw ApiException("This loan could not be reported as lost.")
-        try {
-            ApiClient.unwrap(ApiClient.api.reportLostBook(id))
-            reloadAfterWrite { loadBorrowingHistory(pages = historyCursor.page) }
-            reloadAfterWrite { loadClearance() }
-        } catch (error: ApiException) {
-            auth.lastError = userFacingMessage(error, "Unable to report the lost book.")
-            throw error
+        val id = transactionId.toIntOrNull()?.takeIf { it > 0 }
+            ?: throw ApiException("This loan could not be updated.")
+        val accountId = auth.session.accountId
+        ApiClient.unwrap(ApiClient.api.reportLostBook(id))
+        val stillSignedIn = synchronized(auth.sessionWriteLock) {
+            if (!auth.session.isStillSignedInAs(accountId)) {
+                false
+            } else {
+                val idx = borrowingHistory.indexOfFirst { it.id == transactionId }
+                if (idx >= 0) {
+                    borrowingHistory[idx] = borrowingHistory[idx].copy(lostReportStatus = "Pending")
+                }
+                true
+            }
         }
+        if (!stillSignedIn) return@withContext
+        reloadAfterWrite { loadBorrowingHistory(pages = historyCursor.page) }
+        reloadAfterWrite { loadClearance() }
+        reloadAfterWrite { loadMyBooks() }
     }
 
     suspend fun loadClearance() = withContext(Dispatchers.IO) {

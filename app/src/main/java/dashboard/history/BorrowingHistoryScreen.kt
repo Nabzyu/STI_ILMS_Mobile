@@ -78,9 +78,10 @@ fun BorrowingHistoryScreen() {
     var busyId by remember { mutableStateOf<String?>(null) }
     var cancelTarget by remember { mutableStateOf<BorrowingRecord?>(null) }
     var cancelReason by remember { mutableStateOf("") }
-    var lostTarget by remember { mutableStateOf<BorrowingRecord?>(null) }
-    // The id and the title are saved so the open dialog, its request key and its running submit never depend on
-    // the history list, which a reload clears and refills (WR-01).
+    // The id and title are saved so open lost/renewal dialogs survive rotation and stay decoupled from reloads.
+    var lostTargetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var lostTargetTitle by rememberSaveable { mutableStateOf("") }
+    var lostNotice by remember { mutableStateOf<String?>(null) }
     var renewTargetId by rememberSaveable { mutableStateOf<String?>(null) }
     var renewTitle by rememberSaveable { mutableStateOf("") }
     var renewNotice by remember { mutableStateOf<String?>(null) }
@@ -167,42 +168,15 @@ fun BorrowingHistoryScreen() {
         )
     }
 
-    if (lostTarget != null) {
-        AlertDialog(
-            onDismissRequest = { lostTarget = null },
-            title = { Text("Report lost book?") },
-            text = {
-                Text(
-                    "Report \"${lostTarget!!.book.title}\" as lost? Library staff will assess " +
-                        "a replacement charge. This cannot be undone from the app.",
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        val target = lostTarget ?: return@TextButton
-                        lostTarget = null
-                        busyId = target.id
-                        actionError = null
-                        actionMessage = null
-                        scope.launch {
-                            try {
-                                repository.reportLostBook(target.id)
-                                actionMessage = "Lost book report submitted."
-                            } catch (error: Exception) {
-                                actionError = userFacingMessage(
-                                    error,
-                                    "Unable to report the lost book.",
-                                )
-                            } finally {
-                                busyId = null
-                            }
-                        }
-                    },
-                ) { Text("Report lost") }
-            },
-            dismissButton = {
-                TextButton(onClick = { lostTarget = null }) { Text("Cancel") }
+    lostTargetId?.let { id ->
+        ReportLostDialog(
+            transactionId = id,
+            title = lostTargetTitle,
+            onDismiss = { lostTargetId = null },
+            onReported = {
+                val reportedTitle = lostTargetTitle
+                lostTargetId = null
+                lostNotice = "$reportedTitle was reported lost. Library staff have been notified."
             },
         )
     }
@@ -306,6 +280,9 @@ fun BorrowingHistoryScreen() {
             actionMessage?.let { message ->
                 item { ElmsBanner(message = message, tone = ElmsBannerTone.Info) }
             }
+            lostNotice?.let { message ->
+                item { ElmsBanner(message = message, tone = ElmsBannerTone.Success) }
+            }
             renewNotice?.let { message ->
                 item { ElmsBanner(message = message, tone = ElmsBannerTone.Success) }
             }
@@ -378,8 +355,12 @@ fun BorrowingHistoryScreen() {
                         if (record.canReportLost) {
                             Spacer(modifier = Modifier.height(8.dp))
                             PortalButton(
-                                text = if (busyId == record.id) "Reporting…" else "Report lost",
-                                onClick = { lostTarget = record },
+                                text = "Report as lost",
+                                onClick = {
+                                    lostNotice = null
+                                    lostTargetTitle = record.book.title
+                                    lostTargetId = record.id
+                                },
                                 variant = PortalButtonVariant.Ghost,
                                 enabled = busyId == null,
                                 modifier = Modifier.fillMaxWidth(),
