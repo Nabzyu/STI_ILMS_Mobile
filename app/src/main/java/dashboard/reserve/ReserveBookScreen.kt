@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.stismartlib.data.models.BorrowingSchedule
 import com.example.stismartlib.data.models.Reservation
 import com.example.stismartlib.data.models.reservationStageLabel
 import com.example.stismartlib.data.rememberLibraryRepository
@@ -47,7 +49,42 @@ import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.format.formatDateMedium
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+
+/**
+ * Runs both requests and scheduled-borrowing loaders concurrently so a failure in one never
+ * blocks or hides the other (D-12). Rethrows only if both fail (e.g. offline pull-to-refresh).
+ */
+internal suspend fun loadRequestsAndSchedulesInParallel(
+    loadSchedules: suspend () -> Unit,
+    loadReservations: suspend () -> Unit,
+) = coroutineScope {
+    val schedulesError = async {
+        try {
+            loadSchedules()
+            null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            error
+        }
+    }
+    val reservationsError = async {
+        try {
+            loadReservations()
+            null
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            error
+        }
+    }
+    val errors = listOfNotNull(schedulesError.await(), reservationsError.await())
+    if (errors.size == 2) throw errors.first()
+}
 
 @Composable
 fun ReserveBookScreen(
@@ -57,12 +94,60 @@ fun ReserveBookScreen(
     val repository = rememberLibraryRepository()
     val scope = rememberCoroutineScope()
     val reservations = repository.reservations
+    val schedules = repository.borrowingSchedules
     val loading = repository.isLoading && reservations.isEmpty()
     var refreshError by remember { mutableStateOf<String?>(null) }
     val loadError = repository.reservationsError.takeIf { reservations.isEmpty() && refreshError == null }
     // A failed load says nothing about the list, so the empty state stays hidden while a banner explains the failure.
     val loadFailed = reservations.isEmpty() && (loadError != null || refreshError != null)
     var pendingCancel by remember { mutableStateOf<Reservation?>(null) }
+    var pendingScheduleCancel by remember { mutableStateOf<BorrowingSchedule?>(null) }
+    var scheduleCancelState by remember { mutableStateOf(CancelActionState()) }
+
+    LaunchedEffect(Unit) {
+        if (repository.session.isAuthenticated) {
+            try {
+                loadRequestsAndSchedulesInParallel(
+                    loadSchedules = { repository.loadBorrowingSchedules() },
+                    loadReservations = { repository.loadReservations() },
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Individual loaders already recorded borrowingSchedulesError / reservationsError.
+            }
+        }
+    }
+
+    val scheduleTarget = pendingScheduleCancel
+    if (scheduleTarget != null) {
+        CancelScheduleDialog(
+            schedule = scheduleTarget,
+            state = scheduleCancelState,
+            onDismiss = {
+                pendingScheduleCancel = null
+                scheduleCancelState = CancelActionState()
+            },
+            onConfirm = {
+                if (scheduleCancelState.busy) return@CancelScheduleDialog
+                scheduleCancelState = scheduleCancelState.copy(busy = true, error = null)
+                scope.launch {
+                    val result = runCancelAction(
+                        state = scheduleCancelState,
+                        fallback = "The schedule could not be cancelled.",
+                    ) {
+                        repository.cancelBorrowingSchedule(scheduleTarget.id)
+                    }
+                    if (result.completed) {
+                        pendingScheduleCancel = null
+                        scheduleCancelState = CancelActionState()
+                    } else {
+                        scheduleCancelState = result
+                    }
+                }
+            },
+        )
+    }
 
     val target = pendingCancel
     if (target != null) {
@@ -94,7 +179,13 @@ fun ReserveBookScreen(
     }
 
     ElmsPullRefresh(
-        onRefresh = { repository.loadReservations() },
+        onRefresh = {
+            refreshError = null
+            loadRequestsAndSchedulesInParallel(
+                loadSchedules = { repository.loadBorrowingSchedules() },
+                loadReservations = { repository.loadReservations() },
+            )
+        },
         onRefreshError = { refreshError = it },
     ) {
         LazyColumn(
@@ -112,6 +203,15 @@ fun ReserveBookScreen(
                     }
                 )
             }
+            borrowingSchedulesItems(
+                schedules = schedules,
+                error = repository.borrowingSchedulesError,
+                busy = scheduleCancelState.busy,
+                onCancelClick = { schedule ->
+                    scheduleCancelState = CancelActionState()
+                    pendingScheduleCancel = schedule
+                },
+            )
             if (loadError != null) {
                 item {
                     ElmsBanner(message = loadError, tone = ElmsBannerTone.Error)

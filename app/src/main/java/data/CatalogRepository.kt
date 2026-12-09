@@ -336,19 +336,25 @@ class CatalogRepository(
                             availableCopies = 0,
                             totalCopies = 0,
                             description = item.status.orEmpty(),
+                            coverImageUrl = coverImageUrl(item.coverImagePath, ApiConfig.baseUrl),
                         ),
                         queuePosition = item.queuePosition ?: 0,
-                        dateReserved = formatDate(item.reservedAt) ?: "—",
+                        dateReserved = item.reservedAt?.trim().orEmpty(),
                         status = item.status.orEmpty(),
-                        pickupDeadline = formatDate(item.pickupDeadline),
+                        pickupDeadline = item.pickupDeadline?.trim()?.takeIf { it.isNotEmpty() },
+                        scheduledPickupDate = item.scheduledPickupDate?.trim()?.takeIf { it.isNotEmpty() },
+                        waitingExpiresAt = item.waitingExpiresAt?.trim()?.takeIf { it.isNotEmpty() },
                         requestKind = item.requestKind,
                         serverStatusLabel = item.statusLabel,
                         instructions = item.instructions,
                         conditionStatus = item.conditionStatus,
+                        accessionNumber = item.accessionNumber?.trim()?.takeIf { it.isNotEmpty() },
                         barcode = item.barcode,
                         emailDelayed = item.emailStatus.equals("Failed", ignoreCase = true),
                         events = item.events.orEmpty().mapNotNull { event ->
-                            event.status?.takeIf { it.isNotBlank() }?.let { ReservationEvent(it, formatDate(event.at)) }
+                            event.status?.takeIf { it.isNotBlank() }?.let {
+                                ReservationEvent(it, event.at?.trim().orEmpty())
+                            }
                         },
                     )
                 }
@@ -398,7 +404,7 @@ class CatalogRepository(
     }
 
     suspend fun cancelReservation(reservationId: String) = withContext(Dispatchers.IO) {
-        val id = reservationId.toIntOrNull()
+        val id = reservationId.toIntOrNull()?.takeIf { it > 0 }
             ?: throw ApiException("This reservation could not be updated.")
         ApiClient.unwrap(ApiClient.api.cancelReservation(id))
         reloadAfterWrite { loadReservations() }

@@ -156,10 +156,13 @@ data class Reservation(
     val dateReserved: String,
     val status: String = "pending",
     val pickupDeadline: String? = null,
+    val scheduledPickupDate: String? = null,
+    val waitingExpiresAt: String? = null,
     val requestKind: String? = null,
     val serverStatusLabel: String? = null,
     val instructions: String? = null,
     val conditionStatus: String? = null,
+    val accessionNumber: String? = null,
     val barcode: String? = null,
     val emailDelayed: Boolean = false,
     val events: List<ReservationEvent> = emptyList(),
@@ -168,8 +171,14 @@ data class Reservation(
 
     val isCartHandover: Boolean get() = requestKind.equals("CartHandover", ignoreCase = true)
 
-    val isCancellable: Boolean
+    val isActiveRequest: Boolean
         get() = normalizedStatus in setOf("pending", "approved", "ready_for_pickup")
+
+    val isHistoryRequest: Boolean
+        get() = normalizedStatus in setOf("claimed", "cancelled", "expired")
+
+    val isCancellable: Boolean
+        get() = isActiveRequest
 
     /** Web rule: the server's label wins; a waiting request reads "Waiting for a copy" until a copy is assigned. */
     val statusBadgeLabel: String
