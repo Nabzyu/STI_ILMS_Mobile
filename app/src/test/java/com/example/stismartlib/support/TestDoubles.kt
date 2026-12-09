@@ -74,6 +74,10 @@ class FakeSessionStore(private var stored: StoredSession? = null) : SessionStora
 fun signedInSession(token: String = "token-a"): StoredSession =
     StoredSession(token, accountId = 1, schoolId = "TEST0001", fullName = "Test Student", role = "Student")
 
+/** Synthetic identity only; never a real faculty member's data. */
+fun signedInFaculty(token: String = "token-f"): StoredSession =
+    StoredSession(token, accountId = 2, schoolId = "TEST0002", fullName = "Test Faculty", role = "Faculty")
+
 /** A [LibraryApi] whose server answers every request with the same canned reply. See [routedLibraryApi]. */
 fun stubLibraryApi(
     httpCode: Int,

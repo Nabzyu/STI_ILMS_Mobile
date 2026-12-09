@@ -12,6 +12,7 @@ import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookCartScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookDetailScreen
 import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
+import com.example.stismartlib.ui.dashboard.printing.PrintingServiceScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchDetailScreen
 import com.example.stismartlib.ui.dashboard.schedule.LibraryScheduleScreen
@@ -184,4 +185,28 @@ private fun DashboardParityFacultyPreview() {
 @Composable
 private fun DashboardParityFacultyDarkPreview() {
     PreviewApp(userType = UserType.FACULTY, darkTheme = true) { ParityDashboard() }
+}
+
+@Preview(name = "Faculty attendance parity", showBackground = true, showSystemUi = true)
+@Composable
+private fun FacultyAttendanceParityPreview() {
+    PreviewApp(userType = UserType.FACULTY) { PortalScreen { AttendanceScreen() } }
+}
+
+@Preview(name = "Faculty attendance parity · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun FacultyAttendanceParityDarkPreview() {
+    PreviewApp(userType = UserType.FACULTY, darkTheme = true) { PortalScreen { AttendanceScreen() } }
+}
+
+@Preview(name = "Faculty printing parity", showBackground = true, showSystemUi = true)
+@Composable
+private fun FacultyPrintingParityPreview() {
+    PreviewApp(userType = UserType.FACULTY) { PortalScreen { PrintingServiceScreen(onViewHistory = {}) } }
+}
+
+@Preview(name = "Faculty printing parity · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun FacultyPrintingParityDarkPreview() {
+    PreviewApp(userType = UserType.FACULTY, darkTheme = true) { PortalScreen { PrintingServiceScreen(onViewHistory = {}) } }
 }

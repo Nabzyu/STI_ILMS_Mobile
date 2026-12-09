@@ -22,9 +22,9 @@ internal fun drawerItems(userType: UserType): List<DrawerItem> {
         DrawerItem(DashboardRoute.ReserveBook.route, "Reservations", Lucide.BookMarked),
         DrawerItem(DashboardRoute.MyBooks.route, "My books", Lucide.LibraryBig),
     )
-    if (userType == UserType.STUDENT) {
-        items += DrawerItem(DashboardRoute.PrintingService.route, "Printing service", Lucide.Printer)
-    }
+    // The web shows students and faculty the same navigation (D-11).
+    items += DrawerItem(DashboardRoute.PrintingService.route, "Printing service", Lucide.Printer)
+    items += DrawerItem(DashboardRoute.Attendance.route, "QR attendance", Lucide.QrCode)
     items += DrawerItem(DashboardRoute.Profile.route, "My profile", Lucide.User, "My account")
     items += DrawerItem(DashboardRoute.Notifications.route, "Notifications", Lucide.Bell)
     items += DrawerItem(DashboardRoute.Fines.route, "Fines", Lucide.CircleDollarSign)
