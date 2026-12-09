@@ -23,6 +23,8 @@ class SessionErrorsTest {
         assertTrue(isAuthHandshakePath("/api/v1/auth/login/verify"))
         assertTrue(isAuthHandshakePath("/api/v1/auth/device/switch"))
         assertTrue(isAuthHandshakePath("/api/v1/auth/login/resend"))
+        assertTrue(isAuthHandshakePath("/api/v1/auth/password-recovery/link"))
+        assertFalse(isAuthHandshakePath("/api/v1/auth/change-password"))
         assertTrue(isAuthHandshakePath("/api/v1/auth/password-recovery/request"))
         assertTrue(isAuthHandshakePath("/api/v1/auth/password-recovery/verify"))
         assertTrue(isAuthHandshakePath("/api/v1/auth/password-recovery/reset"))
@@ -79,8 +81,7 @@ class SessionErrorsTest {
         listOf(
             "LOGIN_CODE_WAIT", "LOGIN_EMAIL_MISSING", "LOGIN_CHANGED", "LOGIN_CODE_INVALID",
             "LOGIN_CODE_PAUSED", "DEVICE_ORIGIN", "ACCOUNT_ROLE_NOT_SUPPORTED", "SESSION_EXPIRED", "SESSION_UPGRADE_REQUIRED",
-            "RECOVERY_CODE_INVALID", "RECOVERY_LOCKED", "RECOVERY_TOKEN_INVALID", "PASSWORD_UNCHANGED",
-            "RECOVERY_RATE_LIMITED", "ROSTER_CODE_INVALID", "ROSTER_REGISTRATION_CLOSED",
+            "PASSWORD_UNCHANGED", "RECOVERY_RATE_LIMITED", "ROSTER_CODE_INVALID", "ROSTER_REGISTRATION_CLOSED",
             "STUDENT_ID_INVALID", "ROSTER_PASSWORD_INVALID",
         ).forEach { code ->
             val message = userFacingMessage(ApiException("internal {detail}", code), "fallback")

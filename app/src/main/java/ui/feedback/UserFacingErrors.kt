@@ -44,16 +44,10 @@ fun userFacingMessage(
                 "The code is incorrect, expired or already used. Use the newest code or start sign-in again."
             "LOGIN_CODE_PAUSED" ->
                 "Three incorrect codes were entered. Wait 10 minutes before signing in again."
-            "RECOVERY_CODE_INVALID" ->
-                "The code is incorrect, expired or already used. Use the newest code or request a new one."
-            "RECOVERY_LOCKED" ->
-                "Three incorrect codes were entered. Wait 15 minutes before trying again. Your current password still works."
-            "RECOVERY_TOKEN_INVALID" ->
-                "This password reset has expired or was already used. Please start again."
             "PASSWORD_UNCHANGED" ->
-                "Choose a password different from your current one."
+                "Choose a password different from your current password."
             "RECOVERY_RATE_LIMITED" ->
-                "Too many password reset attempts. Please wait 15 minutes and try again."
+                "Too many code requests. Please wait 15 minutes."
             "ROSTER_CODE_INVALID" ->
                 "The code is incorrect, expired or already used. Request a new code or contact the library."
             "ROSTER_REGISTRATION_CLOSED" ->

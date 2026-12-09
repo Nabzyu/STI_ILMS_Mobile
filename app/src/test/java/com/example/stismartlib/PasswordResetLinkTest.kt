@@ -123,6 +123,22 @@ class PasswordResetLinkTest {
     }
 
     @Test
+    fun rateLimitCopyMatchesTheServer() {
+        assertEquals(
+            "Too many code requests. Please wait 15 minutes.",
+            userFacingMessage(ApiException("x", "RECOVERY_RATE_LIMITED"), "fallback"),
+        )
+    }
+
+    @Test
+    fun unchangedPasswordCopyMatchesTheServer() {
+        assertEquals(
+            "Choose a password different from your current password.",
+            userFacingMessage(ApiException("x", "PASSWORD_UNCHANGED"), "fallback"),
+        )
+    }
+
+    @Test
     fun validationFailureShowsTheServerText() {
         assertEquals(
             VALIDATION_TEXT,
