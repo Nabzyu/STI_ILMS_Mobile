@@ -169,8 +169,21 @@ class WebParityTop5Test {
 
     private val now = Instant.parse("2026-11-17T00:00:00Z")
 
-    private fun lostBook(status: String, charge: Double, pay: String, resolution: String? = null) =
-        ClearanceLostBookDto(status = status, replacementCharge = charge, paymentStatus = pay, chargeResolution = resolution)
+    private fun lostBook(
+        status: String,
+        charge: Double,
+        pay: String,
+        resolution: String? = null,
+        title: String? = null,
+        verifiedAt: String? = null,
+    ) = ClearanceLostBookDto(
+        title = title,
+        status = status,
+        replacementCharge = charge,
+        paymentStatus = pay,
+        chargeResolution = resolution,
+        verifiedAt = verifiedAt,
+    )
 
     @Test
     fun computedStatusBeatsStatusForCleared() {
@@ -208,15 +221,23 @@ class WebParityTop5Test {
     @Test
     fun onlyQuotedUnpaidConfirmedLossesAreCharges() {
         val rows = listOf(
-            lostBook("Confirmed", 300.0, "Unpaid"),
-            lostBook("Confirmed", 0.0, "Unpaid"),
-            lostBook("Reported", 300.0, "Unpaid"),
-            lostBook("Confirmed", 300.0, "Paid"),
-            lostBook("Confirmed", 300.0, "Unpaid", resolution = "Waived"),
+            lostBook("Confirmed", 300.0, "Unpaid", title = "Quoted Implicit", verifiedAt = "2026-11-10T01:00:00.000Z"),
+            lostBook("Confirmed", 0.0, "Unpaid", title = "Awaiting Quote"),
+            lostBook("Confirmed", 450.0, "Unpaid", resolution = "Book Price", title = "Book Price Loss", verifiedAt = "2026-11-11T02:00:00.000Z"),
+            lostBook("Confirmed", 220.0, "Unpaid", resolution = "book price", title = "Lowercase Book Price", verifiedAt = "2026-11-12T03:00:00.000Z"),
+            lostBook("Reported", 300.0, "Unpaid", title = "Still Reported"),
+            lostBook("Pending", 300.0, "Unpaid", resolution = "Book Price", title = "Still Pending"),
+            lostBook("Confirmed", 300.0, "Paid", resolution = "Book Price", title = "Already Paid"),
+            lostBook("Confirmed", 300.0, "Unpaid", resolution = "Waived", title = "Waived Loss"),
         )
         val standing = ClearanceRecordDto(status = "Not Cleared", lostBooks = rows).toClearanceStanding(now)
-        assertEquals(1, standing.lostBooks.size)
-        assertEquals(300.0, standing.lostBooks.first().replacementCharge, 0.0)
+        assertEquals(3, standing.lostBooks.size)
+        assertEquals(listOf("Quoted Implicit", "Book Price Loss", "Lowercase Book Price"), standing.lostBooks.map { it.title })
+        assertEquals(listOf(300.0, 450.0, 220.0), standing.lostBooks.map { it.replacementCharge })
+        assertEquals(
+            listOf("2026-11-10T01:00:00.000Z", "2026-11-11T02:00:00.000Z", "2026-11-12T03:00:00.000Z"),
+            standing.lostBooks.map { it.verifiedAt },
+        )
         assertTrue(standing.hasLostAwaitingQuotation)
 
         val without = ClearanceRecordDto(status = "Not Cleared", lostBooks = rows - rows[1]).toClearanceStanding(now)
