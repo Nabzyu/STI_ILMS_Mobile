@@ -130,14 +130,14 @@ Source: `.planning/codebase/CONCERNS.md` "Web parity gaps" and the screen-to-pag
 
 **Borrowing**
 
-- [ ] **BRW-01**: From Book Detail or the Catalog calendar shortcut, a student or faculty member can schedule borrowing by choosing an open library pickup date the server offers, like the web's ScheduleBorrowingForm (no time slots, not from Cart; amended 2026-12-10, Phase 14 D-01)
-- [ ] **BRW-02**: A scheduled borrow shows its date wherever the web shows it, and can be cancelled where the web allows
-- [ ] **BRW-03**: Reservations show queue position and allow cancel the way `StudentReservations` does
+- [x] **BRW-01**: From Book Detail or the Catalog calendar shortcut, a student or faculty member can schedule borrowing by choosing an open library pickup date the server offers, like the web's ScheduleBorrowingForm (no time slots, not from Cart; amended 2026-12-10, Phase 14 D-01)
+- [x] **BRW-02**: A scheduled borrow shows its date wherever the web shows it, and can be cancelled where the web allows
+- [x] **BRW-03**: Reservations show queue position and allow cancel the way `StudentReservations` does
 
 **Clearance**
 
-- [ ] **CLR-01**: A student can report a borrowed or overdue book as lost from Borrowing History through a confirm step matching the web's ReportLostDialog, and then sees staff-confirmed replacement charges on Clearance (ConfirmLossDialog is staff-only on the web; amended 2026-12-10, Phase 14 D-05)
-- [ ] **CLR-02**: Clearance shows the clearance days the way the web's `ClearanceCalendar` does
+- [x] **CLR-01**: A student can report a borrowed or overdue book as lost from Borrowing History through a confirm step matching the web's ReportLostDialog, and then sees staff-confirmed replacement charges on Clearance (ConfirmLossDialog is staff-only on the web; amended 2026-12-10, Phase 14 D-05)
+- [x] **CLR-02**: Clearance shows the clearance days the way the web's `ClearanceCalendar` does
 
 **Floor plan**
 
@@ -271,11 +271,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | ACC-01 | Phase 12 | Complete |
 | ACC-02 | Phase 12 | Complete |
 | ACC-03 | Phase 12 | Complete |
-| BRW-01 | Phase 14 | Pending |
-| BRW-02 | Phase 14 | Pending |
-| BRW-03 | Phase 14 | Pending |
-| CLR-01 | Phase 14 | Pending |
-| CLR-02 | Phase 14 | Pending |
+| BRW-01 | Phase 14 | Complete |
+| BRW-02 | Phase 14 | Complete |
+| BRW-03 | Phase 14 | Complete |
+| CLR-01 | Phase 14 | Complete |
+| CLR-02 | Phase 14 | Complete |
 | MAP-01 | Phase 17 | Pending |
 | MAP-02 | Phase 17 | Pending |
 | UIX-01 | Phase 13 | Pending |

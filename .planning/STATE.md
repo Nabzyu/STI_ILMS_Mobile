@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 current_phase: 14
 current_phase_name: Borrowing, Reservations and Clearance Actions
 current_plan: 6
-status: executing
-stopped_at: Completed 14-05-PLAN.md
-last_updated: "2026-12-09T20:38:00.000Z"
+status: verifying
+stopped_at: Completed 14-06-PLAN.md
+last_updated: "2026-12-09T21:06:06.802Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 14 Plan 05 completed
-state_head: 879a30e8b9d081fac1214a2d27571a4fa2b0c44d
+state_head: 19c5c9096e328d8984779dbe10d8523611d4cc67
 progress:
   total_phases: 17
   completed_phases: 6
-  total_plans: 65
-  completed_plans: 60
+  total_plans: 71
+  completed_plans: 61
   percent: 35
 ---
 
@@ -32,7 +32,7 @@ Current Plan: 6
 Total Plans in Phase: 6
 Phase: 14 (Borrowing, Reservations and Clearance Actions) — EXECUTING
 Plan: 6 of 6
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-10 — Completed 14-05-PLAN.md
 
 Progress: [████░░░░░░] 35%
@@ -108,6 +108,7 @@ Progress: [████░░░░░░] 35%
 | Phase 14 P03 | 10min | 2 tasks | 7 files |
 | Phase 14 P04 | 6min | 2 tasks | 4 files |
 | Phase 14 P05 | 7min | 3 tasks | 12 files |
+| Phase 14 P06 | 35min | 2 tasks | 8 files |
 
 ## Accumulated Context
 
@@ -167,6 +168,7 @@ Recent decisions affecting current work:
 - [Phase 14]: 14-03: ReserveBookScreen stacks BorrowingSchedulesSection above Active/History ElmsPillTab with independent loadRequestsAndSchedulesInParallel (guarded by isAuthenticated on open), converts waitingExpiresAt ISO instants in Asia/Manila via formatWaitingExpiryDate, and routes both cancel dialogs through CancelActionState/runCancelAction
 - [Phase 14]: 14-04: DashboardListsRepository.reportLostBook validates transactionId > 0, applies optimistic Pending under sessionWriteLock guarded by isStillSignedInAs(accountId) (short-circuiting follow-up reloadAfterWrite calls if logged out), and ReportLostDialog owns its retryable inline error state without mutating auth.lastError
 - [Phase 14]: 14-05: ClearanceSummaryDto/ClearanceStanding.unpaidOverdueFines decoded as Double; toClearanceStanding preserves full ISO timestamps, maps multi-window ClearanceSchedule and ClearanceOverride, and filters Confirmed+Unpaid lost-book charges to Quoted and Book Price; ClearanceScreen renders ClearanceCalendarCard below the brand-blue hero with Locale.US PHP formatting and View active loans / View fines links
+- [Phase 14]: linkInk() helper for dark-mode legible link text and icons, because StiBrandBlue is also the dark primary
 
 ### Roadmap Evolution
 
@@ -214,6 +216,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T20:38:00.000Z
-Stopped at: Completed 14-05-PLAN.md
+Last session: 2026-12-09T21:06:05.667Z
+Stopped at: Completed 14-06-PLAN.md
 Resume file: None
