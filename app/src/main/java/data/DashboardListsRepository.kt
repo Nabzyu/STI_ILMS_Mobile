@@ -478,7 +478,8 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
                 visitsThisMonth = pass.summary?.visitsThisMonth ?: 0,
                 todayCheckIn = pass.summary?.todayCheckIn,
                 commonPurpose = pass.summary?.commonPurpose,
-                qrBitmap = png,
+                // A poll whose PNG failed keeps the image already on screen (D-06).
+                qrBitmap = png ?: attendancePass?.qrBitmap,
                 history = pass.history.orEmpty().map { it.toAttendanceVisit() },
             )
         }

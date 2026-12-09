@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,13 +35,19 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.stismartlib.data.LiveRefresh
+import com.example.stismartlib.data.formatManilaTime12
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.ui.components.ElmsBanner
+import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.ElmsListRow
+import com.example.stismartlib.ui.components.ElmsLoadingBlock
 import com.example.stismartlib.ui.components.PageHeader
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatCard
 import com.example.stismartlib.ui.components.StatusBadge
+import com.example.stismartlib.ui.dashboard.schedule.rememberLibraryOpenStatus
 import com.example.stismartlib.ui.format.formatDateMedium
 import com.example.stismartlib.ui.theme.ElmsCyan
 import androidx.compose.ui.text.style.TextAlign
@@ -69,11 +74,12 @@ fun AttendanceScreen() {
             Toast.LENGTH_SHORT
         ).show()
     }
-    LaunchedEffect(repository.session.accountId) {
-        if (repository.session.isAuthenticated) {
-            runCatching { repository.loadAttendancePass() }
-        }
+    // The web reloads on attendance events from its confirmation prompt, which the app does not have;
+    // a 30 s foreground poll is D-04's fallback.
+    if (repository.session.isAuthenticated) {
+        LiveRefresh(accountId = repository.session.accountId, everyMs = 30_000L) { repository.loadAttendancePass() }
     }
+    val openStatus = rememberLibraryOpenStatus(repository.librarySchedule)
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -81,10 +87,19 @@ fun AttendanceScreen() {
     ) {
         item {
             PageHeader(
-                eyebrow = "QR attendance",
-                title = "Library visit pass",
-                description = "Download this permanent QR code once and keep it on your phone. It works even when your device has no internet connection."
+                eyebrow = "My account",
+                title = "My permanent library QR",
+                description = "Use this same QR for library entry and desk services. Save it on your phone for offline display."
             )
+        }
+        if (openStatus.closed) {
+            item {
+                ElmsBanner(
+                    tone = ElmsBannerTone.Warning,
+                    message = "The library is currently closed (${openStatus.reason.orEmpty()}). " +
+                        "Attendance check-in is disabled until the library reopens."
+                )
+            }
         }
         item {
             SectionCard(contentPadding = 0.dp) {
@@ -105,7 +120,7 @@ fun AttendanceScreen() {
                     }
                     Column(modifier = Modifier.padding(start = 12.dp)) {
                         Text("STI Library Pass", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("Permanent offline attendance QR", color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp)
+                        Text("One permanent QR for library services", color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp)
                     }
                 }
                 Column(
@@ -133,6 +148,8 @@ fun AttendanceScreen() {
                                     .padding(16.dp),
                                 contentScale = ContentScale.Fit
                             )
+                        } else if (pass == null) {
+                            ElmsLoadingBlock(label = "Preparing your permanent attendance pass…")
                         } else {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(
@@ -164,7 +181,7 @@ fun AttendanceScreen() {
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        "Show this QR when staff need to identify you. Staff select the service or visit purpose.",
+                        "Show this QR at the entrance or service desk.",
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center
@@ -173,13 +190,21 @@ fun AttendanceScreen() {
                     if (qr != null) {
                         Spacer(modifier = Modifier.height(16.dp))
                         PortalButton(
-                            text = "Download QR",
+                            text = "Download QR code",
                             onClick = {
                                 val safeId = pass?.schoolId.orEmpty().replace(Regex("[^A-Za-z0-9_-]"), "-")
                                 saveQr.launch("STI-Library-Pass-$safeId.png")
                             },
                             leadingIcon = Lucide.Download,
                             modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            "Keep this image private. If the school roster is refreshed or your QR is lost, " +
+                                "refresh this page to save the latest code.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -196,7 +221,7 @@ fun AttendanceScreen() {
                 )
                 StatCard(
                     "Today's check-in",
-                    pass?.todayCheckIn ?: "—",
+                    pass?.todayCheckIn?.let(::formatManilaTime12) ?: "—",
                     null,
                     Lucide.Clock3,
                     modifier = Modifier.weight(1f)
@@ -207,7 +232,7 @@ fun AttendanceScreen() {
             StatCard(
                 "Most common purpose",
                 pass?.commonPurpose ?: "—",
-                if (pass?.commonPurpose == null) "No visit history" else null,
+                null,
                 Lucide.BookOpen
             )
         }
@@ -253,7 +278,7 @@ fun AttendanceScreen() {
                         history.forEach { visit ->
                             ElmsListRow(
                                 title = "${formatDateMedium(visit.date)} · ${visit.purpose}",
-                                subtitle = "In ${visit.timeIn} · Out ${visit.timeOut}" +
+                                subtitle = "In ${formatManilaTime12(visit.timeIn)} · Out ${formatManilaTime12(visit.timeOut)}" +
                                     (visit.checkoutNote?.let { "\n$it" } ?: ""),
                                 subtitleMaxLines = 2,
                                 leading = {

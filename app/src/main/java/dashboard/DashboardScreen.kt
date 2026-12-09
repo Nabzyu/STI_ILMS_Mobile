@@ -62,6 +62,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.stismartlib.R
+import com.example.stismartlib.data.LiveRefresh
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.components.ElmsCountBadge
@@ -145,6 +146,10 @@ fun DashboardScreen(
         if (repository.session.isAuthenticated) {
             runCatching { repository.refreshStudentData() }
         }
+    }
+    // The web re-reads the schedule every 30 s while visible (useLiveQuery).
+    if (repository.session.isAuthenticated) {
+        LiveRefresh(accountId = repository.session.accountId, everyMs = 30_000L) { repository.loadLibrarySchedule() }
     }
     val openStatus = rememberLibraryOpenStatus(repository.librarySchedule)
     val dashboardNavController = rememberNavController()
