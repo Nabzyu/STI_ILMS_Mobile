@@ -4,11 +4,11 @@ current_phase: 12
 current_phase_name: Account and Sign-in Parity
 current_plan: 4
 status: executing
-stopped_at: "12-04 paused at Task 3 device checkpoint (Ethan deferred 2026-12-09); Tasks 1-2 committed 4b956ac, ca981cb; no 12-04-SUMMARY yet"
-last_updated: "2026-12-09T15:05:49.643Z"
+stopped_at: Phase 14 context gathered
+last_updated: "2026-12-09T19:01:12.498Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 12 execution started
-state_head: 703a90a1d7300ec516e82fb056a6333c6b987ea5
+state_head: 1aa3c423cd2048be0322d53db84183cda02a1f2b
 progress:
   total_phases: 17
   completed_phases: 6
@@ -204,6 +204,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T15:05:47.859Z
-Stopped at: Completed 12-03-PLAN.md
-Resume file: None
+Last session: 2026-12-09T19:01:09.260Z
+Stopped at: Phase 14 context gathered
+Resume file: .planning/phases/14-borrowing-reservations-and-clearance-actions/14-CONTEXT.md
