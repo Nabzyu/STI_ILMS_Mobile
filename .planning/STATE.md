@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 13
 current_phase_name: Screen Content and Live Status Parity
-current_plan: 5
+current_plan: 6
 status: executing
-stopped_at: Completed 13-04-PLAN.md
-last_updated: "2026-12-09T21:54:58.086Z"
+stopped_at: Completed 13-05-PLAN.md
+last_updated: "2026-12-09T22:03:05.462Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 13 execution resumed (wave continue)
-state_head: d53a3c22c1d6092e28061b2c9c3c1519c2c9746b
+state_head: 2852f4792de566b7aa3c8df1766cefee007cdcad
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 71
-  completed_plans: 65
+  completed_plans: 66
   percent: 35
 ---
 
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 5
+Current Plan: 6
 Total Plans in Phase: 8
 Phase: 13 (Screen Content and Live Status Parity) — EXECUTING
-Plan: 5 of 8
+Plan: 6 of 8
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 13 execution resumed (wave continue)
 
@@ -113,6 +113,7 @@ Progress: [████░░░░░░] 35%
 | Phase 13 P02 | 45min | 3 tasks | 15 files |
 | Phase 13 P03 | 50min | 3 tasks | 14 files |
 | Phase 13 P04 | 45 min | 3 tasks | 12 files |
+| Phase 13 P05 | 40min | 3 tasks | 16 files |
 
 ## Accumulated Context
 
@@ -179,6 +180,8 @@ Recent decisions affecting current work:
 - [Phase 13]: NotificationCategory removed; the server's type and priority drive the icon, chip and meta
 - [Phase 13]: Book detail always reads the server overview (fetchBookOverview) every 30 s; list copy paints first but its stock message is hidden until the overview arrives — A list copy has no borrowed or reserved counts, so the web's availability message would be wrong
 - [Phase 13]: Digital file links built only from configured base URL and a positive id (catalogFileUrl); public title reply read as an ApiEnvelope — T-13-09: no server-supplied URL is opened; web enhancedRequest reads success and data
+- [Phase 13]: 13-05: research citation keeps the web's asterisks; RESEARCH_VIEW_ONLY not ported (app cannot add research to the cart)
+- [Phase 13]: 13-05: cart open syncs once (cart-state also refreshes the balance) then reads each cart book's overview; Reserve button stays beside a disabled Borrow books
 
 ### Roadmap Evolution
 
@@ -226,6 +229,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T21:54:56.705Z
-Stopped at: Completed 13-04-PLAN.md
+Last session: 2026-12-09T22:03:04.058Z
+Stopped at: Completed 13-05-PLAN.md
 Resume file: None
