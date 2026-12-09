@@ -41,16 +41,17 @@ Requirement-level seed from research; the planner's task IDs fill the Task ID co
 
 | Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
 |---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
-| TBD | TBD | TBD | ACC-01 | — | change-password sends Bearer only, no cookie; 200 clears the whole session; 422 keeps it and shows server text | unit | `./gradlew :app:testDebugUnitTest --tests "*ChangePasswordTest" --console=plain` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | ACC-01 | — | local rule: <8 chars or mismatch, blank current, >72 bytes | unit | `./gradlew :app:testDebugUnitTest --tests "*ChangePasswordRulesTest" --console=plain` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | ACC-01 (D-09) | — | `mustChangePassword` from sign-in, restore and 403 `PASSWORD_CHANGE_REQUIRED`; cleared by sign-out | unit | `./gradlew :app:testDebugUnitTest --tests "*MustChangePasswordTest" --console=plain` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | ACC-01 (D-09/D-10) | — | forced route before dashboard; leaving it signs out | unit | `./gradlew :app:testDebugUnitTest --tests "*SessionRoutingTest" --console=plain` | ✅ extend | ⬜ pending |
-| TBD | TBD | TBD | ACC-01 (D-07) | — | sign-out clearing still complete with the new flag | unit | `./gradlew :app:testDebugUnitTest --tests "*LogoutClearsStateTest" --console=plain` | ✅ edit | ⬜ pending |
-| TBD | TBD | TBD | ACC-02 | — | `/link` body `{identifier}` trimmed, no Authorization header, email accepted; 60 s wait; 429 text | unit | `./gradlew :app:testDebugUnitTest --tests "*PasswordResetLinkTest" --console=plain` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | ACC-02 | — | `/link` is an auth-handshake path, `/change-password` is not | unit | `./gradlew :app:testDebugUnitTest --tests "*SessionErrorsTest" --console=plain` | ✅ extend | ⬜ pending |
-| TBD | TBD | TBD | ACC-03 | — | no reset-code API or screen steps remain | build | `./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin --console=plain` | n/a | ⬜ pending |
-| TBD | TBD | TBD | VER-01 | — | device-switch copy equals the web strings | unit | `./gradlew :app:testDebugUnitTest --tests "*DeviceSwitchCopyTest" --console=plain` | ❌ W0 | ⬜ pending |
-| TBD | TBD | TBD | VER-01 | — | switch flow unchanged (`switchToken`, `x-library-device: 1`) | unit | `./gradlew :app:testDebugUnitTest --tests "*LoginFlowTest" --console=plain` | ✅ | ⬜ pending |
+| 12-02-01, 12-02-02 | 12-02 | 2 | ACC-01 | T-12-06, T-12-07 | change-password sends Bearer only, no cookie; 200 clears the whole session; 422 keeps it and shows server text | unit | `./gradlew :app:testDebugUnitTest --tests "*ChangePasswordTest" --console=plain` | ❌ W0 | ⬜ pending |
+| 12-02-02 | 12-02 | 2 | ACC-01 | T-12-05, T-12-08 | local rule: <8 chars or mismatch, blank current, >72 bytes | unit | `./gradlew :app:testDebugUnitTest --tests "*ChangePasswordRulesTest" --console=plain` | ❌ W0 | ⬜ pending |
+| 12-03-01, 12-03-02, 12-03-03 | 12-03 | 3 | ACC-01 (D-09) | T-12-10, T-12-12, T-12-13 | `mustChangePassword` from sign-in, restore and 403 `PASSWORD_CHANGE_REQUIRED`; cleared by sign-out | unit | `./gradlew :app:testDebugUnitTest --tests "*MustChangePasswordTest" --console=plain` | ❌ W0 | ⬜ pending |
+| 12-03-01, 12-03-03 | 12-03 | 3 | ACC-01 (D-09/D-10) | T-12-10, T-12-11 | forced route before dashboard; leaving it signs out | unit | `./gradlew :app:testDebugUnitTest --tests "*SessionRoutingTest" --console=plain` | ✅ extend | ⬜ pending |
+| 12-01-02, 12-02-01 | 12-01 | 1 | ACC-01 (D-07) | T-12-04, T-12-06 | sign-out clearing still complete with the new flag | unit | `./gradlew :app:testDebugUnitTest --tests "*LogoutClearsStateTest" --console=plain` | ✅ edit | ⬜ pending |
+| 12-01-01, 12-01-03 | 12-01 | 1 | ACC-02 | T-12-01, T-12-03 | `/link` body `{identifier}` trimmed, no Authorization header, email accepted; 60 s wait; 429 text | unit | `./gradlew :app:testDebugUnitTest --tests "*PasswordResetLinkTest" --console=plain` | ❌ W0 | ⬜ pending |
+| 12-01-03 | 12-01 | 1 | ACC-02 | T-12-03 | `/link` is an auth-handshake path, `/change-password` is not | unit | `./gradlew :app:testDebugUnitTest --tests "*SessionErrorsTest" --console=plain` | ✅ extend | ⬜ pending |
+| 12-01-02 | 12-01 | 1 | ACC-03 | T-12-04 | no reset-code API or screen steps remain | build | `./gradlew :app:compileDebugKotlin :app:compileDebugUnitTestKotlin --console=plain` | n/a | ⬜ pending |
+| 12-04-01 | 12-04 | 4 | VER-01 | T-12-14 | device-switch copy equals the web strings | unit | `./gradlew :app:testDebugUnitTest --tests "*DeviceSwitchCopyTest" --console=plain` | ❌ W0 | ⬜ pending |
+| 12-04-01 | 12-04 | 4 | VER-01 | T-12-15 | switch flow unchanged (`switchToken`, `x-library-device: 1`) | unit | `./gradlew :app:testDebugUnitTest --tests "*LoginFlowTest" --console=plain` | ✅ | ⬜ pending |
+| 12-04-01 | 12-04 | 4 | VER-01 | T-12-14 | a known phone with another live session gets the switch prompt, not an error | unit | `./gradlew :app:testDebugUnitTest --tests "*KnownDeviceSignInTest" --console=plain` | ✅ extend | ⬜ pending |
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
