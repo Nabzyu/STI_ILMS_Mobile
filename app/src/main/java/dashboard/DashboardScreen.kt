@@ -83,6 +83,7 @@ import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingHistoryScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingServiceScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
+import com.example.stismartlib.ui.dashboard.schedule.LibraryScheduleScreen
 import com.example.stismartlib.ui.dashboard.schedule.LibraryViewOnlyBanner
 import com.example.stismartlib.ui.dashboard.schedule.rememberLibraryOpenStatus
 import com.example.stismartlib.ui.dashboard.reserve.ReserveBookScreen
@@ -95,13 +96,6 @@ import com.example.stismartlib.ui.theme.StiYellow
 import com.example.stismartlib.ui.theme.ThemeMode
 import com.example.stismartlib.ui.theme.isAppDarkTheme
 import kotlinx.coroutines.launch
-
-private data class DrawerItem(
-    val route: String,
-    val label: String,
-    val icon: ImageVector,
-    val section: String? = null
-)
 
 private data class BottomDest(
     val route: String,
@@ -578,7 +572,7 @@ fun DashboardScreen(
                 }
                 LibraryViewOnlyBanner(
                     status = openStatus,
-                    onViewSchedule = { dashboardNavController.openStackedRoute(DashboardRoute.Notifications.route) },
+                    onViewSchedule = { dashboardNavController.openStackedRoute(DashboardRoute.LibrarySchedule.route) },
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                 )
                 NavHost(
@@ -719,6 +713,9 @@ fun DashboardScreen(
                     composable(DashboardRoute.Attendance.route) {
                         AttendanceScreen()
                     }
+                    composable(DashboardRoute.LibrarySchedule.route) {
+                        LibraryScheduleScreen()
+                    }
                     composable(DashboardRoute.ResearchCatalog.route) {
                         ResearchCatalogScreen(
                             onResearchClick = {
@@ -780,27 +777,6 @@ fun DashboardScreen(
             }
         }
     }
-}
-
-private fun drawerItems(userType: UserType): List<DrawerItem> {
-    val items = mutableListOf(
-        DrawerItem(DashboardRoute.Overview.route, "Dashboard", Lucide.LayoutDashboard, "My library"),
-        DrawerItem(DashboardRoute.BookCatalog.route, "Book catalog", Lucide.BookOpen),
-        DrawerItem(DashboardRoute.BookCart.route, "Book cart", Lucide.ShoppingCart),
-        DrawerItem(DashboardRoute.ResearchCatalog.route, "Research & thesis", Lucide.FileText),
-        DrawerItem(DashboardRoute.BorrowingHistory.route, "Borrowing history", Lucide.CalendarClock, "My activity"),
-        DrawerItem(DashboardRoute.ReserveBook.route, "Reservations", Lucide.BookMarked),
-        DrawerItem(DashboardRoute.MyBooks.route, "My books", Lucide.LibraryBig),
-    )
-    if (userType == UserType.STUDENT) {
-        items += DrawerItem(DashboardRoute.PrintingService.route, "Printing service", Lucide.Printer)
-    }
-    items += DrawerItem(DashboardRoute.Profile.route, "My profile", Lucide.User, "My account")
-    items += DrawerItem(DashboardRoute.Notifications.route, "Notifications", Lucide.Bell)
-    items += DrawerItem(DashboardRoute.Fines.route, "Fines", Lucide.CircleDollarSign)
-    items += DrawerItem(DashboardRoute.Clearance.route, "Clearance status", Lucide.BadgeCheck)
-    items += DrawerItem(DashboardRoute.FloorPlan.route, "Library floor plan", Lucide.Map, "Library guide")
-    return items
 }
 
 @Composable
