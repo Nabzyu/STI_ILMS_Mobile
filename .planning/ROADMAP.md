@@ -318,8 +318,8 @@ Plans:
 **Depends on**: Phase 4 (independent of Phases 13-17; VER-01 is checked against the device rules production runs at the time, since Phase 7's server half may not be deployed yet)
 **Requirements**: ACC-01, ACC-02, ACC-03, VER-01
 **Success Criteria** (what must be TRUE):
-  1. A probe against production (no reset email sent to a real student) settles whether the server mounts `password-recovery/request` or `password-recovery/link` before any code changes. Forgot password then calls the mounted route and shows the web's confirmation wording, not an error
-  2. A student with the reset email finishes the reset in the app by entering its token or code and a new password, under the rules and messages of the web's `ResetPasswordPage`, then signs in with the new password
+  1. Forgot password calls `password-recovery/link` (production mounts both `request` and `link`, probed 2026-12-09 with no email sent), accepts a School ID or school email, and shows the web's confirmation wording and one-minute wait
+  2. A student with the reset email opens the link, saves a new password on the web's "Create new password" page, then signs in on the phone (with the emailed code, since a reset clears device trust); the app's old in-app code reset is gone
   3. A signed-in student changes their password from the app with the current and new password, under the rules and messages of the web's `ChangePasswordPage`; a wrong current password shows the web's message. After the change the app follows the server's session answer: it stays signed in, or returns to sign-in through the Phase 1 session-end path, never left on a stale token
   4. When production treats a sign-in as a new or switched device, the app shows the prompt, wording and choices of the web's `DeviceSwitchPrompt`, and each choice leads where the web's does
   5. Password changes and device-switch checks on production use only Ethan's test account, signed in by Ethan; every other check runs against the fake API

@@ -125,8 +125,8 @@ Source: `.planning/codebase/CONCERNS.md` "Web parity gaps" and the screen-to-pag
 **Account**
 
 - [ ] **ACC-01**: A signed-in student can change their password (current and new, the web's rules and messages), and the app handles the server's session behaviour after the change
-- [ ] **ACC-02**: Forgot password calls the endpoint the live server mounts (the app's `password-recovery/request` vs the server's `password-recovery/link` mismatch is settled by a live probe)
-- [ ] **ACC-03**: A student can finish a password reset in the app with the token or code from the email, like the web's `ResetPasswordPage`
+- [ ] **ACC-02**: Forgot password sends the web's reset link (`password-recovery/link`; both `request` and `link` are mounted, probed 2026-12-09), accepts a School ID or school email, and shows the web's wording and one-minute wait
+- [ ] **ACC-03**: A student finishes a password reset through the emailed link on the web's "Create new password" page, then signs in on the phone; the app's old in-app code reset is removed (decided 2026-12-09, Phase 12 D-01)
 
 **Borrowing**
 
