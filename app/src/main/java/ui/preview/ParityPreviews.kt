@@ -7,9 +7,11 @@ import com.example.stismartlib.data.models.BookCopy
 import com.example.stismartlib.data.models.CatalogDetails
 import com.example.stismartlib.data.models.CatalogDetailsCopy
 import com.example.stismartlib.data.models.CatalogDetailsFile
+import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookCartScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookDetailScreen
+import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchDetailScreen
 import com.example.stismartlib.ui.dashboard.schedule.LibraryScheduleScreen
@@ -144,4 +146,42 @@ private fun BookCartActiveDialogParityPreview() {
 @Composable
 private fun BookCartActiveDialogParityDarkPreview() {
     PreviewApp(darkTheme = true) { ParityCartActiveDialog() }
+}
+
+@Composable
+private fun ParityDashboard() {
+    PortalScreen {
+        DashboardOverviewScreen(
+            onNavigateToBookCatalog = {},
+            onNavigateToResearchCatalog = {},
+            onNavigateToBorrowingHistory = {},
+            onNavigateToReserveBook = {},
+            onNavigateToPrintingService = {},
+            onNavigateToNotifications = {},
+        )
+    }
+}
+
+@Preview(name = "Dashboard parity · Student", showBackground = true, showSystemUi = true)
+@Composable
+private fun DashboardParityStudentPreview() {
+    PreviewApp(userType = UserType.STUDENT) { ParityDashboard() }
+}
+
+@Preview(name = "Dashboard parity · Student · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun DashboardParityStudentDarkPreview() {
+    PreviewApp(userType = UserType.STUDENT, darkTheme = true) { ParityDashboard() }
+}
+
+@Preview(name = "Dashboard parity · Faculty", showBackground = true, showSystemUi = true)
+@Composable
+private fun DashboardParityFacultyPreview() {
+    PreviewApp(userType = UserType.FACULTY) { ParityDashboard() }
+}
+
+@Preview(name = "Dashboard parity · Faculty · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun DashboardParityFacultyDarkPreview() {
+    PreviewApp(userType = UserType.FACULTY, darkTheme = true) { ParityDashboard() }
 }

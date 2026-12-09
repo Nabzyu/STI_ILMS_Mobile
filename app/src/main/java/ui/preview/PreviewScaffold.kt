@@ -4,6 +4,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.example.stismartlib.data.DashboardCounts
+import com.example.stismartlib.data.DashboardData
+import com.example.stismartlib.data.DashboardDay
+import com.example.stismartlib.data.DashboardHistoryRow
+import com.example.stismartlib.data.DashboardLoan
+import com.example.stismartlib.data.DashboardNotice
+import com.example.stismartlib.data.DashboardPrint
+import com.example.stismartlib.data.DashboardRecommendation
+import com.example.stismartlib.data.DashboardReservation
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.LocalLibraryRepository
 import com.example.stismartlib.data.models.AvatarApprovalStatus
@@ -65,6 +74,7 @@ fun PreviewApp(
             }
             // After seeding: the sample profile's role would otherwise reset the user type.
             repo.setUserType(userType)
+            if (seedSampleData) repo.applyPreviewDashboard(previewDashboard(userType))
         }
     }
     CompositionLocalProvider(
@@ -446,4 +456,37 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
             ),
         )
     }
+}
+
+/** Synthetic web-dashboard payload: students have a limit of 2, faculty none; every card has content. */
+private fun previewDashboard(userType: UserType): DashboardData {
+    val faculty = userType == UserType.FACULTY
+    return DashboardData(
+        userName = if (faculty) "Test Faculty" else "Test Student",
+        program = if (faculty) null else "BSIT",
+        role = userType.displayName,
+        schedule = (1..7).map { day -> DashboardDay(day, day <= 5, if (day <= 5) "08:00:00" else null, if (day <= 5) "17:00:00" else null) },
+        counts = DashboardCounts(
+            activeLoans = 1,
+            activeBookCount = 1,
+            borrowingLimit = if (faculty) null else 2,
+            activeReservations = 1,
+            unreadNotifications = 3,
+            outstandingFines = if (faculty) 0.0 else 25.0,
+            clearanceStatus = "Not Cleared",
+        ),
+        currentLoan = DashboardLoan("1", "Introduction to Algorithms", "Cormen et al.", "BC0001", "QA76.6 .C662", "borrowed", "Dec 20, 2026", null),
+        reservation = DashboardReservation("2", "Design Patterns", null, 2, "pending", null),
+        printRequest = DashboardPrint("3", "test-handout.pdf", 2, "Black and white", 12.5, "queued"),
+        latestNotification = DashboardNotice("4", "Due date reminder", "Introduction to Algorithms is due on Dec 20, 2026."),
+        recentHistory = listOf(
+            DashboardHistoryRow("5", "Clean Code", null, "returned", "Dec 1, 2026"),
+            DashboardHistoryRow("6", "Refactoring", null, "borrowed", "Nov 20, 2026"),
+        ),
+        recommendations = listOf(
+            DashboardRecommendation("7", "Sample Title One", "Sample Author", 2, null),
+            DashboardRecommendation("8", "Sample Title Two", "Sample Author", 1, null),
+            DashboardRecommendation("9", "Sample Title Three", "Sample Author", 3, null),
+        ),
+    )
 }

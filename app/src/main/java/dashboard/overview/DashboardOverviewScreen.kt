@@ -52,8 +52,11 @@ fun DashboardOverviewScreen(
 ) {
     val repository = rememberLibraryRepository()
     val scope = rememberCoroutineScope()
-    // The web refreshes the dashboard every 5 s while visible (usePaymentUpdates(load, 5000)).
-    LiveRefresh(accountId = repository.session.accountId, everyMs = DASHBOARD_REFRESH_MS) { repository.loadDashboard() }
+    // The web refreshes the dashboard every 5 s while visible (usePaymentUpdates(load, 5000)). Signed out (and in
+    // previews) there is nothing to load.
+    if (repository.session.isAuthenticated) {
+        LiveRefresh(accountId = repository.session.accountId, everyMs = DASHBOARD_REFRESH_MS) { repository.loadDashboard() }
+    }
     val reload: () -> Unit = {
         scope.launch {
             try {

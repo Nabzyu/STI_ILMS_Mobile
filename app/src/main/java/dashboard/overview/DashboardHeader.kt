@@ -5,8 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -84,37 +86,37 @@ fun DashboardHeader(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PortalButton(
                 text = "Browse catalog",
                 onClick = onBrowseCatalog,
                 variant = PortalButtonVariant.Yellow,
                 leadingIcon = Lucide.Search,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             PortalButton(
                 text = "Browse research",
                 onClick = onBrowseResearch,
                 variant = PortalButtonVariant.Secondary,
                 leadingIcon = Lucide.BookOpen,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PortalButton(
                 text = "Borrow cart ($cartCount)",
                 onClick = onOpenCart,
                 variant = PortalButtonVariant.Secondary,
                 leadingIcon = Lucide.ShoppingBag,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             PortalButton(
                 text = "Refresh dashboard",
                 onClick = onRefresh,
                 variant = PortalButtonVariant.Secondary,
                 leadingIcon = Lucide.RefreshCw,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
     }
@@ -149,32 +151,17 @@ fun DashboardKpiStrip(
 ) {
     val counts = data.counts
     val hasUnpaidFines = counts.outstandingFines > 0
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+    // Equal-height tiles per row, so a note that wraps does not stagger the grid.
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatCard(
                 label = "Active loans",
                 value = counts.activeLoans.toString(),
                 note = limitNote(counts.borrowingLimit, counts.activeLoans),
                 icon = Lucide.BookOpen,
                 tone = StatusTone.Info,
-                modifier = Modifier.tile(onLoans),
+                modifier = Modifier.weight(1f).fillMaxHeight().tile(onLoans),
             )
-            StatCard(
-                label = "Unread updates",
-                value = counts.unreadNotifications.toString(),
-                note = unreadNote(counts.unreadNotifications),
-                icon = Lucide.Bell,
-                tone = if (counts.unreadNotifications > 0) StatusTone.Warning else null,
-                modifier = Modifier.tile(onUnread),
-            )
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
             StatCard(
                 label = "Requests & reservations",
                 value = counts.activeReservations.toString(),
@@ -182,7 +169,17 @@ fun DashboardKpiStrip(
                 icon = Lucide.BookMarked,
                 // The web's violet has no app tone; Info is the nearest.
                 tone = StatusTone.Info,
-                modifier = Modifier.tile(onRequests),
+                modifier = Modifier.weight(1f).fillMaxHeight().tile(onRequests),
+            )
+        }
+        Row(modifier = Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StatCard(
+                label = "Unread updates",
+                value = counts.unreadNotifications.toString(),
+                note = unreadNote(counts.unreadNotifications),
+                icon = Lucide.Bell,
+                tone = if (counts.unreadNotifications > 0) StatusTone.Warning else null,
+                modifier = Modifier.weight(1f).fillMaxHeight().tile(onUnread),
             )
             StatCard(
                 label = "Outstanding fines",
@@ -190,7 +187,7 @@ fun DashboardKpiStrip(
                 note = finesNote(counts.outstandingFines),
                 icon = Lucide.CircleDollarSign,
                 tone = if (hasUnpaidFines) StatusTone.Error else StatusTone.Success,
-                modifier = Modifier.tile(onFines),
+                modifier = Modifier.weight(1f).fillMaxHeight().tile(onFines),
             )
         }
     }
