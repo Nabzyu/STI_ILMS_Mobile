@@ -32,11 +32,15 @@ Brand tokens from `Color.kt`:
 | Token | Value | Use |
 |---|---|---|
 | `StiBrandBlue` | `#0B5EA2` | Primary interactive colour: buttons, links, focus, active tabs (web `--sl-brand`) |
-| `ElmsCyan` / `ElmsCyanSoft` / … | aliases of brand navy | Legacy name; prefer `StiBrandBlue*` in new code |
+| `ElmsCyan` / `ElmsCyanSoft` / … | aliases of the brand blue | Legacy name; prefer `StiBrandBlue*` in new code |
 | `StiYellow` | `#FFF200` | STI brand mark and yellow CTA variant (web `--sl-accent`) |
-| `StiMarkBlue` | `#0B5EA2` | Ink on yellow surfaces (same as brand — web yellow→navy rule) |
-| Light text | `#0B5EA2` | Light-mode body ink matches web `--sl-text` |
-| Dark surfaces | `#14151B` / `#22232E` / `#F7F9FF` | Background / elevated / ink |
+| `StiMarkBlue` | `#0B5EA2` | Ink on yellow surfaces (same as brand) |
+| Light text | `#1E293B` | Body ink (web `--sl-text`); brand blue is for buttons, links and focus |
+| Light surfaces | `#F7F9FC` / `#FFFFFF` / `#F1F5F9` | Background / card / subtle |
+| Dark surfaces | `#14151B` / `#1E202B` / `#E9EEF8` | Background / card / ink |
+| `MaterialTheme.semanticColors` | per tone | `soft`, `ink`, `ring` and `icon` colours for `error`, `warning`, `success`, `info` and `neutral` (web `badgeToneStyles`); light and dark sets |
+
+Tokens follow `apps/web/src/index.css` on web main.
 | `SuccessGreen` / `WarningOrange` / `ErrorRed` | — | Status semantics |
 
 **Rules**
@@ -107,13 +111,13 @@ Reuse before building. Check both files — some names appear twice.
 | `PortalField(label, value, onValueChange, …)` | Text input with label and focus states |
 | `PageHeader` | Screen-level header |
 | `SectionCard` / `ElmsSectionCard` | Titled card container |
-| `StatCard` | Metric tile |
-| `StatusBadge(label, warning)` | Small status pill |
+| `StatCard(…, tone)` | Metric tile; a warning or error tone adds the web's left accent |
+| `StatusBadge(label, tone = resolveStatusTone(label))` | Status pill with the web's tone colour and icon (`data/StatusTone.kt`); `StatusBadge(label, warning)` is the old shape |
 | `ElmsPillTab`, `ElmsCountBadge` | Tab bar and counters |
 | `ElmsListRow` | Standard list item |
-| `ElmsBanner` | Inline informational banner |
-| `ElmsEmptyState(title, description, actionLabel, onAction)` | Empty state |
-| `ElmsLoadingBlock` | Centred loading spinner |
+| `ElmsBanner(message, tone, title, actionLabel, onAction)` | Inline banner: Error and Success are solid with white text, Warning and Info are soft fills |
+| `ElmsEmptyState(title, description, actionLabel, onAction, modifier, icon)` | Empty state with an icon tile |
+| `ElmsLoadingBlock(modifier, label)` | Centred spinner with optional loading words |
 | `StiMarkTile`, `StiMark` | Brand mark |
 
 **`dashboard/components/DashboardComponents.kt`** — dashboard-only:
