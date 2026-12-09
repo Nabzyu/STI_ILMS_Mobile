@@ -1,255 +1,201 @@
 ---
-last_mapped_commit: 652dd7853d4572014f4b658d4b2f685cfb317a54
-last_mapped_at: 2026-11-12
+last_mapped_commit: 3bf96e22ddd56b4d036ddb42c10a1bc5d3353356
+last_mapped_at: 2026-12-09
 ---
+<!-- refreshed: 2026-12-09 -->
 # Codebase Concerns
 
-**Analysis Date:** 2026-11-12
+**Analysis Date:** 2026-12-09
+
+Scope: the Android app (`app/src/main/java/`) for students and faculty only. Staff and admin use is out of scope (`.planning/PROJECT.md`, Out of Scope). Web comparison source: `JohnBazty/StiOrmocLibrary` (read-only), user pages under `apps/web/src/features/` and `apps/web/src/App.tsx`, API under `apps/api/src/modules/`.
+
+Earlier findings already recorded in `.planning/ROADMAP.md` (Phases 1-5 complete: sign-in contract, session end, resilient refresh, token hardening, repository split, theme and UI tests) are not repeated here unless they remain open.
 
 ## Tech Debt
 
-**Monolithic repository class:**
-- Issue: `LibraryRepository` holds auth, session, cart, catalogue, reservations, fines, printing, clearance, notifications and profile in one class: 1392 lines, 57 `suspend fun`s, about 42 `mutableStateOf`/`mutableStateListOf` fields.
-- Files: `app/src/main/java/data/LibraryRepository.kt`
-- Impact: Every feature change touches the same file. Shared mutable state (`session`, `cart`, `lastError`, `isLoading`) is reachable from every screen, so regressions are easy to introduce and hard to isolate.
-- Fix approach: Split by feature into focused repositories (auth/session, catalogue, dashboard lists, printing, profile) behind the same `LibraryRepository` facade, moving state with each feature. Start with the auth/session block, which already has its own helpers in `data/LoginFlow.kt` and `session/SessionStore.kt`.
+**Repository facade still holds most state wiring:**
+- Issue: `LibraryRepository` is now a forwarding facade over `AuthSessionRepository`, `ProfileRepository`, `PrintingRepository`, `DashboardListsRepository` and `CatalogRepository`, but it still owns `refreshStudentData()`, `clearFeatureData()` and a large set of forwarders.
+- Files: `app/src/main/java/data/LibraryRepository.kt` (about 420 lines), `app/src/main/java/data/AuthSessionRepository.kt`, `app/src/main/java/data/DashboardListsRepository.kt` (about 610 lines)
+- Impact: a new feature list must be added in three places (feature repo, facade forwarder, clear/refresh path). Missing one reintroduces the cross-account leak the Phase 1 test guards against.
+- Fix approach: keep the facade for screens, but move `refreshStudentData` into `AuthSessionRepository` or a small coordinator that depends on feature repos. Extend `LogoutClearsStateTest` to cover every new list.
 
-**Duplicated and empty package layout:**
-- Issue: Feature code lives in top-level packages (`data/`, `auth/`, `dashboard/`, `components/`, `network/`, `session/`, `ui/`, `navigation/`), while `app/src/main/java/com/example/stismartlib/` only holds `MainActivity`, `STIOrmocLibraryApp` and `ui/theme/`. The `repository/`, `model/`, `profile/`, `books/` and `utils/` directories exist but contain no `.kt` files. Two model locations also exist: `data/models/LibraryModels.kt` and `network/dto/`.
-- Files: `app/src/main/java/com/example/stismartlib/`, `app/src/main/java/data/models/LibraryModels.kt`, `app/src/main/java/network/dto/LibraryDtos.kt`
-- Impact: Package names do not match the directory tree, which confuses new contributors and generated imports. Empty directories suggest abandoned refactors. This is already noted in `docs/wiki/known-gaps.md`.
-- Fix approach: Pick one root package. Move `data`, `auth`, `dashboard`, etc. under it, or accept the current layout and delete the empty directories. Keep one model home per layer.
+**Large files over the 800-line soft ceiling:**
+- `app/src/main/java/ui/preview/ScreenPreviews.kt` (about 850 lines). Preview-only, so low risk; acceptable as a deliberate exception.
+- `app/src/main/java/components/PortalUi.kt` (about 640 lines), `app/src/main/java/dashboard/DashboardScreen.kt` (about 780 lines), `app/src/main/java/dashboard/overview/DashboardOverviewScreen.kt` (about 530 lines), `app/src/main/java/data/models/LibraryModels.kt` (about 510 lines), `app/src/main/java/dashboard/printing/PrintingServiceScreen.kt` (about 500 lines).
+- Impact: review cost and merge conflicts; `DashboardScreen.kt` holds the drawer, bottom bar and inner nav host together.
+- Fix approach: split `PortalUi.kt` by component family (buttons and fields, banners and cards) and move the drawer out of `DashboardScreen.kt`.
 
-**Large screen and component files:**
-- Issue: Several Compose files are 500 to 770 lines: `dashboard/DashboardScreen.kt` (769), `ui/preview/ScreenPreviews.kt` (703), `components/PortalUi.kt` (641), `dashboard/overview/DashboardOverviewScreen.kt` (533), `dashboard/components/DashboardComponents.kt` (513), `dashboard/catalog/BookCatalogScreen.kt` (495).
-- Files: as listed above, under `app/src/main/java/`
-- Impact: Above the 800-line ceiling is not yet reached, but these files mix layout, state and dialogs. Review cost is high.
-- Fix approach: Extract sub-composables and per-section state holders when touching these files. Do not split them only for line count.
+**Duplicate "Elms*" and "Portal*" component families:**
+- Issue: two naming systems for shared components (`app/src/main/java/components/PortalUi.kt` and `ElmsBanner`, `ElmsSectionCard` and others in the same area). CONVENTIONS in `.claude/CLAUDE.md` tell new code to reuse the existing one.
+- Impact: visual drift between screens; new screens pick the wrong family.
+- Fix approach: pick one family per role and document it in `sti-design-system`. Do not add a third.
 
-**Unused dependencies:**
-- Issue: CameraX (`camerax-core`, `camerax-camera2`, `camerax-lifecycle`, `camerax-view`) and ML Kit barcode scanning are declared, but the scanning path is unused. `QrLoginScreen` exists only for previews. The `CAMERA` permission and a required camera hardware feature are declared in the manifest.
-- Files: `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `app/src/main/java/auth/QrLoginScreen.kt`
-- Impact: Larger APK, longer builds, and a required-camera declaration that filters the app from devices without a camera, with no current user-facing benefit.
-- Fix approach: Remove the CameraX and ML Kit dependencies and the camera permission/feature, or wire the scanner to a real flow and document it. Decide before the next release, since removing `uses-feature required="true"` changes Play store eligibility.
+**Preview wiring in production sources:**
+- Issue: `ui/preview/PreviewScaffold.kt` and `ui/preview/ScreenPreviews.kt` ship in the main source set and use `LocalLibraryRepository` with seeded data.
+- Impact: sample data (not personal data) compiles into the release APK; no runtime cost today.
+- Fix approach: leave as is, but keep preview-only fixtures free of real student data.
 
-**Stub staff home:**
-- Issue: Staff home counter tools are "Soon" placeholders. Librarian, Admin and desk Staff accounts are blocked at sign-in (`STAFF_ACCOUNT_NOT_SUPPORTED`), but the staff home screen and `UserType.ADMIN` remain in code.
-- Files: `app/src/main/java/auth/UserType.kt`, `app/src/main/java/dashboard/`, `docs/wiki/known-gaps.md`
-- Impact: Dead code paths that still compile and need maintenance. Parked work lives on archive branches, so the code here can drift.
-- Fix approach: Gate or remove the staff home when the parked branches are revived, or record the decision in one place.
+**Minification off in release:**
+- Issue: `app/build.gradle.kts` sets `isMinifyEnabled = false` for release. ROADMAP Phase 6 (signed release APK, R8) is still open.
+- Impact: larger APK and readable class names in release. No secrets are compiled in (API base URL is public).
+- Fix approach: Phase 6, run R8 after the final code (`app/proguard-rules.pro`).
 
-**Local-only features that look finished:**
-- Issue: The staff home counter tools are placeholders. The theme choice is not persisted across restarts. Messages and Notifications top-bar icons open the same screen with the same count.
-- Files: `app/src/main/java/dashboard/`, `app/src/main/java/ui/theme/ThemeMode.kt` (under `com/example/stismartlib/ui/theme/`)
-- Impact: Users may expect behaviour that does not exist.
-- Fix approach: Persist the theme choice with the existing preferences pattern. Give Messages its own destination or remove the duplicate icon.
+## Known Bugs and Behaviour Risks
 
-## Known Bugs
+**Duplicate `runCatching` swallowing cancellation:**
+- Symptoms: a cancelled coroutine can surface a stale error or write state after sign-out.
+- Files: 29 `runCatching` sites in `app/src/main`; the WR-04 fix (rethrow `CancellationException`) was applied to `PrintingRepository` and the quote effect, but the rule is not enforced everywhere.
+- Trigger: leave a screen during a load, or sign out during a refresh.
+- Workaround: `ReviewFixesTest.cancellationStillPropagates` covers only the cases it names.
+- Fix approach: add a lint-style unit test that scans repository sources for `runCatching` without a `CancellationException` rethrow, or replace with a `safeCall` helper in `data/RepositoryHelpers.kt`.
 
-**Refresh stops at the first failure:**
-- Symptoms: After sign-in, `refreshStudentData()` runs its loads in sequence. Receipts, schedule and dashboard summary are wrapped in `runCatching`, but a failure in books, research, history, reservations, fines, notifications, print history or the attendance pass leaves every later list empty and shows only the error banner.
-- Files: `app/src/main/java/data/LibraryRepository.kt` (`refreshStudentData`, around line 506)
-- Trigger: Any single endpoint returning an error or 404 during refresh, for example a route not yet deployed on the server.
-- Workaround: Pull to refresh or relaunch. Wrap each load in its own `runCatching` and keep the rest going.
-
-**Session cleared but UI stays:**
-- Symptoms: When `ApiClient.unwrap` clears the stored session on a JWT or deactivation code, the in-memory `session` and the current screen remain until navigation or restart. `AppNavGraph` returns to login only after `session.isAuthenticated` changes.
-- Files: `app/src/main/java/network/ApiClient.kt`, `app/src/main/java/data/LibraryRepository.kt` (`onServerSessionEnded`), `app/src/main/java/navigation/`
-- Trigger: A server-side session end (`JWT_INVALID`, `ACCOUNT_DEACTIVATED`) while a screen is open.
-- Workaround: Next touch or restart. The idle tracker signs out on the next interaction.
-- Resolved 2026-11-12 (Phase 1): `AppNavGraph` returns to sign-in through `shouldReturnToSignIn` when `session.isAuthenticated` turns false, and every session end clears all account state (`LogoutClearsStateTest`).
-
-**401 without a code maps to invalid credentials:**
-- Symptoms: A bare 401 from any endpoint is mapped to `INVALID_CREDENTIALS` ("Invalid student ID or password.") and does not clear the session.
-- Files: `app/src/main/java/network/SessionErrors.kt`, `app/src/main/java/network/ApiClient.kt`
-- Trigger: A server response without an error `code` on a protected route. Correct behaviour depends on the server always sending `JWT_INVALID` or `JWT_REQUIRED`.
-- Workaround: None in the app. Confirm the server contract.
-- Resolved 2026-11-12 (Phase 1): a bare 401 on a protected route maps to `SESSION_EXPIRED` with route-aware message and ends the session; on sign-in paths it stays invalid credentials (`SessionEndMappingTest`).
-
-**Sign-in request format is inconsistent with its bug report:**
-- Symptoms: `docs/bugs/2026-10-12-sign-in-login-as.md` is marked "Fixed in app (sends `login_as`...)". The code in `app/src/main/java/data/LibraryRepository.kt` (around line 252) sends `portal = "user"`, and `LoginRequest` in `app/src/main/java/network/dto/AuthDtos.kt` has an unused `loginAs` field that is always null. `docs/wiki/authentication-and-session.md` documents `portal: "user"`.
-- Files: `app/src/main/java/network/dto/AuthDtos.kt`, `app/src/main/java/data/LibraryRepository.kt`, `docs/bugs/2026-10-12-sign-in-login-as.md`
-- Trigger: Any sign-in attempt. If the live API still requires `login_as`, every sign-in fails validation before credentials are checked.
-- Workaround: Verify with a live probe. Either send `login_as` alongside `portal` or correct the bug report and wiki.
-- Resolved 2026-11-12 (Phase 1): live probe showed `portal: "user"` alone is accepted; bug report and wiki corrected, and `LoginRequestBodyTest` pins the body.
-
-**Offline cold start can escape restoreSession:**
-- Symptoms: `restoreSession` catches only `ApiException`, so an `IOException` on a cold start with no network may escape into `MainActivity`'s `lifecycleScope`.
-- Files: `app/src/main/java/data/LibraryRepository.kt` (`restoreSession`, around line 493), `app/src/main/java/com/example/stismartlib/MainActivity.kt`
-- Trigger: Launch the app with a stored session and no network.
-- Workaround: None yet. Found in Phase 1 research; not fixed (candidate for Phase 2).
-
-**Profile and fines routes depend on backend deploy:**
-- Symptoms: My Profile (`GET/PATCH /api/v1/profile/me`, avatar routes) returns "Route not found" on production `main`. `GET /api/v1/fines/policy` is also missing, so the Fines screen shows an info banner.
-- Files: `app/src/main/java/data/LibraryRepository.kt`, `app/src/main/java/network/LibraryApi.kt`, `docs/bugs/2026-10-13-profile-reservation-route-not-found.md`, `docs/bugs/2026-10-14-profile-deploy-checklist.md`, `docs/bugs/2026-10-15-fines-policy-route.md`
-- Trigger: Open Profile or Fines while the backend branch with the mounts is not deployed.
-- Workaround: The app soft-fails with friendly copy. Deploy the backend routes, then smoke-test. Do not rewrite the Compose screens to work around the 404.
+**Cash-only fine and print payment copy:**
+- Symptoms: `FinesScreen.kt` says "Online payment is not available" and `PrintingServiceScreen.kt` says "pay cash at the library counter". Web shows online and wallet payment options for the same charges.
+- Files: `app/src/main/java/dashboard/account/FinesScreen.kt` (line 83), `app/src/main/java/dashboard/printing/PrintingServiceScreen.kt` (line 179).
+- Trigger: any student with an unpaid fine or print job.
+- Workaround: counter payment only.
+- Fix approach: see the web parity section (Payments). Do not show counter-only copy once the online flow exists.
 
 ## Security Considerations
 
-**JWT fallback to unencrypted storage:**
-- Risk: If `EncryptedSharedPreferences` cannot be created, the bearer token is stored in plain shared preferences (`smartlib_session_fallback`). Any process with root access or a device backup can read it.
-- Files: `app/src/main/java/session/SessionStore.kt` (`PREFS_FALLBACK`, fallback in the catch around `EncryptedSharedPreferences.create`)
-- Current mitigation: Logged as a warning (`Log.w`). The encrypted store is the default path.
-- Recommendations: Do not silently fall back. Either refuse to persist the token and require re-login, or surface a user-visible warning. Remove the fallback file on the next successful encrypted write.
+**Session token at rest:**
+- Risk: token theft on a rooted device or from a backup.
+- Files: `app/src/main/java/session/SessionStore.kt`, `app/src/main/java/session/InMemorySessionStorage.kt`
+- Current mitigation: `EncryptedSharedPreferences` with AES256_GCM (`androidx.security:security-crypto` 1.1.0); plaintext fallback removed (Phase 3, SEC-01); backup excluded (SEC-02); the token is held only in memory when encrypted storage fails, and the student is asked to sign in again.
+- Recommendations: Phase 7 (refresh token) reduces the lifetime of the access token. Keep the in-memory fallback, and verify on API 26 after any crypto upgrade (`.claude/CLAUDE.md` constraint).
 
-**Backup enabled with template rules:**
-- Risk: `android:allowBackup="true"` in `app/src/main/AndroidManifest.xml`, and `app/src/main/res/xml/backup_rules.xml` and `data_extraction_rules.xml` are still the Android Studio templates, so all shared preferences are eligible for backup. This includes the plain fallback session file and the login-hint file. Restored on another device, a plain token file would be usable.
-- Files: `app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`
-- Current mitigation: The encrypted file is tied to the device Keystore key, so it does not restore usefully.
-- Recommendations: Set `allowBackup="false"`, or exclude `smartlib_session*` from both backup and device-transfer rules in `data_extraction_rules.xml`.
+**Staff-only code path check:**
+- Risk: staff accounts reaching a student shell if the server role mapping changes.
+- Files: `app/src/main/java/data/models/UserType.kt`, `app/src/main/java/data/AuthSessionRepository.kt`
+- Current mitigation: role check at restore and sign-in, staff gets the "use the website" copy (CLN-03).
+- Recommendations: keep the server-side portal rule as the primary guard. The app check is a backstop only.
 
-**HTTP logging enabled in release builds:**
-- Risk: `HttpLoggingInterceptor` at `Level.BASIC` is added unconditionally in `ApiClient`. Request URLs and status codes are written to logcat in release builds.
-- Files: `app/src/main/java/network/ApiClient.kt` (`okHttp` lazy block, around line 54)
-- Current mitigation: `BASIC` logs no headers or bodies, so the bearer token and passwords are not logged.
-- Recommendations: Gate the interceptor on `BuildConfig.DEBUG`. Log nothing in release.
+**Push token and device registration:**
+- Risk: a push token that outlives sign-out would deliver another student's notifications to the device.
+- Files: `app/src/main/java/data/PushRepository.kt`, `app/src/main/java/push/PushClient.kt`, `app/src/main/java/network/dto/PushPhoneDtos.kt`
+- Current mitigation: unregistration on sign-out is part of the push flow (Phase 10, completed 2026-11-29).
+- Recommendations: add a test that a sign-out calls unregister before clearing the session. Confirm the order in `AuthSessionRepository`.
 
-**Alpha security library:**
-- Risk: `androidx.security:security-crypto` is pinned to an alpha version (`securityCrypto` in `gradle/libs.versions.toml`). Alpha APIs can change or have unfixed bugs in the code that protects the session token.
-- Files: `gradle/libs.versions.toml`, `app/build.gradle.kts`
-- Current mitigation: None beyond the fallback above.
-- Recommendations: Move to the newest stable `security-crypto` release, or document the risk and re-test session restore on the target devices.
-
-**Cleartext allowed for local hosts only:**
-- Risk: `app/src/main/res/xml/network_security_config.xml` permits cleartext for `10.0.2.2`, `localhost` and `127.0.0.1`. This is limited to local development and is not a production exposure, but the config is compiled into release builds.
-- Files: `app/src/main/res/xml/network_security_config.xml`
-- Current mitigation: Production base URL is HTTPS (`API_BASE_URL` in `app/build.gradle.kts`).
-- Recommendations: Keep the cleartext domains in a debug-only resource set (`src/debug/res/xml/`) so release builds reject cleartext entirely.
-
-**Single hardcoded API base URL for all build types:**
-- Risk: `API_BASE_URL` is `https://sti-ormoc-smart-library.vercel.app/` in both debug and release. There is no staging or override, so debug builds can hit production data and sign-in attempts count against real accounts (8 wrong attempts per 10 minutes, per `docs/wiki/authentication-and-session.md`).
-- Files: `app/build.gradle.kts`, `app/src/test/java/com/example/stismartlib/ApiConfigTest.kt`
-- Current mitigation: None.
-- Recommendations: Add a `debug` base URL (staging) and keep release on production.
-
-**Session activity tokens and idle timing:**
-- Risk: The idle sign-out depends on the device clock and on `onUserInteraction`. Idle expiry runs on the next touch or foreground event, not on a timer, so an expired session can persist on screen while the app is backgrounded.
-- Files: `app/src/main/java/session/SessionActivityTracker.kt`, `app/src/main/java/com/example/stismartlib/MainActivity.kt`
-- Current mitigation: `checkIdleTimeout` runs on `onStart`. Server still enforces the 10-minute window.
-- Recommendations: Treat the server as the authority. Keep the local check as a UX guard only, and confirm the server rejects stale tokens.
+**Debug-only override of the API base URL:**
+- Risk: a debug build pointed at a non-production server.
+- Files: `app/build.gradle.kts` (`api.baseUrl` from `local.properties`, debug only), `app/src/main/java/network/ApiConfig.kt`
+- Current mitigation: release is pinned to production and covered by `ApiConfigTest` (SEC-06).
+- Recommendations: none beyond keeping the test.
 
 ## Performance Bottlenecks
 
-**Sequential startup refresh:**
-- Problem: `refreshStudentData()` issues 10+ network calls one after another on `Dispatchers.IO`.
-- Files: `app/src/main/java/data/LibraryRepository.kt` (around line 506)
-- Cause: Sequential `suspend` calls with no parallelism.
-- Improvement path: Run independent loads with `coroutineScope { async { } }` and keep per-load `runCatching`. This also fixes the stop-at-first-failure bug.
+**Startup refresh fan-out:**
+- Problem: `refreshStudentData` runs about ten parallel requests after sign-in and on resume.
+- Files: `app/src/main/java/data/LibraryRepository.kt`, `app/src/main/java/network/ApiClient.kt`
+- Cause: no shared cache; every screen reloads its list.
+- Improvement path: rely on the per-host request limit already measured in Phase 2 (02-03). Add a freshness timestamp per list so a tab switch does not refetch.
 
-**Large in-memory lists without paging on some paths:**
-- Problem: Lists such as the book catalogue, history and notifications keep all loaded items in `mutableStateListOf`. Paging exists for catalogue and history (`LoadMoreStateTest`, `PagingTest`), but other lists may not page.
-- Files: `app/src/main/java/data/LibraryRepository.kt`, `app/src/main/java/dashboard/notifications/NotificationsScreen.kt`
-- Cause: Lists are loaded in full when the screen opens.
-- Improvement path: Apply the existing `LoadMoreFooter` and paging state to every list endpoint that the server pages.
-
-**Lazy-initialised networking objects:**
-- Problem: `ApiClient` builds its OkHttp and Retrofit instances lazily on first use, so the first request after launch pays the setup cost on the coroutine that made it.
-- Files: `app/src/main/java/network/ApiClient.kt`
-- Cause: `by lazy` with no warm-up.
-- Improvement path: Acceptable at current scale. Warm up off the main thread in `STIOrmocLibraryApp` only if cold-start latency is measured as a problem.
+**Catalog paging:**
+- Problem: list screens load pages of the full catalog and hold them in `mutableStateListOf`.
+- Files: `app/src/main/java/data/Paging.kt`, `app/src/main/java/dashboard/catalog/BookCatalogScreen.kt`, `app/src/main/java/dashboard/research/ResearchCatalogScreen.kt`
+- Cause: lists are kept until logout; no eviction.
+- Improvement path: acceptable at current catalogue size. Revisit if the catalogue grows beyond a few thousand titles.
 
 ## Fragile Areas
 
-**Session and login state machine:**
-- Files: `app/src/main/java/auth/LoginScreen.kt`, `app/src/main/java/auth/LoginCodeStep.kt`, `app/src/main/java/auth/ForgotPasswordScreen.kt`, `app/src/main/java/auth/ActivateAccountScreen.kt`, `app/src/main/java/data/LoginFlow.kt`, `app/src/main/java/session/SessionStore.kt`
-- Why fragile: Three flows (sign-in, password reset, activation) each have a multi-step challenge with `rememberSaveable` state and in-memory tokens (`pendingResetToken`, `pendingActivationGrant`). Each depends on server error codes such as `LOGIN_CHANGED`, `RECOVERY_TOKEN_INVALID` and `ROSTER_CODE_INVALID`. Server renames break the mapping silently.
-- Safe modification: Change one flow at a time. Update `auth/UserFacingErrors.kt` and `network/SessionErrors.kt` together with the matching `LoginFlowTest`, `LoginChallengeSaverTest` and `UserFacingErrorsTest`.
-- Test coverage: Pure logic is covered by unit tests. The Compose screens and the process-death restore path have no instrumented tests.
+**Session end and state clearing:**
+- Files: `app/src/main/java/data/LibraryRepository.kt` (`logout()`, `onServerSessionEnded()`), `app/src/main/java/data/AuthSessionRepository.kt`, `app/src/main/java/network/ApiClient.kt`
+- Why fragile: a new list or cache that is not cleared on logout leaks the previous account's data (Core Value in `.claude/CLAUDE.md`).
+- Safe modification: add the field, add it to the reset path, extend `LogoutClearsStateTest`. Run `:app:testDebugUnitTest`.
+- Test coverage: reflection guard exists; it covers repository fields and does not cover screen-local `remember` state (acceptable, screens hold no account data).
 
-**Error-code contract with the server:**
-- Files: `app/src/main/java/network/SessionErrors.kt`, `app/src/main/java/ui/feedback/UserFacingErrors.kt`, `app/src/main/java/network/ApiClient.kt`
-- Why fragile: Session behaviour depends on string codes (`JWT_INVALID`, `ACCOUNT_ACCESS_REVOKED`, `SESSION_UPGRADE_REQUIRED`). A missing or renamed code changes whether the user is signed out.
-- Safe modification: Add the new code to `SessionErrors.kt` and a case to `SessionErrorsTest` in the same change.
-- Test coverage: Mapping is unit tested. The live server contract is not tested.
+**Sign-in body and `portal` / `login_as` contract:**
+- Files: `app/src/main/java/data/LoginFlow.kt`, `app/src/main/java/auth/LoginRules.kt`, `app/src/main/java/network/dto/AuthDtos.kt`
+- Why fragile: the server contract changed in Phase 1; `LoginRequestBodyTest` pins it.
+- Safe modification: change only with a live probe against production and a matching test update.
 
-**Monolithic repository state:**
-- Files: `app/src/main/java/data/LibraryRepository.kt`
-- Why fragile: Global `session`, `cart`, `lastError` and `isLoading` are shared by every screen. Logout clears in-memory lists and the cart by hand, so any new list added without a clear step leaks data across accounts.
-- Safe modification: When adding a list, add its clear to the logout and `onServerSessionEnded` paths in the same change.
-- Test coverage: Gap. No test verifies that logout clears every list.
-
-**Cart limit logic:**
-- Files: `app/src/main/java/data/LibraryRepository.kt` (`cartLimit`, `canAddToCart`, `isInCart`), `app/src/main/java/data/models/LibraryModels.kt`
-- Why fragile: The cart is an in-memory `mutableStateListOf`. The limit comes from `cartLimitFor(session.userType, catalogViewer)`, so a change in role or viewer changes the limit without re-validating items already in the cart.
-- Safe modification: Re-check the cart size after any session change. Keep `CartSyncTest` in step.
-- Test coverage: `CartSyncTest` covers sync. Limits across role changes are not covered.
+**Theme persistence and top bar:**
+- Files: `app/src/main/java/com/example/stismartlib/ui/theme/Theme.kt`, `app/src/main/java/com/example/stismartlib/ui/theme/ThemeMode.kt`, `app/src/main/java/dashboard/DashboardScreen.kt`
+- Why fragile: fixed in Phase 5; instrumented tests cover sign-in and session-end routing only.
+- Safe modification: run `android-visual-verification` after any change in light and dark modes.
 
 ## Scaling Limits
 
-**Single-session model:**
-- Current capacity: One active session per account (server rule, `ACCOUNT_ACCESS_REVOKED`).
-- Limit: A web sign-in or a second phone signs out the app.
-- Scaling path: Server-side decision. The app already handles the revoke by returning to login.
-
-**Idle window:**
-- Current capacity: 10 minutes without interaction (server and app).
-- Limit: Long reads or form entry without touches end the session.
-- Scaling path: None in the app. Pings are throttled to every 30 seconds. Changing the window requires a server change.
+**Single-process repository:**
+- Current capacity: one `LibraryRepository` per process, all lists in memory.
+- Limit: fine for one student's session. Not a concern for server load; the server is the limit.
+- Scaling path: none needed.
 
 ## Dependencies at Risk
 
-**`androidx.security:security-crypto` (alpha):**
-- Risk: Alpha release protecting the session token. See Security Considerations.
-- Impact: Session storage could break on OS updates or have unpatched bugs.
-- Migration plan: Upgrade to the latest stable version and re-test sign-in restore on API 26 and newer.
+**Preview and debug dependencies in `app/build.gradle.kts`:**
+- Risk: the `material-icons-extended` coordinate has no version ref (documented exception in `.claude/CLAUDE.md`).
+- Impact: build reproducibility only.
+- Migration plan: move it into `gradle/libs.versions.toml` in Phase 6.
 
-**Unused CameraX and ML Kit:**
-- Risk: Dependencies with no active use. They add build time and surface.
-- Impact: APK size, build time, and a camera hardware requirement.
-- Migration plan: Remove unless the scanning feature is scheduled. See Tech Debt.
-
-**Gradle and library versions:**
-- Risk: `retrofit` 2.11.0, `okhttp` 4.12.0 and `coil` 2.7.0 are pinned in `gradle/libs.versions.toml`. Verify against current releases before the next build.
-- Impact: Missed security fixes in the HTTP stack.
-- Migration plan: Run `./gradlew dependencyUpdates` or an equivalent check and upgrade in a separate change.
+**Camera stack removed:**
+- Phase 4 removed CameraX and ML Kit. Attendance now uses the server pass only (`app/src/main/java/dashboard/qr/AttendanceScreen.kt`). Confirm no orphan dependency lines remain in `gradle/libs.versions.toml`.
 
 ## Missing Critical Features
 
-**Staff and librarian use of the app:**
-- Problem: Librarian, Admin and desk Staff accounts are blocked from the app and must use the website.
-- Blocks: Staff workflows on mobile. Parked on `archive/librarian-sign-in` and `archive/desk-staff-support`.
+These are the student and faculty gaps that matter most. The full comparison is in the next section.
 
-**Profile and fines on production:**
-- Problem: Profile and fines policy endpoints are not deployed on the backend `main` branch.
-- Blocks: Profile edit, avatar upload and the fines explanation on mobile.
+**Online payments and wallet:**
+- Problem: the app has no online payment, wallet, payment-result or refund-request flow. Web has `/student/transactions`, `/payments/wallet`, `/payments/result`, refund requests.
+- Blocks: paying a fine or a print job without going to the counter; viewing transaction history with receipts.
 
-**Theme persistence:**
-- Problem: The theme choice resets on app restart.
-- Blocks: Consistent appearance across launches.
-
-## Test Coverage Gaps
-
-**Repository and network layer:**
-- What's not tested: `LibraryRepository` (1392 lines), `LibraryApi` and the Retrofit mapping have no tests beyond DTO parsing. `docs/wiki/build-and-testing.md` and `docs/wiki/known-gaps.md` state that the repository and mapping logic are untested.
-- Files: `app/src/main/java/data/LibraryRepository.kt`, `app/src/main/java/network/LibraryApi.kt`, `app/src/main/java/network/ApiClient.kt`
-- Risk: Refresh ordering, logout clearing and error mapping can regress unnoticed.
-- Priority: High
-
-**Instrumented and UI tests:**
-- What's not tested: There are no instrumented tests. The `androidTest` dependencies are declared but unused. Compose screens are verified only through previews and the QA evidence in `docs/qa/2026-10-20/`.
-- Files: `app/src/androidTest/` (directory only), `docs/qa/2026-10-20/`
-- Risk: Navigation, process-death restore (`rememberSaveable` challenge state) and session-end routing are not exercised automatically.
-- Priority: High
-
-**Session restore and idle tracking end-to-end:**
-- What's not tested: `SessionActivityTrackerTest` covers the pure logic. Restore on launch (`restoreSession()` with `/auth/me` and `/auth/activity`) and the foreground idle check are not covered together.
-- Files: `app/src/main/java/session/SessionActivityTracker.kt`, `app/src/main/java/data/LibraryRepository.kt`
-- Risk: A regression could silently keep an expired session or sign out a valid one.
-- Priority: Medium
-
-**Logout and data clearing:**
-- What's not tested: No test verifies that logout and `onServerSessionEnded` clear every in-memory list and the cart.
-- Files: `app/src/main/java/data/LibraryRepository.kt`
-- Risk: Data from one account visible to another after sign-out.
-- Priority: High
-
-**Sign-in request contract:**
-- What's not tested: The request body sent by `LibraryRepository.login` against the live API (see the `portal` versus `login_as` mismatch above).
-- Files: `app/src/main/java/data/LibraryRepository.kt`, `app/src/main/java/network/dto/AuthDtos.kt`
-- Risk: Sign-in breaks silently if the server contract changes.
-- Priority: High
+**Test coverage gaps:**
+- Not tested: real network paths in `app/src/main/java/network/LibraryApi.kt` (no MockWebServer tests for the student endpoints beyond the Phase 1 mapping tests).
+- Files: `app/src/test/java/com/example/stismartlib/`, `app/src/androidTest/java/`
+- Risk: DTO drift against the web API (decision S3 in `.planning/PROJECT.md` is still pending).
+- Priority: High for printing and clearance DTOs.
 
 ---
 
-*Concerns audit: 2026-11-12*
+## Web parity gaps (student/faculty)
+
+Method: compared each user feature in the web portal (`apps/web/src/features/**`, routes in `apps/web/src/App.tsx` lines 99-123 for students and 193-212 for faculty) with the Android app. Sizes: S = one screen or copy change; M = new screen or flow using existing endpoints; L = new endpoints on the app side, new state, or payments. Items already marked done in `.claude/skills/student-portal-p0` and `student-portal-p1` are noted as such. Behaviour items marked "verify" were not checked against a live device in this pass.
+
+| # | Feature | Type | Web file | App file | Size | Notes |
+|---|---------|------|----------|----------|------|-------|
+| 1 | Sign-in | Behaviour | `features/auth/LoginPage.tsx`, `features/auth/LoginOtp.test.tsx` | `app/src/main/java/auth/LoginScreen.kt`, `data/LoginFlow.kt` | S | Sign-in and OTP code step exist. Verify new-device OTP matches web (`DeviceSwitchPrompt.tsx`); app has no device-switch prompt. |
+| 2 | Account activation | Missing feature check | `features/auth/RegistrationPage.tsx`, `RosterRegistrationForm.tsx` | `app/src/main/java/auth/ActivateAccountScreen.kt` | S | Activation exists. Verify roster-based registration fields match. |
+| 3 | Forgot password | Behaviour | `features/auth/PasswordRecoveryPage.tsx`, `ResetPasswordPage.tsx` | `app/src/main/java/auth/ForgotPasswordScreen.kt` | S | Request exists (`requestPasswordReset`). Reset-with-token step in the app is not confirmed. |
+| 4 | Change password | Missing feature | `features/auth/ChangePasswordPage.tsx` | none | M | No in-app change-password screen found. |
+| 5 | Session activity and idle logout | Behaviour | `features/auth/SessionActivity.tsx` | `app/src/main/java/session/SessionActivityTracker.kt` | S | Tracker exists; verify timeout values match web. |
+| 6 | Dashboard | UI-UX difference | `features/dashboard/UserDashboardPage.tsx` (about 40 KB) | `dashboard/overview/DashboardOverviewScreen.kt`, `dashboard/overview/LibraryPulseCards.kt` | M | Web shows task cards and analytics; app shows summary cards and pulse. Layout and card set differ. |
+| 7 | Catalog (books) | Behaviour | `features/catalog/BookCatalog.tsx`, `PublicCatalogPage.tsx` | `dashboard/catalog/BookCatalogScreen.kt` | S | Search, filters and paging exist. Verify category filter bar and sort options match. |
+| 8 | Book detail | UI-UX difference | `features/catalog/BookDetailDrawer.tsx`, `CatalogDetailsPanel.tsx`, `BookAvailabilityInfo.tsx` | `dashboard/catalog/BookDetailScreen.kt`, `dashboard/catalog/CopyDetailsSection.kt` | S | Web uses a drawer; app uses a full screen. Availability wording to verify. |
+| 9 | Research catalog | Behaviour | `features/catalog/ResearchCatalog.tsx`, `ResearchOverview.tsx` | `dashboard/research/ResearchCatalogScreen.kt`, `dashboard/research/ResearchDetailScreen.kt` | S | Present. Citation export (`research-citation.ts`) is not in the app. Size M if added. |
+| 10 | Cart | Behaviour | `features/catalog/BookCart.tsx`, `book-cart-store.ts`, `catalog-cart-policy.ts` | `dashboard/catalog/BookCartScreen.kt`, `data/CartSync.kt`, `data/CartLimit.kt` | S | Cart sync and limit exist (`CartFlowTest`). Verify the cart-policy messages match `catalog-cart-policy.ts`. |
+| 11 | Borrow submit | Behaviour | `features/catalog/BookCart.tsx`, `features/reservations/ScheduleBorrowingForm.tsx` | `dashboard/borrow/BorrowProcessScreen.kt`, `data/LibraryRepository.kt` (`submitBorrowCart`) | M | Web has scheduled borrowing (`ScheduleBorrowingForm.tsx`, `borrowing-schedule-api.ts`); app has no schedule-borrow form. |
+| 12 | Reservations | Behaviour | `features/reservations/StudentReservations.tsx`, `reservation-api.ts` | `dashboard/reserve/ReserveBookScreen.kt` | M | App reserves; cancel and queue position display to verify. Web uses `reservation-api.ts`; app uses `LibraryApi`. |
+| 13 | Borrowing history | Behaviour | `features/catalog/MyBooksPage.tsx`, `App.tsx` `/student/borrowing` | `dashboard/history/BorrowingHistoryScreen.kt`, `dashboard/mybooks/MyBooksScreen.kt` | S | Both present. Renewal: app has `RenewLoanDialog.kt` (Phase 11 plan pending on the roadmap); verify web renewal rules. |
+| 14 | In-library use | Behaviour | `features/catalog/OperationalReports.tsx` (staff side) | `dashboard/history/InLibraryUseSection.kt` | S | Student view only. Verify it matches the web history table. |
+| 15 | Fines | Missing feature | `features/fines/StudentFinesPage.tsx`, `ViolationProgress.tsx`, `fines-api.ts` | `dashboard/account/FinesScreen.kt` | M | Web shows "Pay beside an eligible charge" and `PaymentAction`. App is read-only and says online payment is not available. |
+| 16 | Payments and transactions | Missing feature | `features/payments/UserPaymentsPage.tsx`, `PaymentAction.tsx`, `PaymentResultPage.tsx`, `PaymentWalletPage.tsx`, `DemoWalletCheckout.tsx`, `payments-api.ts` | none | L | No payments code in the app. Web uses GCash and the online gateway (`apps/api/src/modules/payments/`). Needs server contract review; counts as a new feature. |
+| 17 | Refund requests | Missing feature | `features/payments/RefundRequestDialog.tsx`, `RefundRequestsNotice.tsx`, `refund-requests-api.ts` | none | M | Student side of refunds. Depends on row 16. |
+| 18 | Printing (request) | Behaviour | `features/printing/StudentPrintingPage.tsx`, `PrintRequestForm.tsx`, `PrintPriceReview.tsx`, `PayLaterNotice.tsx` | `dashboard/printing/PrintingServiceScreen.kt`, `data/PrintingRepository.kt` | M | P0 covered quote, submit and cancel. Web shows pay-later and payment-choice notices; app says cash at counter only (see Known Bugs). |
+| 19 | Printing (history and receipts) | Behaviour | `features/printing/PrintingReceiptModal.tsx`, `PrintingInvoice.tsx`, `DocumentPreview.tsx` | `dashboard/printing/PrintingHistoryScreen.kt` | S | P1 receipt and PDF work. Verify invoice layout. Web has document preview; app does not. Size S if preview is skipped. |
+| 20 | Clearance | Behaviour | `features/clearance/StudentClearancePage.tsx`, `clearance-api.ts`, `ClearanceCalendar.tsx` | `dashboard/account/ClearanceScreen.kt`, `data/ClearanceSchedule.kt` | S | Status from `GET /clearance/me` is done (P0). Web has a calendar of clearance days; verify the app shows the same schedule. |
+| 21 | Report lost book | Missing feature | `features/clearance/ConfirmLossDialog.tsx`, `StudentClearancePage.tsx` | none confirmed | M | P1 item 4 in `student-portal-p1`. Not found in app code in this pass; verify. |
+| 22 | Attendance and QR pass | Behaviour | `features/attendance/UserAttendancePage.tsx`, `DashboardQrPass.tsx`, `attendance-api.ts`, `attendance-updates.ts` | `dashboard/qr/AttendanceScreen.kt`, `data/LibraryRepository.kt` (`loadAttendancePass`) | S | Server pass shown online. Offline same-day QR is a later milestone (Phase 9, PROJECT.md decision). Web live updates (`attendance-updates.ts`) to verify in app. |
+| 23 | Library schedule | Behaviour | `features/notifications/LibrarySchedulePage.tsx`, `useLibraryOpenStatus.ts` | `dashboard/schedule/LibraryScheduleViews.kt`, `data/LibrarySchedule.kt` | S | Present. Open-status live update to verify. |
+| 24 | Notifications | Behaviour | `features/notifications/NotificationCenterPage.tsx`, `notification-display.ts`, `DeviceNotifications.tsx` | `dashboard/notifications/NotificationsScreen.kt`, `push/*` | S | Mark read and delete-all done (P1). Push opt-in exists (`PushOptInCard.kt`). Verify grouping and display rules in `notification-display.ts`. |
+| 25 | Profile and avatar | Missing feature check | `features/users` (user profile page, `ProfileAvatarPage`) | `dashboard/account/ProfileScreen.kt`, `data/ProfileRepository.kt` | M | Profile and avatar upload exist. P0 gated Profile on deploy; verify `api-route-deploy-gap` is closed. Web password and contact edits to confirm. |
+| 26 | Floor plan | UI-UX difference | `features/floor-plan/FloorPlanImagePage.tsx`, `FloorMap.tsx`, `ViewLocationButton.tsx` | `dashboard/floorplan/FloorPlanScreen.kt`, `data/FloorPlanData.kt` | M | P1 scope is text only. Web shows an image map with location highlight. App does not render the map image. |
+| 27 | Global search | Behaviour | web global search in app shell (`features/catalog/CategoryFilterSearchBar.tsx`, `PredictionSearch` in `usePredictions.tsx`) | `dashboard/search/GlobalSearchScreen.kt`, `dashboard/search/SearchPredictions.kt` | S | Present with predictions. Verify ranking and empty-state copy. |
+| 28 | Dashboard shell and navigation | UI-UX difference | `apps/web` `PortalLayout` (student routes) | `dashboard/DashboardScreen.kt`, `dashboard/DashboardRoute.kt` | M | Web has sidebar navigation on wide screens; app uses drawer and bottom bar. Keep the mobile pattern; only close labels if web wording is required. |
+| 29 | Faculty parity | Behaviour | `App.tsx` faculty routes (lines 193-212) | same screens as student | S | Faculty routes map to the same components on web. App uses the same dashboard; verify faculty copy and that faculty-only items show. |
+
+### Gaps to act on first
+
+1. Payments and wallet (rows 15-17): L. Largest user-visible gap. Decide whether the app should show online payment or keep counter-only with clear copy.
+2. Printing payment-choice and pay-later notice (row 18): M. Removes the "cash only" copy mismatch.
+3. Schedule borrowing (row 11): M. Needed for parity on borrowing.
+4. Change password (row 4) and report lost book (row 21): M each. Both are user actions on web with no app equivalent found.
+5. Floor plan image (row 26): M. Text-only was an explicit P1 choice; confirm with the user before building.
+
+### Verify list (not confirmed in this pass)
+
+- Device-switch OTP prompt (row 1), reset-with-token step (row 3), renewal rules (row 13), report lost book (row 21), profile edits (row 25), faculty copy (row 29).
+- Web endpoint contracts for rows 15-17 are in `apps/api/src/modules/payments/` and `fines/`; not read in detail. Read them before planning.
+
+---
+
+*Concerns audit: 2026-12-09*

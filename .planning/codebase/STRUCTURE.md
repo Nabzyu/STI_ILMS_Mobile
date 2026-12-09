@@ -1,224 +1,226 @@
 ---
-last_mapped_commit: 652dd7853d4572014f4b658d4b2f685cfb317a54
-last_mapped_at: 2026-11-12
+last_mapped_commit: 3bf96e22ddd56b4d036ddb42c10a1bc5d3353356
+last_mapped_at: 2026-12-09
 ---
 # Codebase Structure
 
-**Analysis Date:** 2026-11-12
+**Analysis Date:** 2026-12-09
 
 ## Directory Layout
 
 ```
-STI ILMS/                                 # repo root (Gradle root project "STI College Ormoc Integrated Library Management System")
-├── app/                                  # the only Gradle module (:app)
-│   ├── build.gradle.kts                  # app module build, dependencies, BuildConfig API_BASE_URL
-│   ├── proguard-rules.pro                # ProGuard rules referenced by release build
+STI ILMS/
+├── app/                              # The only Gradle module (:app)
+│   ├── build.gradle.kts              # SDK levels, dependencies, BuildConfig (API_BASE_URL)
+│   ├── proguard-rules.pro            # R8 rules (minify off in release)
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml       # launcher activity = MainActivity
-│       │   ├── assets/                   # favicon.svg, sti-logo.svg
-│       │   ├── java/                     # ALL Kotlin source (85 files), see below
-│       │   └── res/                      # drawables, mipmaps, values, values-night, xml
-│       ├── test/java/com/example/stismartlib/    # JVM unit tests (25 files)
-│       └── androidTest/java/com/example/stismartlib/  # instrumented tests
-├── build.gradle.kts                      # root plugins block (apply false)
-├── settings.gradle.kts                   # includes :app, repository config
+│       │   ├── AndroidManifest.xml
+│       │   ├── java/                 # All Kotlin source (see below)
+│       │   └── res/                  # Layouts, values, xml (network security, file paths)
+│       ├── test/java/com/example/stismartlib/   # JUnit 4 unit tests
+│       └── androidTest/java/         # Instrumented tests (MockWebServer UI tests)
+├── gradle/
+│   ├── libs.versions.toml            # Version catalog (all versions live here)
+│   └── wrapper/                      # Gradle 9.1.0 wrapper
+├── docs/                             # Markdown: wiki/, plans/, bugs/, qa/, defense/
+├── .planning/                        # GSD planning artifacts (phases, codebase maps)
+├── graphify-out/                     # Knowledge graph (graph.json, GRAPH_REPORT.md)
+├── settings.gradle.kts
+├── build.gradle.kts
 ├── gradle.properties
-├── gradle/                               # version catalog (libs.versions.toml) and wrapper
-├── gradlew, gradlew.bat
-├── docs/                                 # project documentation (see Special Directories)
-│   ├── wiki/                             # architecture and feature wiki (start at README.md)
-│   ├── plans/                            # dated design and implementation plans (25 files)
-│   ├── bugs/                             # bug reports and deploy checklists
-│   └── qa/                               # QA reports, dated folders
-├── graphify-out/                         # generated knowledge graph (do not edit by hand)
-├── CLAUDE.md                             # project instructions for agents
-└── .planning/codebase/                   # these analysis documents
+└── CLAUDE.md
+```
+
+Source tree under `app/src/main/java/`:
+
+```
+app/src/main/java/
+├── com/example/stismartlib/          # Application, MainActivity, theme
+│   ├── STIOrmocLibraryApp.kt         # Application subclass, builds repository
+│   ├── MainActivity.kt               # Splash gate, start route, setContent
+│   └── ui/theme/                     # Color.kt, Theme.kt, Type.kt, ThemeMode.kt
+├── navigation/                       # Top-level routes (Screen.kt, NavGraph.kt)
+├── auth/                             # Login, activation, forgot password
+├── dashboard/                        # Signed-in shell and all feature screens
+│   ├── DashboardScreen.kt            # Inner NavHost, drawer, bottom bar
+│   ├── DashboardRoute.kt             # Inner route constants
+│   ├── PushOpenEffect.kt             # Consumes push tap -> Notifications
+│   ├── overview/                     # Home (DashboardOverviewScreen, LibraryPulseCards, PushOptInCard)
+│   ├── catalog/                      # Book catalogue, detail, cart, copy details
+│   ├── research/                     # Research catalogue and detail
+│   ├── borrow/                       # BorrowProcessScreen
+│   ├── history/                      # Borrowing history, in-library use, renew dialog
+│   ├── reserve/                      # ReserveBookScreen
+│   ├── mybooks/                      # MyBooksScreen
+│   ├── printing/                     # PrintingServiceScreen, PrintingHistoryScreen
+│   ├── qr/                           # AttendanceScreen (QR pass)
+│   ├── notifications/                # NotificationsScreen, NotificationRoute
+│   ├── account/                      # Profile, Fines, Clearance, PhoneNotificationsRow
+│   ├── floorplan/                    # FloorPlanScreen (also BookLocation deep link)
+│   ├── schedule/                     # LibraryScheduleViews (embedded section, no route)
+│   ├── search/                       # GlobalSearchScreen, SearchPredictions
+│   └── components/                   # Shared dashboard pieces (DashboardComponents, CatalogView*)
+├── components/                       # Shared Compose building blocks (Portal*, Elms*, AppDialog)
+├── data/                             # Repository facade, feature repositories, pure logic
+│   └── models/                       # LibraryModels.kt, UserType.kt
+├── network/                          # Retrofit/OkHttp, API interfaces, DTOs
+│   └── dto/                          # AuthDtos, LibraryDtos, PrintingDtos, ProfileDtos, ...
+├── push/                             # FCM service, notifier, policy, preferences, navigation
+├── session/                          # Encrypted session store, idle tracker
+└── ui/                               # Cross-cutting UI helpers
+    ├── feedback/                     # UserFacingErrors.kt
+    ├── format/                       # LibraryDates.kt
+    ├── files/                        # PdfShare.kt (FileProvider sharing)
+    ├── preview/                      # PreviewScaffold.kt, ScreenPreviews.kt
+    └── splash/                       # SplashScreen.kt
 ```
 
 ## Directory Purposes
 
 **`app/src/main/java/com/example/stismartlib/`:**
-- Purpose: Application entry points and the theme.
-- Contains: `MainActivity.kt`, `STIOrmocLibraryApp.kt`, and `ui/theme/` (`Color.kt`, `Theme.kt`, `ThemeMode.kt`, `Type.kt`).
-- Key files: `app/src/main/java/com/example/stismartlib/MainActivity.kt`, `app/src/main/java/com/example/stismartlib/STIOrmocLibraryApp.kt`, `app/src/main/java/com/example/stismartlib/ui/theme/Theme.kt`
+- Purpose: application bootstrap and theme.
+- Contains: `STIOrmocLibraryApp.kt`, `MainActivity.kt`, `ui/theme/*`.
+- Key files: `MainActivity.kt` (start route), `ui/theme/Theme.kt` (`STIOrmocLibraryTheme`), `ui/theme/Color.kt` (brand colours; do not add raw colours in screens).
 
 **`app/src/main/java/navigation/`:**
-- Purpose: Top-level navigation graph and route constants.
-- Contains: `NavGraph.kt` (`AppNavGraph`), `Screen.kt`.
-- Key files: `app/src/main/java/navigation/NavGraph.kt`, `app/src/main/java/navigation/Screen.kt`
-
-**`app/src/main/java/auth/`:**
-- Purpose: Sign-in, two-step code login, account activation, password reset, role type.
-- Contains: `LoginScreen.kt`, `LoginCodeStep.kt`, `ActivateAccountScreen.kt`, `ForgotPasswordScreen.kt`, `LoginRules.kt`, `UserType.kt`.
-- Package: `com.example.stismartlib.ui.auth`
+- Purpose: top-level routes.
+- Key files: `Screen.kt` (`login`, `activate_account`, `forgot_password`, `dashboard/{userType}`), `NavGraph.kt` (`AppNavGraph`).
 
 **`app/src/main/java/dashboard/`:**
-- Purpose: The signed-in student and faculty shell and every feature screen.
-- Contains: `DashboardScreen.kt` (shell with inner NavHost, drawer, bottom bar), `DashboardRoute.kt` (inner routes), and feature subfolders listed below.
-- Package: `com.example.stismartlib.ui.dashboard`
+- Purpose: everything reached after sign-in.
+- Key files: `DashboardScreen.kt` (shell), `DashboardRoute.kt` (inner routes), `drawerItems` inside `DashboardScreen.kt`.
+- Subfolders map to features; see the table in "Where to Add New Code".
 
-**`app/src/main/java/dashboard/` feature subfolders:**
-- `overview/`: `DashboardOverviewScreen.kt`, `LibraryPulseCards.kt`. Home tab.
-- `catalog/`: `BookCatalogScreen.kt`, `BookDetailScreen.kt`, `BookCartScreen.kt`, `CopyDetailsSection.kt`.
-- `research/`: `ResearchCatalogScreen.kt`, `ResearchDetailScreen.kt`.
-- `mybooks/`: `MyBooksScreen.kt`.
-- `history/`: `BorrowingHistoryScreen.kt`, `InLibraryUseSection.kt`.
-- `borrow/`: `BorrowProcessScreen.kt`.
-- `reserve/`: `ReserveBookScreen.kt`.
-- `printing/`: `PrintingServiceScreen.kt`, `PrintingHistoryScreen.kt` (students only).
-- `account/`: `ProfileScreen.kt`, `FinesScreen.kt`, `ClearanceScreen.kt`.
-- `notifications/`: `NotificationsScreen.kt`.
-- `qr/`: `QrLoginScreen.kt`, `AttendanceScreen.kt`.
-- `floorplan/`: `FloorPlanScreen.kt`.
-- `schedule/`: `LibraryScheduleViews.kt`.
-- `search/`: `GlobalSearchScreen.kt`, `SearchPredictions.kt`.
-- `staff/`: `StaffHomeScreen.kt` (librarian and admin shell, separate from `DashboardScreen`).
-- `components/`: dashboard-only building blocks. `DashboardComponents.kt`, `CatalogViewMode.kt`, `CatalogViewPrefs.kt`, `CatalogViewToggle.kt`.
+**`app/src/main/java/auth/`:**
+- Purpose: signed-out screens and their pure validators.
+- Key files: `LoginScreen.kt`, `LoginCodeStep.kt`, `LoginRules.kt`, `ActivateAccountScreen.kt`, `ForgotPasswordScreen.kt`. The `UserType` enum is in `data/models/UserType.kt`.
 
 **`app/src/main/java/components/`:**
-- Purpose: Shared UI used by more than one feature.
-- Contains: `PortalScreen.kt`, `PortalUi.kt`, `AppDialog.kt`, `DetailLoad.kt`, `ElmsPullRefresh.kt`, `LoadMoreFooter.kt`.
-- Key files: `app/src/main/java/components/PortalUi.kt` (buttons, cards, banners), `app/src/main/java/components/AppDialog.kt`
+- Purpose: shared visual building blocks used by many screens.
+- Key files: `PortalScreen.kt`, `PortalUi.kt`, `AppDialog.kt`, `ElmsPullRefresh.kt`, `LoadMoreFooter.kt`, `DetailLoad.kt`.
 
 **`app/src/main/java/data/`:**
-- Purpose: Repository and pure data logic. This is where business rules belong.
-- Contains: `LibraryRepository.kt` (state and network, about 1,390 lines), `RepositoryProvider.kt` (CompositionLocal), and helpers: `LoginFlow.kt`, `Paging.kt`, `CartSync.kt`, `CartLimit.kt`, `CopyDetails.kt`, `MyBooks.kt`, `DashboardSummary.kt`, `ClearanceSchedule.kt`, `LibrarySchedule.kt`, `FloorPlanData.kt`.
-- `data/models/LibraryModels.kt`: domain models such as `AvatarApprovalStatus`, `ProfileAvatar`, `apaCitation()`, `availabilityLabel()`.
+- Purpose: state and server access.
+- Key files: `LibraryRepository.kt` (facade), `AuthSessionRepository.kt`, `ProfileRepository.kt`, `CatalogRepository.kt`, `DashboardListsRepository.kt`, `PrintingRepository.kt`, `PushRepository.kt`, `RepositoryHelpers.kt`, `RepositoryProvider.kt`.
+- Pure logic (unit-tested, no Android dependency): `Paging.kt`, `CartSync.kt`, `CartLimit.kt`, `CopyDetails.kt`, `MyBooks.kt`, `DashboardSummary.kt`, `ClearanceSchedule.kt`, `LibrarySchedule.kt`, `FloorPlanData.kt`, `LoginFlow.kt`.
 
 **`app/src/main/java/network/`:**
-- Purpose: HTTP client, Retrofit interfaces, exceptions.
-- Contains: `ApiClient.kt` (singleton with `api` and `floorPlanApi`), `LibraryApi.kt`, `FloorPlanApi.kt`, `ApiConfig.kt`, `ApiException.kt`, `SessionErrors.kt`.
-- `network/dto/`: request and response DTOs. `AuthDtos.kt`, `LibraryDtos.kt`, `ClearanceDtos.kt`, `FloorPlanDtos.kt`, `PrintingDtos.kt`, `ProfileDtos.kt`.
+- Purpose: HTTP.
+- Key files: `ApiClient.kt`, `LibraryApi.kt` (main Retrofit interface), `FloorPlanApi.kt`, `RefreshInterceptor.kt`, `ApiConfig.kt`, `ApiException.kt`, `SessionErrors.kt`.
+
+**`app/src/main/java/push/`:**
+- Purpose: Firebase Cloud Messaging.
+- Key files: `LibraryMessagingService.kt` (FCM entry), `PushClient.kt` (device registration calls), `PushNotifier.kt` (tray notifications), `PushPolicy.kt`, `PushPreferences.kt`, `PushMessage.kt`, `PushNavigation.kt`.
 
 **`app/src/main/java/session/`:**
-- Purpose: Persistent identity and token.
-- Contains: `SessionStore.kt` (encrypted prefs), `SessionActivityTracker.kt`.
+- Purpose: token and identity persistence.
+- Key files: `SessionStore.kt` (encrypted prefs, `smartlib_session`), `SessionActivityTracker.kt`, `InMemorySessionStorage.kt`.
 
 **`app/src/main/java/ui/`:**
-- Purpose: Cross-cutting UI helpers.
-- `ui/feedback/UserFacingErrors.kt`: error copy (`userFacingMessage()`).
-- `ui/format/LibraryDates.kt`: date formatting.
-- `ui/files/PdfShare.kt`: share PDF intent.
-- `ui/preview/PreviewScaffold.kt`, `ui/preview/ScreenPreviews.kt`: `@Preview` fixtures with seeded in-memory repository.
-- `ui/splash/SplashScreen.kt`: preview-only splash, not used at real cold start.
-
-**`app/src/main/res/`:**
-- `values/` and `values-night/`: `themes.xml` (`Theme.STIOrmocLibrary`), colours, strings.
-- `drawable/`, `mipmap-*`: icons and launcher art.
-- `xml/`: backup and data-extraction rules.
+- Purpose: cross-cutting UI helpers that are not screens.
+- Key files: `feedback/UserFacingErrors.kt` (`userFacingMessage`), `format/LibraryDates.kt`, `files/PdfShare.kt`, `preview/PreviewScaffold.kt`, `splash/SplashScreen.kt`.
 
 **`app/src/test/java/com/example/stismartlib/`:**
-- Purpose: Unit tests for pure logic.
-- Contains: 25 files named `<Subject>Test.kt` (for example `LoginFlowTest.kt`, `PagingTest.kt`, `CartSyncTest.kt`, `FloorPlanTest.kt`, `WebParityGapsTest.kt`). All files use the single package `com.example.stismartlib`.
+- Purpose: JVM unit tests for pure logic and review fixes (for example `LoginRulesTest.kt`, `ReviewFixesTest.kt`).
 
-**`app/src/androidTest/java/com/example/stismartlib/`:**
-- Purpose: Instrumented tests (Espresso and Compose UI test dependencies in `app/build.gradle.kts`).
+**`app/src/androidTest/java/`:**
+- Purpose: instrumented tests (Espresso, Compose UI test, MockWebServer).
 
 **`docs/`:**
-- Purpose: Project knowledge. `docs/wiki/` is the architecture reference. Its `architecture.md`, `startup-and-navigation.md`, `data-layer.md`, and `networking-and-api.md` pages are good starting points.
-- `docs/plans/`: dated `YYYY-MM-DD-<topic>.md` design and implementation plans.
-- `docs/bugs/`: dated bug reports and deploy checklists.
-- `docs/qa/`: dated QA reports.
+- Purpose: project documentation. `docs/wiki/architecture.md` and `docs/wiki/screens.md` are the human-written counterparts of this map.
+- Generated: No. Committed: Yes (some `docs/qa/` and `docs/defense/` are untracked working files).
+
+**`.planning/codebase/`:**
+- Purpose: these mapper documents.
+- Generated: Yes (by `/gsd-map-codebase`). Committed: Yes.
+
+**`graphify-out/`:**
+- Purpose: knowledge graph. Generated: Yes. Committed: Yes, `graph.json` is rewritten whole on rebuild and large diffs are expected.
 
 ## Key File Locations
 
 **Entry Points:**
-- `app/src/main/java/com/example/stismartlib/MainActivity.kt`: launcher activity, splash and session restore.
-- `app/src/main/java/com/example/stismartlib/STIOrmocLibraryApp.kt`: `Application` class. Builds the repository.
-- `app/src/main/AndroidManifest.xml`: declares both.
+- `app/src/main/java/com/example/stismartlib/MainActivity.kt`: launcher activity.
+- `app/src/main/java/com/example/stismartlib/STIOrmocLibraryApp.kt`: `Application`.
+- `app/src/main/java/push/LibraryMessagingService.kt`: FCM service.
 
 **Configuration:**
-- `app/build.gradle.kts`: `minSdk = 26`, `targetSdk = 36`, `compileSdk = 36`, Java 11 target, Compose on, `API_BASE_URL` BuildConfig field.
-- `settings.gradle.kts`: plugin and dependency repositories. `FAIL_ON_PROJECT_REPOS` is set, so declare repositories here only.
-- `gradle/` (version catalog): `libs.*` aliases used in `app/build.gradle.kts`.
-- `local.properties`: local SDK path. Do not commit.
+- `gradle/libs.versions.toml`: all dependency versions.
+- `app/build.gradle.kts`: `API_BASE_URL` BuildConfig field and build types.
+- `app/src/main/res/xml/network_security_config.xml`: cleartext policy.
+- `app/src/main/res/xml/file_paths.xml`: FileProvider paths.
 
 **Core Logic:**
-- `app/src/main/java/data/LibraryRepository.kt`: all remote state and actions.
-- `app/src/main/java/network/ApiClient.kt`: HTTP client and envelope unwrapping.
-- `app/src/main/java/network/LibraryApi.kt`: endpoint declarations.
-- `app/src/main/java/navigation/NavGraph.kt`: top-level routes.
-- `app/src/main/java/dashboard/DashboardScreen.kt`: dashboard shell.
+- `app/src/main/java/data/LibraryRepository.kt`: facade.
+- `app/src/main/java/network/ApiClient.kt`: HTTP client.
 
 **Testing:**
-- `app/src/test/java/com/example/stismartlib/`: JVM unit tests.
-- `app/src/androidTest/java/com/example/stismartlib/`: instrumented tests.
+- `app/src/test/java/com/example/stismartlib/`: unit tests.
+- `app/src/androidTest/java/`: instrumented tests.
 
 ## Naming Conventions
 
 **Files:**
-- Kotlin files are `PascalCase.kt`. Screens end with `Screen.kt` (for example `FinesScreen.kt`), and shared components use descriptive names (for example `PortalUi.kt`, `ElmsPullRefresh.kt`).
-- Test files are `<Subject>Test.kt` in `app/src/test/java/com/example/stismartlib/`.
-- Tests are named after the pure logic they cover, not the screen (for example `LoginRulesTest.kt` covers `auth/LoginRules.kt`).
-- Docs in `docs/plans/` and `docs/bugs/` are `YYYY-MM-DD-kebab-topic.md`.
+- Screens: `<Feature>Screen.kt` (for example `BookCartScreen.kt`, `FinesScreen.kt`). Route helpers live in `navigation/` and `dashboard/DashboardRoute.kt`.
+- Repositories: `<Area>Repository.kt` (for example `PrintingRepository.kt`).
+- Pure logic: domain nouns or helpers (`CartSync.kt`, `Paging.kt`, `LoginRules.kt`).
+- DTOs: `<Area>Dtos.kt` under `network/dto/`, classes named `<Thing>Dto`.
 
 **Directories:**
-- Lowercase, single-word feature names under `dashboard/` (`catalog`, `history`, `printing`), and lowercase package-style folders at the top of `app/src/main/java/` (`auth`, `data`, `network`, `session`, `navigation`, `components`).
-- Only `com/example/stismartlib/` follows the full package path. Other folders do not match their package declarations.
+- Lowercase, feature-named (`dashboard/printing/`, `dashboard/qr/`).
 
-**Code identifiers (observed):**
-- Composables: `PascalCase` functions, for example `DashboardScreen()`, `PortalButton()`.
-- Pure helpers: `camelCase` top-level functions, for example `userFacingMessage()`, `interpretLoginData()`.
-- Enums: `UserType`, `ThemeMode`, `CatalogViewMode`, with `UPPER_CASE` constants such as `STUDENT`, `GRID_2`.
-- Routes: `snake_case` strings in `Screen` and `DashboardRoute`, for example `book_detail/{bookId}`.
+**Packages:**
+- Root `com.example.stismartlib`. Non-UI packages (`data`, `network`, `session`, `navigation`, `push`) sit directly under the root.
+- UI packages are nested under `ui.` in the declaration (for example `auth/` declares `com.example.stismartlib.ui.auth`). Keep this mapping when adding a file.
+
+**Compose components:**
+- `Elms*` for the newer system (`ElmsBanner`, `ElmsEmptyState`). `Portal*` for buttons and fields (`PortalButton`, `PortalField`). Use the existing component first.
 
 ## Where to Add New Code
 
-**New feature screen (dashboard):**
-- Screen: `app/src/main/java/dashboard/<feature>/<Feature>Screen.kt`
-- Add a route constant to `app/src/main/java/dashboard/DashboardRoute.kt`, register it in the inner `NavHost` in `app/src/main/java/dashboard/DashboardScreen.kt`, and add a drawer or bottom-bar entry there.
-- Data: add a `suspend` method and observable state on `app/src/main/java/data/LibraryRepository.kt`. Put non-trivial parsing or rules in a new file under `app/src/main/java/data/`.
-- Endpoint: add to `app/src/main/java/network/LibraryApi.kt` and DTOs to `app/src/main/java/network/dto/`.
-- Tests: `app/src/test/java/com/example/stismartlib/<Feature>Test.kt`.
+**New user screen (student or faculty):**
+- Implementation: `app/src/main/java/dashboard/<feature>/<Feature>Screen.kt`, with `@Preview` added to `app/src/main/java/ui/preview/ScreenPreviews.kt`.
+- Route: add a constant to `app/src/main/java/dashboard/DashboardRoute.kt` and a `composable(...)` in `DashboardScreen.kt`. Add a drawer or bottom-bar entry in `drawerItems` if it needs navigation.
+- Tests: pure logic in `app/src/test/java/com/example/stismartlib/`.
+- Also update the mapping table in `ARCHITECTURE.md` ("User screens vs web portal pages").
 
-**New top-level screen (outside the dashboard):**
-- Screen: `app/src/main/java/auth/` for sign-in-related screens, or a new folder for other flows.
-- Route: `app/src/main/java/navigation/Screen.kt` plus a `composable(...)` in `app/src/main/java/navigation/NavGraph.kt`.
+**New server call for an existing feature:**
+- Add to the matching feature repository (`data/<Area>Repository.kt`). Expose on `LibraryRepository` only if a screen needs it.
+- Add the endpoint to `network/LibraryApi.kt` and DTOs to `network/dto/<Area>Dtos.kt`.
 
-**New reusable UI component:**
-- Used by more than one feature: `app/src/main/java/components/`.
-- Used only by the dashboard: `app/src/main/java/dashboard/components/`.
-- Add a `@Preview` in `app/src/main/java/ui/preview/ScreenPreviews.kt`.
+**New feature area:**
+- Create `data/<Area>Repository.kt`, add `internal val` on `LibraryRepository` (`LibraryRepository.kt`, around lines 51-56), and pass `auth` to it.
 
-**New data model or DTO:**
-- Domain model: `app/src/main/java/data/models/LibraryModels.kt`.
-- Server shape: `app/src/main/java/network/dto/<Area>Dtos.kt`.
+**Pure logic (validation, paging, schedules):**
+- `app/src/main/java/data/<Domain>.kt` with a unit test. Keep it free of Android imports.
+
+**Shared UI component:**
+- `app/src/main/java/components/`, or `dashboard/components/` if only dashboard screens use it.
 
 **Utilities:**
-- Formatting: `app/src/main/java/ui/format/`.
-- Error copy: `app/src/main/java/ui/feedback/UserFacingErrors.kt`.
-- Pure logic shared by repository and tests: `app/src/main/java/data/`.
+- Platform helpers: `app/src/main/java/ui/` (`format/`, `files/`, `feedback/`).
+
+**Dependencies:**
+- Add the version to `gradle/libs.versions.toml`, then reference via `libs.*` in `app/build.gradle.kts`.
 
 ## Special Directories
 
-**`build/` (repo root):**
-- Purpose: Gradle output. `.gitignore` excludes the root `/build` only.
-- Generated: Yes.
-- Committed: No.
+**`app/build/`:**
+- Generated: Yes. Committed: No (git-ignored).
 
-**`.gradle/`, `.kotlin/`, `.idea/`:**
-- Purpose: Local tool caches and IDE settings.
-- Generated: Yes.
-- Committed: Partly. `.gitignore` excludes `.gradle`, `.idea/caches`, `.idea/workspace.xml` and similar, not all of `.idea/`.
+**`.gradle/`, `.idea/caches`:**
+- Generated: Yes. Committed: No.
 
-**`graphify-out/`:**
-- Purpose: Knowledge graph (`graph.json`, `GRAPH_REPORT.md`, `graph.html`). Query it with `graphify query "<question>"` before grepping for codebase questions.
-- Generated: Yes, by `graphify update .`.
-- Committed: `.gitignore` lists `graphify-out/`, but the project `CLAUDE.md` describes a committed `graph.json`. Check `git ls-files graphify-out` before assuming either.
+**`local.properties`:**
+- Holds the SDK path. Generated: Yes. Committed: No.
 
-**`app/src/main/assets/`:**
-- Purpose: Static SVG assets.
-- Generated: No.
-- Committed: Yes.
+**`.planning/phases/`:**
+- GSD phase artifacts (plans, context, research). Committed: Yes, with some untracked working directories.
 
-**`docs/`:**
-- Purpose: Human-written design and QA records. `docs/wiki/` summarizes the code and links to source.
-- Generated: No.
-- Committed: Yes.
-
-**Untracked, not part of the app:** `.cursor/`, `.ua/`, `ponytail/`, and a root-level PNG are present in the working tree but are not app source. Ignore them when mapping the codebase.
+**`ponytail/`, `.cursor/`, `.handoff/`:**
+- Untracked local tooling directories. Not part of the app.
 
 ---
 
-*Structure analysis: 2026-11-12*
+*Structure analysis: 2026-12-09*

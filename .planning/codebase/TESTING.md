@@ -1,214 +1,190 @@
 ---
-last_mapped_commit: 652dd7853d4572014f4b658d4b2f685cfb317a54
-last_mapped_at: 2026-11-12
+last_mapped_commit: 3bf96e22ddd56b4d036ddb42c10a1bc5d3353356
+last_mapped_at: 2026-12-09
 ---
 # Testing Patterns
 
-**Analysis Date:** 2026-11-12
+**Analysis Date:** 2026-12-09
 
 ## Test Framework
 
 **Runner:**
-- JUnit 4 (`junit:junit` 4.13.2 via `libs.junit`). Configured in `app/build.gradle.kts` as `testImplementation(libs.junit)`.
-- No Robolectric, MockK, Mockito, or Turbine is declared.
-- Instrumented tests use `androidx.test.ext:junit`, `compose-ui-test-junit4`, `ui-test-manifest` and `com.squareup.okhttp3:mockwebserver` (same version as OkHttp, `androidTestImplementation` only), all in `app/build.gradle.kts`.
-- Config: no separate test config file. Test runner defaults plus `testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"` in `app/build.gradle.kts`.
+- JUnit 4.13.2 (`libs.junit`, `app/build.gradle.kts` `testImplementation`)
+- No Robolectric, MockK, Turbine or Mockito declared. Doubles are hand-written.
+- Coroutines: `kotlinx-coroutines-android` 1.9.0 is the only coroutine test helper in use. `runBlocking` is the dominant pattern (about 200 call sites across `app/src/test`). `runTest` is not used.
+- Instrumented: AndroidX Test JUnit 1.3.0, Espresso Core 3.7.0, Compose UI test (`ui-test-junit4`, BOM-managed), and `okhttp3.mockwebserver` (`libs.mockwebserver`). Declared in `app/build.gradle.kts` under `androidTestImplementation`.
+- Config: none beyond Gradle defaults. There is no `jest.config`-style file. The runner is `androidx.test.runner.AndroidJUnitRunner` (`defaultConfig.testInstrumentationRunner`).
 
-**Assertion Library:**
-- JUnit's `org.junit.Assert` (`assertEquals`, `assertNull`, `assertNotNull`, `assertTrue`, `assertFalse`). No Truth or Kotest.
-
-**Coroutines in tests:**
-- `runBlocking { ... }` from `kotlinx-coroutines-android` (used in `app/src/test/java/com/example/stismartlib/DeferredFixesTest.kt` and `ReviewFixesTest.kt`). `runTest` is not used.
+**Current counts (counted 2026-12-09 with `grep -rho '@Test'`):**
+- Unit tests (`app/src/test/java/`): 420 `@Test` annotations across 65 files (67 `.kt` files total including `support/`).
+- Instrumented tests (`app/src/androidTest/java/`): 7 `@Test` annotations across 2 test classes, plus `FakeLibraryServer.kt` (a JUnit `ExternalResource`, not a test).
+- Total: 427 `@Test` annotations. Older docs quoting 104 or 264 tests are stale. Re-count before quoting a number.
 
 **Run Commands:**
 ```bash
-./gradlew :app:testDebugUnitTest                                  # Run all unit tests
-./gradlew :app:testDebugUnitTest --tests "*LoginRulesTest*"       # Run one class
-./gradlew :app:testDebugUnitTest --tests "*CartSyncTest.keepsCartWhenCheckUnavailable"  # One test
-./gradlew :app:connectedDebugAndroidTest                          # Instrumented (ThemePrefsTest, SignInAndSessionEndTest; needs an emulator)
+./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest --console=plain   # Run all unit tests (debug and release variants)
+./gradlew :app:testDebugUnitTest --tests "com.example.stismartlib.LoginRulesTest"   # Run one class
+./gradlew :app:connectedDebugAndroidTest                                    # Instrumented tests (needs emulator or device)
+./gradlew :app:testDebugUnitTest :app:jacocoTestReport                      # Coverage (only if jacoco is configured; not detected)
 ```
-- Watch mode: not configured.
-- Coverage: no JaCoCo task is configured. Run from Android Studio's coverage runner if needed.
+Windows: use `gradlew.bat` in place of `./gradlew` when running from cmd or PowerShell. Git Bash works with `./gradlew`.
+
+Emulator note from project memory: camera-less AVD `Pixel_5 -camera-back none -camera-front none -no-snapshot`.
 
 ## Test File Organization
 
 **Location:**
-- All unit tests are in one flat package: `app/src/test/java/com/example/stismartlib/`. They are not co-located with source.
-- `app/src/androidTest/java/com/example/stismartlib/` holds `ThemePrefsTest`, `FakeLibraryServer` (a MockWebServer JUnit rule) and `SignInAndSessionEndTest`.
+- Unit tests live in one flat package, not mirrored per feature: `app/src/test/java/com/example/stismartlib/`. Test files are named `<Subject>Test.kt` (for example `LoginRulesTest.kt`, `PagingTest.kt`, `CartSyncTest.kt`, `PushRepositoryTest.kt`).
+- Shared test doubles live in `app/src/test/java/com/example/stismartlib/support/` (`TestDoubles.kt`, `PushDoubles.kt`).
+- Instrumented tests live in `app/src/androidTest/java/com/example/stismartlib/`: `SignInAndSessionEndTest.kt`, `ThemePrefsTest.kt`, and the fake server `FakeLibraryServer.kt`.
+- No test code exists under `app/src/main`.
 
 **Naming:**
-- `<Subject>Test.kt` for a unit under test: `LoginRulesTest.kt`, `CartSyncTest.kt`, `PagingTest.kt`, `SessionActivityTrackerTest.kt`.
-- Batch or regression files use descriptive suffixes: `DeferredFixesTest.kt`, `ReviewFixesTest.kt`, `WebParityGapsTest.kt`. Prefer naming a new file for its subject instead of adding another batch file.
-
-**Package:**
-- Test classes declare `package com.example.stismartlib` and import the production symbols from their real packages (`com.example.stismartlib.ui.auth.*`, `com.example.stismartlib.data.*`, `com.example.stismartlib.network.dto.*`).
+- Class: `<Feature>Test` (PascalCase, singular subject). Some names describe a behaviour rather than a unit: `RefreshRevokeTest`, `LogoutClearsStateTest`, `LateReplyAccountGuardTest`, `DeferredFixesTest`, `ReviewFixesTest`.
+- Test functions use descriptive camelCase sentences, not underscores or backticks: `acceptsServerSchoolIdFormats()`, `rejectsInvalidSchoolIds()`, `normalizesLikeTheServer()`, `loginCodeMustBeSixDigits()`, `releaseAddsNoLoggingInterceptor()`, `cancellationStillPropagates`.
 
 **Structure:**
 ```
 app/src/test/java/com/example/stismartlib/
-├── <Subject>Test.kt          # one class per subject, JUnit 4
-├── LoginRulesTest.kt
-├── CartSyncTest.kt
-└── ...                        # 26 test files total
+├── support/TestDoubles.kt        # FakeSessionStore and other fakes
+├── support/PushDoubles.kt        # FakePushClient
+├── LoginRulesTest.kt             # pure validation rules
+├── PagingTest.kt                 # pure paging helpers
+├── RefreshConcurrencyTest.kt     # repository + fakes
+└── ...
+
+app/src/androidTest/java/com/example/stismartlib/
+├── FakeLibraryServer.kt          # MockWebServer rule, ApiClient.apiOverride seam
+├── SignInAndSessionEndTest.kt
+└── ThemePrefsTest.kt
 ```
 
 ## Test Structure
 
-**Suite Organization:**
+**Suite Organization (typical unit test, from `LoginRulesTest.kt`):**
 ```kotlin
 package com.example.stismartlib
 
-import com.example.stismartlib.data.cartAfterSync
+import com.example.stismartlib.ui.auth.loginSchoolIdError
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
-class CartSyncTest {
+class LoginRulesTest {
     @Test
-    fun removesTitlesAlreadyActive() = assertEquals(setOf("7"), cartAfterSync(listOf("7", "9"), listOf(7L, 12L)))
+    fun acceptsServerSchoolIdFormats() {
+        assertNull(loginSchoolIdError("02000123456"))
+        assertNull(loginSchoolIdError("ADMIN-PORTAL-001"))
+    }
 
     @Test
-    fun keepsCartWhenCheckUnavailable() = assertEquals(emptySet<String>(), cartAfterSync(listOf("7"), null))
+    fun rejectsInvalidSchoolIds() {
+        assertEquals("Student ID or Employee ID is required.", loginSchoolIdError("   "))
+    }
 }
 ```
-Source: `app/src/test/java/com/example/stismartlib/CartSyncTest.kt`.
 
 **Patterns:**
-- One class per subject, no `@Before`/`@After` in the sampled files. Test state is created inside each test.
-- Test function names are camelCase sentences that describe behavior, not `test_` prefixes: `acceptsServerSchoolIdFormats`, `rejectsInvalidSchoolIds`, `loginCodeMustBeSixDigits`, `refreshStopsAtTheLastServerPage`.
-- Single-expression tests use expression bodies: `fun removesTitlesAlreadyActive() = assertEquals(...)`.
-- Group related assertions in one test per rule (`newPasswordFollowsServerRule` covers the whole server password rule).
-- Comment server-parity edge cases inline (`// 36 two-byte characters = 72 bytes is fine; 37 is 74 bytes.`).
-- The repo's AAA guidance (`~/.claude/rules/ecc/common/testing.md`) is followed loosely. Explicit Arrange/Act/Assert comments are not used in the existing tests.
-
-**Assertion patterns:**
-- Compare expected values first: `assertEquals("Student ID or Employee ID is required.", loginSchoolIdError("   "))`.
-- Use `assertNull` for valid-input checks and `assertNotNull` for rejected inputs when the exact message does not matter.
-- Compare whole collections, not sizes: `assertEquals(listOf(1, 2, 3), asked)`.
-
-**Setup/teardown:** None. Tests use pure functions and do not need fixtures.
+- Setup: `@Before` method on the class (about 5 files, for example `CartFlowTest.kt`, `KnownDeviceSignInTest.kt`, `LegacyIdleGateTest.kt`). Build the repository or fakes there. No `@After` convention is established.
+- Async: wrap in `runBlocking { ... }` and call the `suspend` repository method directly.
+- Assertions: JUnit `org.junit.Assert` static imports only (`assertEquals`, `assertNull`, `assertNotNull`, `assertTrue`, `assertFalse`). No Hamcrest or Truth.
+- Server-rule parity: tests cite the server rule in an inline comment (`// 36 two-byte characters = 72 bytes is fine; 37 is 74 bytes.`). Keep that when adding cases.
+- Arrange-Act-Assert blank lines are used in newer files; match the file you are editing.
 
 ## Mocking
 
-**Framework:** None. No mocking library is declared.
+**Framework:** None. Use hand-written fakes that implement the same interface as production code.
 
-**Patterns (observed):**
-- Use inline lambdas as fakes for suspending dependencies. `DeferredFixesTest` passes `{ page -> asked += page; listOf(page) to 2 }` to `fetchPages`, then asserts on the recorded `asked` list:
+**Existing fakes:**
+- `FakeSessionStore` in `app/src/test/java/com/example/stismartlib/support/TestDoubles.kt` implements `SessionStorage`. It keeps state in memory and mirrors the real store, including the device cookie surviving `clear()`.
+- `FakePushClient` in `app/src/test/java/com/example/stismartlib/support/PushDoubles.kt`.
+- Local fakes are defined inside test files when only one test needs them (for example `CoverImageUrlTest.kt`, `AttendanceHistoryTest.kt`).
+
+**Pattern:**
 ```kotlin
-@Test
-fun refreshReloadsEveryPageTheUserHadOpen() = runBlocking {
-    val asked = mutableListOf<Int>()
-    val (rows, cursor) = fetchPages(upTo = 3, key = { it }) { page ->
-        asked += page
-        listOf(page * 10, page * 10 + 1) to 5
-    }
-    assertEquals(listOf(1, 2, 3), asked)
-    assertEquals(listOf(10, 11, 20, 21, 30, 31), rows)
-}
+val store = FakeSessionStore(StoredSession(token = "t", accountId = 1, schoolId = "S1", fullName = null, role = "Student"))
+// pass store into the repository under test
 ```
-- Write production logic as pure top-level functions that take plain values (`loginSchoolIdError`, `cartAfterSync`, `newItems`, `clearanceScheduleLine`). This is how code stays testable without a mock framework.
-- Parse-level tests use real JSON fixtures or DTO constructors: `ClearanceScheduleDto(deadlineAt = "2026-10-30T17:00:00+08:00")` in `DeferredFixesTest`.
 
 **What to Mock:**
-- Suspending fetch functions and their results, via lambdas as above.
-- Anything that requires a `Context`, such as `SessionStore` or `LibraryRepository` construction, should be avoided in unit tests. Push the logic into a pure function instead.
+- Session storage (`SessionStorage`), push client, and other external seams through their interfaces.
+- The API boundary, when needed, through `ApiClient.apiOverride` (internal seam used by `FakeLibraryServer`).
 
 **What NOT to Mock:**
-- Pure rule functions (validation, normalization, paging, error-copy mapping). Test them directly.
-- Compose UI. No Compose UI tests exist yet.
+- Pure functions in `app/src/main/java/data/` and `auth/LoginRules.kt`. Call them directly.
+- Gson DTO parsing. Tests such as `PrintingDtoParsingTest.kt` and `ClearanceDtoParsingTest.kt` parse real JSON strings.
 
-**Coverage gap:** `LibraryRepository` (`app/src/main/java/data/LibraryRepository.kt`) and `ApiClient` (`app/src/main/java/network/ApiClient.kt`) have no unit tests and no MockWebServer. Their logic must be extracted into pure functions to be tested.
+**Instrumented (MockWebServer):**
+- `FakeLibraryServer` is a JUnit `ExternalResource` wrapping `MockWebServer`. A dispatcher answers `/api/v1/auth/login` with a fixed success body. `expireSession` (AtomicBoolean) makes every other path return 401 `SESSION_EXPIRED`. Other paths return 404 `NOT_FOUND`.
+- Real Retrofit and OkHttp run with the app's interceptors, so no production request is sent.
 
 ## Fixtures and Factories
 
 **Test Data:**
-- Inline literals in each test. Server-shaped strings for parse tests (`"2026-10-30T17:00:00+08:00"`), and `listOf("7", "9")` style inputs for sets.
-- DTOs are built with named arguments. Nullable fields default to `null`.
-
-**Sample data for previews:**
-- `PreviewApp(seedSampleData = true)` in `app/src/main/java/ui/preview/PreviewScaffold.kt` builds an in-memory `LibraryRepository` with sample books, loans, and fines. Use it for UI checks, not for unit tests.
+- Inline literals in the test file. JSON bodies are raw triple-quoted strings (`FakeLibraryServer.kt` constants `SIGN_IN_BODY`, `SESSION_EXPIRED_BODY`).
+- Sample domain data for UI previews lives in `app/src/main/java/ui/preview/PreviewScaffold.kt`, not in tests.
 
 **Location:**
-- No shared fixture directory. Keep fixtures next to the test that uses them.
+- Shared fakes: `app/src/test/java/com/example/stismartlib/support/`.
+- Shared server constants: top of `app/src/androidTest/java/com/example/stismartlib/FakeLibraryServer.kt`.
 
 ## Coverage
 
-**Requirements:** None enforced. The project-wide rule (80% minimum) is not configured in Gradle.
+**Requirements:** Project rule (`~/.claude/rules/ecc/common/testing.md`) asks for 80%. No coverage tool, threshold or JaCoCo task is configured in the repo (`app/build.gradle.kts` has none). Treat the 80% as a review target, not a gate.
 
 **View Coverage:**
 ```bash
-./gradlew :app:testDebugUnitTest
-# then open app/build/reports/tests/testDebugUnitTest/index.html for pass/fail
+./gradlew :app:testDebugUnitTest   # no coverage report is generated by default
 ```
-Coverage numbers are not produced by a configured task.
 
 ## Test Types
 
-**Unit Tests (`app/src/test/`):**
-- 26 files. Scope: pure rules and parsing. Covered areas include login rules (`LoginRulesTest`), login response parsing (`LoginFlowTest`), user-type mapping (`UserTypeTest`), session idle timing (`SessionActivityTrackerTest`), session error codes (`SessionErrorsTest`), error copy (`UserFacingErrorsTest`), paging (`PagingTest`), cart sync (`CartSyncTest`), clearance and library schedule (`ClearanceScheduleTest`, `LibraryScheduleTest`), DTO parsing (`ClearanceDtoParsingTest`, `PrintingDtoParsingTest`, `PrintingReceiptDtoParsingTest`), floor plan (`FloorPlanTest`), My Books (`MyBooksTest`), search predictions (`SearchPredictionsTest`), and the login challenge saver (`LoginChallengeSaverTest`).
-- Run in JVM; no emulator required.
+**Unit Tests (main coverage, 420 annotations):**
+- Pure logic: validation (`LoginRulesTest`), paging (`PagingTest`), cart sync (`CartSyncTest`), schedules (`LibraryScheduleTest`, `ClearanceScheduleTest`), copy details, floor plan, cover image URL.
+- DTO parsing: `PrintingDtoParsingTest`, `ClearanceDtoParsingTest`, `PrintingReceiptDtoParsingTest`.
+- Repository behaviour with fakes: `RefreshStudentDataTest`, `LogoutClearsStateTest`, `ProfileSaveTest`, `RefreshConcurrencyTest`, `LibraryRepositoryFacadeTest`.
+- Push and session: `PushPolicyTest`, `PushRepositoryTest`, `RefreshInterceptorTest`, `RefreshRevokeTest`, `PrefsSessionStorageTest`.
+- Build-variant checks: `ApiClientInterceptorsTest` asserts release has no logging interceptor and debug has one basic logger.
+- Guard and regression tests: `ReviewFixesTest` (includes `cancellationStillPropagates`), `LateReplyAccountGuardTest`, `DeferredFixesTest`.
 
-**Integration Tests:**
-- Not present. `LibraryRepository` and `ApiClient` network paths are untested.
+**Integration Tests (instrumented, 7 annotations):**
+- `app/src/androidTest/java/com/example/stismartlib/SignInAndSessionEndTest.kt`: sign-in against `FakeLibraryServer`, then session-expiry handling.
+- `app/src/androidTest/java/com/example/stismartlib/ThemePrefsTest.kt`: theme preference persistence.
+- Run only on a device or emulator (`connectedDebugAndroidTest`).
 
-**Instrumented Tests (`app/src/androidTest/`):**
-- `ThemePrefsTest`: the theme save path on a real device.
-- `SignInAndSessionEndTest`: three Compose UI tests against `FakeLibraryServer` (MockWebServer wired through `ApiClient.apiOverride`): sign-in reaches the dashboard, a 401 `SESSION_EXPIRED` returns to sign-in with identity cleared and the theme kept, and the top bar has one Notifications button and no Messages button.
+**Compose UI tests:** The dependency is present (`ui-test-junit4`, `ui-test-manifest`), but no `createComposeRule` usage was found. Screen behaviour is verified by `@Preview` and manual or agent-driven emulator checks (see the `android-visual-verification` skill), not by automated UI tests.
 
-**E2E Tests:**
-- Not used.
-
-**Visual verification:**
-- UI changes are checked by rendering `@Preview` functions on an emulator (see `app/src/main/java/ui/preview/ScreenPreviews.kt`) and by the `android-visual-verification` workflow described in `docs/wiki/build-and-testing.md`. A visual check is not a substitute for unit tests of new logic.
+**E2E Tests:** Not used.
 
 ## Common Patterns
 
-**Pure-function rule test:**
+**Async Testing:**
 ```kotlin
 @Test
-fun loginCodeMustBeSixDigits() {
-    assertTrue(isValidLoginCode("012345"))
-    assertFalse(isValidLoginCode("12345"))
-    assertFalse(isValidLoginCode("12a456"))
+fun cancellationStillPropagates() = runBlocking {
+    // call the suspend function, then assert CancellationException is rethrown, not swallowed
 }
 ```
-Source: `app/src/test/java/com/example/stismartlib/LoginRulesTest.kt`.
+Use `runBlocking` (not `runTest`) to match the existing suite.
 
-**Validation-message test (null means valid):**
-```kotlin
-assertNull(loginSchoolIdError("02000123456"))
-assertEquals("Student ID or Employee ID is required.", loginSchoolIdError("   "))
-```
-
-**Async paging test:**
+**Error Testing:**
 ```kotlin
 @Test
-fun refreshStopsAtTheLastServerPage() = runBlocking {
-    val asked = mutableListOf<Int>()
-    val (_, cursor) = fetchPages(upTo = 4, key = { it }) { page -> asked += page; listOf(page) to 2 }
-    assertEquals(listOf(1, 2), asked)
-    assertEquals(PageCursor(page = 2, totalPages = 2), cursor)
+fun rejectsInvalidSchoolIds() {
+    assertNotNull(loginSchoolIdError("ADMIN PORTAL"))
 }
 ```
+Error text is asserted against the exact user-facing string where it is shown to users.
 
-**Cancellation test:**
-- `ReviewFixesTest.cancellationStillPropagates` asserts that coroutine cancellation is not swallowed. Keep this for any new `runCatching` around a suspend call.
-
-**Error testing:**
-- Assert the exact user-facing string for rules that map to copy (`"Use at least 8 characters."`, `"The passwords do not match."`). For parse failures, assert that the parser returns null or the fallback, not that it throws.
-
-**Adding a test:**
-1. Put the logic in a pure top-level function in the matching `data/`, `auth/`, or `network/` file.
-2. Add `app/src/test/java/com/example/stismartlib/<Subject>Test.kt` using JUnit 4 and `org.junit.Assert`.
-3. Run `./gradlew :app:testDebugUnitTest --tests "*<Subject>Test*"`.
-4. For UI changes, also check the `@Preview` in `ScreenPreviews.kt`.
+**Regression tests:** Every review finding or fixed bug gets a test in the same change (project constraint). Name the test after the behaviour that was broken.
 
 ## Known Testing Gaps
 
-- No tests for `LibraryRepository`, `ApiClient`, `SessionStore`, or any Composable.
-- No coverage reporting configured.
-- Instrumented tests cover only sign-in, server session end, the top bar and the theme save path. The new-device code step, staff refusal and the 30-day refresh path have no instrumented test.
-- `app/build.gradle.kts` does not set `testOptions` for Robolectric or resources, so Android framework classes cannot be used in unit tests without refactoring.
+- No automated Compose UI tests for the student and faculty screens (`app/src/main/java/dashboard/`, `app/src/main/java/auth/`).
+- No coverage tooling, so the 80% target is unmeasured.
+- Instrumented coverage is 7 tests, covering sign-in, session expiry and theme prefs only. Catalog, cart, borrowing, printing and clearance have no instrumented test.
+- No test fixture for the `app/src/main/java/components/` Elms*/Portal* components.
 
 ---
 
-*Testing analysis: 2026-11-12*
+*Testing analysis: 2026-12-09*

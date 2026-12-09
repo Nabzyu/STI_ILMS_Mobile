@@ -1,119 +1,185 @@
 ---
-last_mapped_commit: 652dd7853d4572014f4b658d4b2f685cfb317a54
-last_mapped_at: 2026-11-12
+last_mapped_commit: 3bf96e22ddd56b4d036ddb42c10a1bc5d3353356
+last_mapped_at: 2026-12-09
 ---
 # External Integrations
 
-**Analysis Date:** 2026-11-12
+**Analysis Date:** 2026-12-09
+
+Scope: student and faculty only. Staff and admin server routes are out of scope and are not listed. The server reference is the read-only repo `JohnBazty/StiOrmocLibrary`, files under `apps/api/src/`. Route status below was checked against the route files fetched from that repo on 2026-12-09. "Confirmed" means the path is declared in a fetched route file. "Not confirmed" means the app calls it but no matching declaration was found in the fetched files. Verify these against the deployed API before relying on them.
 
 ## APIs & External Services
 
-**Backend REST API (the only remote service):**
-- STI Ormoc Smart Library web backend, hosted on Vercel - `https://sti-ormoc-smart-library.vercel.app/`
-  - Configured as `BuildConfig.API_BASE_URL` in `app/build.gradle.kts` (all build types); read in `app/src/main/java/network/ApiConfig.kt`
-  - Client: Retrofit 2.11.0 + OkHttp 4.12.0 + Gson, built in `app/src/main/java/network/ApiClient.kt`
-  - Endpoint interfaces: `app/src/main/java/network/LibraryApi.kt` (about 55 endpoints) and `app/src/main/java/network/FloorPlanApi.kt`
-  - Repository layer that calls the API: `app/src/main/java/data/LibraryRepository.kt`
-  - Auth: `Authorization: Bearer <token>` header added by `authInterceptor` in `network/ApiClient.kt`; not sent to sign-in paths (`network/SessionErrors.kt`, `isAuthHandshakePath`)
-  - Response envelope: `ApiEnvelope` in `app/src/main/java/network/dto/AuthDtos.kt` (`success`, `message`, `code`, `data`, `details`, `meta`); pagination via `PaginationDto`
-  - Error mapping: `network/ApiException.kt`, `ApiClient.parseError()` and `sanitizeUserMessage()`
+**Hosted STI Ormoc Smart Library API (the only backend):**
+- Base URL: `https://sti-ormoc-smart-library.vercel.app/` (`prodApiBaseUrl` in `app/build.gradle.kts`; read via `app/src/main/java/network/ApiConfig.kt`). Debug builds may override with `api.baseUrl` in `local.properties`.
+- Client: Retrofit 2.11.0 with Gson, OkHttp 4.12.0. Interfaces `app/src/main/java/network/LibraryApi.kt` and `app/src/main/java/network/FloorPlanApi.kt`. Built in `app/src/main/java/network/ApiClient.kt`.
+- Auth: `Authorization: Bearer <access token>` added by `authInterceptor`. `app/src/main/java/network/RefreshInterceptor.kt` refreshes an access token that is about to expire by calling `api/v1/auth/refresh`.
+- Envelope: responses are `ApiEnvelope<T>`, unwrapped by `ApiClient.unwrap(...)`.
 
-**Endpoint groups (paths under `api/v1/`, from `LibraryApi.kt` and `FloorPlanApi.kt`):**
-- Auth: `auth/login`, `auth/login/verify`, `auth/login/resend`, `auth/activity`, `auth/me`, `auth/password-recovery/{request,verify,reset}`, `auth/roster-registration/{begin,verify,complete}` (GET and POST)
-- Profile: `profile/me` (GET, PATCH), `profile/avatar/me` (GET, POST multipart)
-- Catalog: `catalog/books`, `catalog/books/{titleId}`, `catalog/copies/{barcode}`, `catalog/categories`, `catalog/research`, `catalog/research/{id}`
-- Borrowing and circulation: `borrow/cart-state`, `borrow/submit-request`, `borrowing/my-books`, `borrowing/history`, `borrowing/in-library`, `circulation/requests/{transactionId}/cancel`
-- Reservations: `reservations` (GET), `reservations/request` (POST), `reservations/{reservationId}/cancel` (PUT)
-- Fines and clearance: `fines/me`, `fines/receipts`, `fines/receipts/{receiptId}.pdf`, `clearance/me`, `clearance/lost-books/{transactionId}/report`
-- Printing: `printing/service-status`, `printing/quote`, `printing/requests` (GET, POST), `printing/requests/{requestId}/cancel`, `printing/requests/{requestId}/invoice/pdf`, `printing/receipts`, `printing/receipts/{receiptId}`, `printing/receipts/{receiptId}/pdf`
-- Notifications: `notifications` (GET, DELETE), `notifications/schedule`, `notifications/{id}/read`, `notifications/read-all`, `notifications/{id}` (DELETE)
-- Dashboard and attendance: `dashboard`, `attendance/pass`, `attendance/pass.png`
-- Floor plan: `floor-plan/location`, `floor-plan/image`
+**Firebase Cloud Messaging (push):**
+- SDK: `com.google.firebase:firebase-messaging` via `firebase-bom` 35.2.0. Service: `app/src/main/java/push/LibraryMessagingService.kt`. Registration client: `app/src/main/java/push/PushClient.kt`.
+- Enabled only when `google-services.json` exists at the project root. The file is git-ignored and absent in this checkout, so push is hidden at runtime here.
+- Auth: none in the repo. The device token is registered with the API (see Notifications below).
+- `POST_NOTIFICATIONS` permission declared in `app/src/main/AndroidManifest.xml`.
 
-**Image and document handling:**
-- Coil (`coil-compose`, `coil-svg`) loads remote images (for example the avatar and floor-plan image) over the same backend
-- PDFs (fines receipts, printing receipts and invoices) are fetched through the API and shared with `Intent.ACTION_SEND` via `FileProvider` (`app/src/main/java/ui/files/PdfShare.kt`)
-- Profile photo upload uses `okhttp3.MultipartBody` in `app/src/main/java/data/LibraryRepository.kt`, with images chosen through the Android Photo Picker
-
-**Not integrated (declared but unused):**
-- CameraX (`androidx.camera:*` 1.4.0) and ML Kit barcode scanning (`com.google.mlkit:barcode-scanning` 17.2.0) are declared in `app/build.gradle.kts` and the version catalog, and the `android.permission.CAMERA` permission plus `android.hardware.camera` feature are declared in `app/src/main/AndroidManifest.xml`. No source file under `app/src/main/java/` imports them. Barcode values are only displayed (`dashboard/catalog/CopyDetailsSection.kt`, `BookDetailScreen.kt`). Treat the camera stack as inactive until a scanner screen is added
+**Not integrated (verified absent):**
+- No payment gateway SDK in the app. Payments run on the web side (Xendit webhook exists on the server only: `apps/api/src/app.js`, `/api/payments/xendit/webhook`).
+- No CameraX or ML Kit barcode scanning in the build. The attendance pass is shown as a server image or data (see Attendance below).
+- No analytics, crash reporting or ads SDK declared.
 
 ## Data Storage
 
 **Databases:**
-- No local database. No Room, SQLite or Realm dependency
-- Server-side data store is owned by the backend web app; the app has no direct database connection and no connection strings
-  - Connection: Not applicable (accessed only through REST)
-  - Client: Retrofit `LibraryApi` / `FloorPlanApi`
-
-**Local persistence:**
-- Encrypted SharedPreferences `smartlib_session` (AES256-SIV keys, AES256-GCM values; `androidx.security:security-crypto`) in `app/src/main/java/session/SessionStore.kt`. Stores bearer token, account id, school id, full name and role
-- Fallback plain SharedPreferences `smartlib_session_fallback` if encrypted storage cannot be created (logged as a warning)
-- Plain SharedPreferences for UI preferences, for example catalog view mode in `app/src/main/java/dashboard/components/CatalogViewPrefs.kt`
-- Rotation/process-death state uses `rememberSaveable` (login challenge, reset and activation steps); the password is never persisted (`docs/wiki/authentication-and-session.md`)
-- Repository memory only: `pendingResetToken`, `pendingActivationGrant` in `data/LibraryRepository.kt`
+- None on device. The app has no local database and no Room.
+- Server-side database is owned by the web API repo and is not accessed directly by the app.
 
 **File Storage:**
-- Local filesystem only for temporary PDF share files, exposed through `androidx.core.content.FileProvider` with paths from `app/src/main/res/xml/file_paths.xml`
-- No cloud file storage SDK
+- Local filesystem only, for PDFs shared through `FileProvider` (`file_paths.xml`, `app/src/main/java/ui/files/PdfShare.kt`). Server-hosted PDFs are downloaded through the API, not from a bucket.
 
 **Caching:**
-- HTTP caching: Not configured (no `Cache` on the OkHttpClient in `network/ApiClient.kt`)
-- Image caching: Coil default memory and disk cache
+- None. Lists are replaced on load. Cover images are loaded by Coil 2.7.0 (`coverImageUrl` in `ApiConfig.kt` only allows `https://` or site-relative paths).
 
 ## Authentication & Identity
 
 **Auth Provider:**
-- Custom, server-side. No Firebase, Auth0, Okta or Google Sign-In SDK
-  - Implementation: School ID plus password sign-in to `POST api/v1/auth/login` (portal `user`), followed by a 6-digit email code verified at `api/v1/auth/login/verify` with resend cooldown; bearer token returned and stored in encrypted prefs. Password reset and roster-based account activation use `auth/password-recovery/*` and `auth/roster-registration/*`
-  - Session renewal: `POST api/v1/auth/activity` updates the stored token (`SessionStore.updateToken`); idle tracking is started after sign-in
-  - Session end: session-ending error codes clear stored credentials and fire `ApiClient.onSessionEnded`, set in `STIOrmocLibraryApp.onCreate` (`app/src/main/java/com/example/stismartlib/STIOrmocLibraryApp.kt`)
-  - Role mapping: `app/src/main/java/auth/UserType.kt` maps server roles (Student, Faculty; staff roles are blocked from the app)
+- Custom, server-side. The app talks only to the API's `jwt-auth` routes (`apps/api/src/modules/auth/jwt-auth.routes.ts`).
+- Storage: access token and identity in encrypted SharedPreferences `smartlib_session` via `androidx.security:security-crypto` (`app/src/main/java/session/SessionStore.kt`). If encryption cannot open, the session is kept in memory only.
+- Session ends are signalled by the server through error codes in `app/src/main/java/network/SessionErrors.kt`. `ApiClient.onSessionEnded` clears the session.
 
 ## Monitoring & Observability
 
 **Error Tracking:**
-- None (no Crashlytics, Sentry or similar SDK)
+- None.
 
 **Logs:**
-- `android.util.Log` for session storage fallback warnings (`SessionStore`)
-- OkHttp `HttpLoggingInterceptor` at `Level.BASIC` (method, URL, status, timing; no bodies or headers) in `network/ApiClient.kt`. It is active in release builds too
+- `HttpLoggingInterceptor` at BASIC level, debug builds only (`app/src/main/java/network/ApiClient.kt`). Higher levels would print the Authorization header and are not used.
 
 ## CI/CD & Deployment
 
 **Hosting:**
-- Backend: Vercel (hostname in `API_BASE_URL`)
-- Mobile app: no store or distribution configuration detected in the repo
+- Backend: Vercel (`sti-ormoc-smart-library.vercel.app`), per the production base URL.
+- App: Android APK or AAB built locally with Gradle. No CI pipeline config found in the repo.
 
 **CI Pipeline:**
-- None detected (no `.github/` workflows directory in the repository root)
+- None detected.
 
 ## Environment Configuration
 
-**Required env vars:**
-- None. The app reads no environment variables at runtime. Build configuration is in Gradle properties and `BuildConfig`
-- `local.properties` (git-ignored) supplies the local Android SDK path
+**Required build inputs:**
+- `local.properties` with `sdk.dir` (git-ignored). Optional `api.baseUrl` for debug builds.
+- `google-services.json` (git-ignored) to enable push. Not required for a build.
+- Release signing keystore: not in the repo. Keep it out of git.
 
 **Secrets location:**
-- No API keys, client secrets or signing configuration are committed in the build files
-- Per-user session token is stored only on the device in encrypted SharedPreferences
-- Release signing config: Not detected in `app/build.gradle.kts`
+- No secrets in the repo. Runtime tokens live in encrypted SharedPreferences on the device. Do not record credentials, keystore passwords or token values in docs or the vault.
+
+## API endpoints called by the app
+
+All paths are under the base URL. `LibraryApi` and `FloorPlanApi` call them. Route status is against the fetched server route files.
+
+**Auth (`/api/v1/auth`):**
+| App call | Method | Server status |
+|---|---|---|
+| `login` | POST | Confirmed (`/login`) |
+| `login/verify` | POST | Not confirmed |
+| `login/resend` | POST | Not confirmed |
+| `activity` | POST | Confirmed |
+| `device/switch` | POST | Confirmed (`/device`) |
+| `device/logout` | POST | Not confirmed |
+| `refresh/revoke` | POST | Not confirmed |
+| `refresh` (from `RefreshInterceptor`) | POST | Not confirmed |
+| `password-recovery/request` | POST | Mismatch: server exposes `/password-recovery/link` |
+| `password-recovery/verify` | POST | Confirmed |
+| `password-recovery/reset` | POST | Confirmed |
+| `roster-registration` | GET | Confirmed |
+| `roster-registration/begin`, `/verify`, `/complete` | POST | Confirmed |
+| `me` | GET | Confirmed |
+
+**Catalog (`/api/v1/catalog`, `/api/v1/borrowing`, `/api/v1/reservations`, `/api/v1/borrow`, `/api/v1/circulation`):**
+| App call | Method | Server status |
+|---|---|---|
+| `catalog/books` | GET | Confirmed |
+| `catalog/categories` | GET | Confirmed |
+| `catalog/books/{titleId}` | GET | Confirmed |
+| `catalog/research` | GET | Confirmed |
+| `catalog/research/{id}` | GET | Confirmed |
+| `catalog/copies/{barcode}` | GET | Confirmed |
+| `borrowing/in-library` | GET | Not confirmed |
+| `borrowing/history` | GET | Confirmed |
+| `borrowing/my-books` | GET | Confirmed |
+| `borrowing/{transactionId}/renewals/preflight` | GET | Confirmed |
+| `borrowing/{transactionId}/renewals` | POST | Confirmed |
+| `borrow/cart-state` | GET | Confirmed |
+| `borrow/submit-request` | POST | Confirmed |
+| `circulation/requests/{transactionId}/cancel` | PUT | Confirmed |
+| `reservations` | GET | Confirmed |
+| `reservations/request` | POST | Confirmed |
+| `reservations/{reservationId}/cancel` | PUT | Confirmed |
+
+**Fines, profile, notifications, dashboard, clearance, attendance:**
+| App call | Method | Server status |
+|---|---|---|
+| `fines/me` | GET | Confirmed |
+| `fines/receipts` | GET | Confirmed |
+| `fines/receipts/{receiptId}.pdf` | GET | Confirmed |
+| `profile/me` | GET, PATCH | Confirmed |
+| `profile/avatar/me` | GET, POST (multipart) | Confirmed |
+| `notifications` | GET | Confirmed |
+| `notifications/{id}/read` | PATCH | Confirmed |
+| `notifications/read-all` | PATCH | Confirmed |
+| `notifications/{id}` | DELETE | Confirmed |
+| `notifications` (clear all) | DELETE | Confirmed |
+| `notifications/schedule` | GET | Confirmed |
+| `notifications/push/phone` | GET, PUT, DELETE | Mismatch: server exposes `/api/v1/notifications/push` (GET, POST, DELETE) and `/push/status` (POST) |
+| `dashboard` | GET | Confirmed |
+| `clearance/me` | GET | Confirmed |
+| `clearance/lost-books/{transactionId}/report` | POST | Confirmed |
+| `attendance/pass` | GET | Confirmed |
+| `attendance/pass.png` | GET | Confirmed |
+| `floor-plan/image` | GET | Confirmed (`FloorPlanApi`) |
+| `floor-plan/location` | GET | Confirmed (`FloorPlanApi`) |
+
+**Printing (`/api/v1/printing`):**
+| App call | Method | Server status |
+|---|---|---|
+| `printing/service-status` | GET | Confirmed |
+| `printing/requests` | GET, POST | Confirmed |
+| `printing/receipts` | GET | Confirmed |
+| `printing/receipts/{receiptId}` | GET | Confirmed |
+| `printing/receipts/{receiptId}/pdf` | GET | Confirmed |
+| `printing/requests/{requestId}/invoice/pdf` | GET | Confirmed |
+| `printing/pricing` | GET | Confirmed |
+| `printing/quote` | POST (multipart) | Confirmed |
+| `printing/requests` | POST (multipart) | Confirmed |
+| `printing/requests/{requestId}/cancel` | PUT | Confirmed |
+
+**Profile PATCH and avatar multipart, file uploads, and PDFs** use the same bearer token. Multipart calls are built in `app/src/main/java/data/LibraryRepository.kt`.
+
+## Server user routes the app does NOT call
+
+These are user-facing (student or faculty) routes in the server repo that have no call from `LibraryApi` or `FloorPlanApi`. Staff and admin routes are excluded.
+
+- Catalog: `POST /api/v1/catalog/books/:titleId/reservations` (`book-catalog.routes.ts`).
+- Printing price and preview flow: `GET /api/v1/printing/requests/:id/preview`, `GET /api/v1/printing/analyses/:id/preview`, `POST /api/v1/printing/requests/:id/accept-price`, `POST /api/v1/printing/requests/:id/pay-later/acknowledge`, `GET /api/v1/printing/requests/:id/invoice` (JSON), `GET /api/v1/printing/printers/availability`, `GET /api/v1/printing/document-retention`, `GET /api/v1/printing/requests/:id/document` (`printing.routes.ts`). These matter for parity with the web print flow (price acceptance, pay-later).
+- Fines: `GET /api/v1/fines/violations`, `GET /api/v1/fines/violations/standing`, `GET /api/v1/fines/terms`, `GET /api/v1/fines/receipts/:receiptId` (JSON) (`fines.routes.ts`).
+- Attendance confirmations: `GET /api/v1/attendance/confirmations/pending`, `GET /api/v1/attendance/confirmations/:id`, `POST /api/v1/attendance/confirmations`, `POST /api/v1/attendance/confirmations/:id/confirm`, `POST /api/v1/attendance/confirmations/:id/cancel` (`attendance-confirmation.routes.ts`). Verify whether these are user-facing before adding them.
+- Attendance state: `GET /api/v1/attendance/state`, `GET /api/v1/attendance/capacity` (`attendance.routes.ts`). Verify scope.
+- Clearance schedule: `GET /api/v1/clearance/schedule`, `GET /api/v1/clearance/schedule/terms` (`clearance.routes.ts`). Verify scope.
+- Payments and service charges: `/api/v1/user/payments` and `/api/v1/user/service-charges` family, including `GET /api/v1/user/service-charges/receipts/:id` and `/receipts/:id/pdf` (`payments.routes.ts`, `service-charges.routes.ts`).
+- Invoices: `GET /api/v1/invoices/:invoiceId` and `/pdf` (`invoice.routes.ts`). Verify scope.
+- Auth: `POST /api/v1/auth/change-password`, `GET /api/v1/auth/student/dashboard` (`jwt-auth.routes.ts`). The app has no change-password call.
+- Notifications: `POST /api/v1/notifications/push/status`, `GET /api/v1/circulation/notifications` (`notifications.routes.ts`, `circulation.routes.ts`).
+- Borrowing schedules: `GET /api/v1/borrowing-schedules/dates`, `GET /api/v1/borrowing-schedules/` (`borrowing-schedule.routes.ts`). Verify scope.
+- Dashboard: `GET /api/dashboard/student` (`dashboard.routes.ts`). The app uses `/api/v1/dashboard` only.
 
 ## Webhooks & Callbacks
 
-**Incoming:**
-- None. The app exposes no server endpoints. The manifest declares one `FileProvider` (`exported="false"`) and one exported launcher `MainActivity`
+**Incoming (to the app):**
+- Push messages via FCM only (see above). The app exposes no HTTP endpoint.
 
-**Outgoing:**
-- None. The app makes no webhook calls; all outgoing traffic is request/response to the `api/v1/*` endpoints above
-- Share sheet (`Intent.ACTION_SEND`) for PDFs is user-initiated, not a webhook
-
-## Network Security
-
-- Cleartext traffic denied by default (`app/src/main/res/xml/network_security_config.xml`); allowed only for emulator/localhost hosts
-- `INTERNET` permission declared in `app/src/main/AndroidManifest.xml`
-- Logging interceptor does not log request or response bodies, so tokens and passwords are not written to logcat
+**Outgoing (from the app):**
+- None. All calls are request and response from the app to the hosted API. The server's Xendit webhook is server-to-server and does not involve the app.
 
 ---
 
-*Integration audit: 2026-11-12*
+*Integration audit: 2026-12-09*
