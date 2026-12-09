@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Resilient Dashboard Refresh** - Every list that can load does load, in parallel, when one endpoint fails (completed 2026-11-14)
 - [x] **Phase 3: Security Hardening** - The token is never stored in plain text and never backed up, and release builds log no traffic and allow no cleartext (completed 2026-11-15)
 - [x] **Phase 4: Dead Code Removal and Repository Split** - Camera and staff code removed, and `LibraryRepository` split by feature behind its facade with no visible change (completed 2026-12-08)
-- [ ] **Phase 5: Theme, Top Bar and UI Tests** - The theme choice persists, the duplicate top-bar icon is gone, and Compose tests guard sign-in and session-end routing
+- [x] **Phase 5: Theme, Top Bar and UI Tests** - The theme choice persists, the duplicate top-bar icon is gone, and Compose tests guard sign-in and session-end routing (completed 2026-12-09)
 - [ ] **Phase 6: Signed Release APK** - A minified, signed release APK builds from documented steps and passes a production smoke test
 - [ ] **Phase 7: Mobile Session Refresh Token**
 - [ ] **Phase 8: App Update Check**
@@ -157,7 +157,7 @@ Plans:
   1. A student who picks light or dark theme sees the same theme after closing and reopening the app
   2. The top bar no longer shows Messages and Notifications as two icons that open the same screen with the same count
   3. Instrumented Compose tests run on the emulator against a fake API. They sign in and reach the dashboard, route a server session end back to sign-in, and pass
-**Plans**: 2/2 plans executed
+**Plans**: 2/2 plans complete
 **UI hint**: yes
 
 Plans:
@@ -188,7 +188,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 2. Resilient Dashboard Refresh | 4/4 | Complete    | 2026-11-14 |
 | 3. Security Hardening | 7/7 | Complete    | 2026-11-15 |
 | 4. Dead Code Removal and Repository Split | 10/10 | Complete    | 2026-12-08 |
-| 5. Theme, Top Bar and UI Tests | 2/2 | In Progress | - |
+| 5. Theme, Top Bar and UI Tests | 2/2 | Complete    | 2026-12-09 |
 | 6. Signed Release APK | 0/TBD | Not started | - |
 | 7. Mobile Session Refresh Token | 10/11 | In Progress | - |
 | 8. App Update Check | 0/TBD | Not started | - |

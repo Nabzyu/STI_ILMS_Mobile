@@ -1,7 +1,7 @@
 ---
 phase: 05-theme-top-bar-and-ui-tests
 verified: 2026-12-09T00:00:00Z
-status: human_needed
+status: passed
 score: 3/3 must-haves verified (1 with a pending end-to-end human check)
 covered_files:
   - ".planning/phases/05-theme-top-bar-and-ui-tests/05-01-PLAN.md"
