@@ -345,7 +345,7 @@ Plans:
 **Requirements**: UIX-01, UIX-02, UIX-03, UIX-04, UIX-05, UIX-06, VER-02, VER-03
 **Success Criteria** (what must be TRUE):
   1. For the same account, the dashboard shows the cards, tasks and counts of the web's `UserDashboardPage`, stacked for a phone. The attendance pass and the library open status change on screen when they change on the server, without restarting the app, as `attendance-updates.ts` and `useLibraryOpenStatus.ts` do
-  2. Book detail shows the web's availability information and wording (`BookAvailabilityInfo`, `CatalogDetailsPanel`), and Fines shows violation progress and the fine terms as `StudentFinesPage` and `ViolationProgress` do
+  2. Book detail shows the web's availability information and wording (`BookAvailabilityInfo`, `CatalogDetailsPanel`), and Fines shows what the web's `StudentFinesPage` shows (amended 2026-12-10: violation progress and fine terms are staff-only on the web)
   3. Notifications use the labels, grouping and wording of `notification-display.ts`, and a research item lets the student copy the citation that the web's `research-citation.ts` builds
   4. Status chips, colours and empty, loading and error states use the web's tokens and wording, and cart-policy messages read the same as `catalog-cart-policy.ts`. Checked on the emulator in light and dark theme, not only in previews
   5. A faculty account sees every faculty-only item and the faculty wording the web shows on its faculty routes, and the drawer and bottom bar stay as they are
