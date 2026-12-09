@@ -28,18 +28,35 @@ fun shouldReturnToSignIn(isAuthenticated: Boolean, route: String?): Boolean =
 fun homeRouteFor(session: LibrarySession): String =
     if (session.mustChangePassword) Screen.ChangePassword.route else Screen.Dashboard.create(session.userType)
 
+/**
+ * True when a signed-in student on the dashboard has just learned the server needs a new password; sign-in
+ * and launch already go straight to the forced screen through [homeRouteFor].
+ */
+fun shouldOpenForcedChange(session: LibrarySession, route: String?): Boolean =
+    session.isAuthenticated && session.mustChangePassword && route == Screen.Dashboard.route
+
 @Composable
 fun AppNavGraph(startDestination: String = Screen.Login.route) {
 
     val navController = rememberNavController()
     val sessionRepository = rememberLibraryRepository()
     val isAuthenticated = sessionRepository.session.isAuthenticated
+    val mustChangePassword = sessionRepository.session.mustChangePassword
 
     // The session can end outside a screen's control (server code, 10-minute idle limit).
     // Send the user back to sign-in; the login screen shows the reason.
     LaunchedEffect(isAuthenticated) {
         if (shouldReturnToSignIn(isAuthenticated, navController.currentDestination?.route)) {
             navController.navigate(Screen.Login.route) {
+                popUpTo(0) { inclusive = true }
+            }
+        }
+    }
+
+    // A 403 PASSWORD_CHANGE_REQUIRED can arrive on the dashboard (offline start, or the library set a temporary password meanwhile).
+    LaunchedEffect(isAuthenticated, mustChangePassword) {
+        if (shouldOpenForcedChange(sessionRepository.session, navController.currentDestination?.route)) {
+            navController.navigate(Screen.ChangePassword.route) {
                 popUpTo(0) { inclusive = true }
             }
         }

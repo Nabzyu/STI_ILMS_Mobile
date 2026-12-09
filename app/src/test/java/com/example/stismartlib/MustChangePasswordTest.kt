@@ -1,10 +1,14 @@
 package com.example.stismartlib
 
 import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.LoginOutcome
 import com.example.stismartlib.navigation.Screen
 import com.example.stismartlib.navigation.homeRouteFor
+import com.example.stismartlib.navigation.shouldOpenForcedChange
 import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.network.PASSWORD_CHANGE_REQUIRED_CODE
 import com.example.stismartlib.session.StoredSession
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
@@ -13,8 +17,11 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 private const val VERIFY_PATH = "/api/v1/auth/login/verify"
 private const val SWITCH_PATH = "/api/v1/auth/device/switch"
@@ -29,15 +36,78 @@ class MustChangePasswordTest {
     fun tearDown() {
         ApiClient.apiOverride = null
         ApiClient.onSessionEnded = null
+        ApiClient.onPasswordChangeRequired = null
     }
 
-    /** Builds the repository over [stored] and answers each request by its path; anything unlisted is a 404. */
-    private fun start(stored: StoredSession? = null, reply: (path: String) -> Pair<Int, String>) {
+    /**
+     * Builds the repository over [stored] and answers each request by its path; anything unlisted is a 404.
+     * [requestToken] makes every request carry that token instead of the stored one; [signedIn] seeds the in-memory session.
+     */
+    private fun start(
+        stored: StoredSession? = null,
+        requestToken: String? = null,
+        signedIn: Boolean = false,
+        reply: (path: String) -> Pair<Int, String>,
+    ) {
         store = FakeSessionStore(stored)
         ApiClient.initialize(store)
         ApiClient.refreshInterceptor.forgetRejectedRefresh()
         repository = LibraryRepository(store, clock = { 0L })
-        ApiClient.apiOverride = routedLibraryApi { request -> reply(request.url.encodedPath) }
+        if (signedIn) repository.session = LibrarySession(isAuthenticated = true, accountId = 1, schoolId = "TEST0001")
+        // Mirrors STIOrmocLibraryApp.onCreate.
+        ApiClient.onPasswordChangeRequired = { repository.onPasswordChangeRequired() }
+        ApiClient.apiOverride = routedLibraryApi(requestToken = requestToken) { request -> reply(request.url.encodedPath) }
+    }
+
+    private val refused = 403 to
+        """{"success":false,"code":"PASSWORD_CHANGE_REQUIRED","message":"Change your temporary password to continue."}"""
+
+    private fun loadRefused(): ApiException =
+        assertThrows(ApiException::class.java) { runBlocking { repository.loadNotifications() } }
+
+    @Test
+    fun aTemporaryPasswordRefusalMarksTheSignedInSession() {
+        start(signedInSession(), signedIn = true) { refused }
+
+        val error = loadRefused()
+
+        assertEquals(PASSWORD_CHANGE_REQUIRED_CODE, error.code)
+        assertEquals("Change your temporary password to continue.", error.message)
+        assertTrue(repository.session.mustChangePassword)
+        assertTrue(repository.session.isAuthenticated)
+        assertEquals("token-a", store.getToken())
+        assertNull(repository.sessionEndReason)
+    }
+
+    @Test
+    fun aRefusalForAnOlderTokenChangesNothing() {
+        start(signedInSession(), requestToken = "token-old", signedIn = true) { refused }
+
+        loadRefused()
+
+        assertFalse(repository.session.mustChangePassword)
+    }
+
+    @Test
+    fun aRefusalWithNobodySignedInChangesNothing() {
+        start(signedInSession()) { refused }
+
+        loadRefused()
+
+        assertFalse(repository.session.mustChangePassword)
+        assertFalse(repository.session.isAuthenticated)
+    }
+
+    @Test
+    fun anOfflineStartLearnsTheFlagFromTheFirstRefusal() {
+        start(signedInSession()) { path -> if (path == ME_PATH) throw IOException("no signal") else refused }
+
+        assertTrue(runBlocking { repository.restoreSession() })
+        assertFalse(repository.session.mustChangePassword)
+        loadRefused()
+
+        assertTrue(repository.session.mustChangePassword)
+        assertTrue(shouldOpenForcedChange(repository.session, Screen.Dashboard.route))
     }
 
     /** A sign-in reply for a synthetic Student; [flag] is the raw JSON member or empty for a reply without the field. */

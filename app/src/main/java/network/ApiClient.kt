@@ -35,6 +35,12 @@ object ApiClient {
      */
     var onSessionEnded: ((code: String) -> Unit)? = null
 
+    /**
+     * Called (on the request thread) after a request that carried the current token got 403 PASSWORD_CHANGE_REQUIRED.
+     * Set once in `STIOrmocLibraryApp.onCreate`.
+     */
+    var onPasswordChangeRequired: (() -> Unit)? = null
+
     fun initialize(store: SessionStorage) {
         sessionStore = store
     }
@@ -129,6 +135,9 @@ object ApiClient {
     fun endSessionIfNeeded(response: Response<*>, serverCode: String? = parseError(response)?.code): String {
         val isAuthHandshake = isAuthHandshakePath(response.raw().request.url.encodedPath)
         val code = resolveErrorCode(serverCode, response.code(), isAuthHandshake)
+        if (code == PASSWORD_CHANGE_REQUIRED_CODE && !isAuthHandshake && requestCarriesCurrentToken(response)) {
+            onPasswordChangeRequired?.invoke()
+        }
         if (!endsSession(code, isAuthHandshake)) return code
         if (!requestCarriesCurrentToken(response)) {
             throw ApiException("The request could not be completed.", httpStatus = response.code())

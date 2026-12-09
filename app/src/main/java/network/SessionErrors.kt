@@ -36,6 +36,9 @@ fun resolveErrorCode(serverCode: String?, httpStatus: Int, isAuthHandshake: Bool
 fun endsSession(code: String, isAuthHandshake: Boolean): Boolean =
     !isAuthHandshake && code in SessionEndingCodes
 
+/** 403 on every protected route while the library's temporary password is unchanged (D-11). It does not end the session. */
+const val PASSWORD_CHANGE_REQUIRED_CODE = "PASSWORD_CHANGE_REQUIRED"
+
 /** Client-side reason: the app saw no interaction for 10 minutes and signed the user out itself. */
 const val SESSION_IDLE_CODE = "SESSION_IDLE"
 

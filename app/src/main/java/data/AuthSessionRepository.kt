@@ -261,6 +261,16 @@ class AuthSessionRepository(
         }
     }
 
+    /**
+     * Called by [ApiClient] when the server refuses a call until the temporary password is changed: after an
+     * offline start, or when the library sets one while the student is signed in.
+     */
+    fun onPasswordChangeRequired() {
+        synchronized(sessionWriteLock) {
+            if (session.isAuthenticated && !session.mustChangePassword) session = session.copy(mustChangePassword = true)
+        }
+    }
+
     /** Hands the reason the last session ended to the login screen, once. */
     fun consumeSessionEndReason(): String? = sessionEndReason.also { sessionEndReason = null }
 

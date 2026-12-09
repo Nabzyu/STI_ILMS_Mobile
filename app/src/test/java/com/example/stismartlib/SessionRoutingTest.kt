@@ -4,6 +4,7 @@ import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.navigation.Screen
 import com.example.stismartlib.navigation.homeRouteFor
+import com.example.stismartlib.navigation.shouldOpenForcedChange
 import com.example.stismartlib.navigation.shouldReturnToSignIn
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -49,5 +50,21 @@ class SessionRoutingTest {
     @Test
     fun endingTheSessionOnTheChangeScreenReturnsToSignIn() {
         assertTrue(shouldReturnToSignIn(false, Screen.ChangePassword.route))
+    }
+
+    @Test
+    fun aDashboardSessionThatMustChangeOpensTheForcedScreen() {
+        val session = LibrarySession(isAuthenticated = true, mustChangePassword = true)
+        assertTrue(shouldOpenForcedChange(session, Screen.Dashboard.route))
+    }
+
+    @Test
+    fun noForcedRedirectElsewhereOrWithoutTheFlag() {
+        val forced = LibrarySession(isAuthenticated = true, mustChangePassword = true)
+        assertFalse(shouldOpenForcedChange(forced, Screen.ChangePassword.route))
+        assertFalse(shouldOpenForcedChange(forced, Screen.Login.route))
+        assertFalse(shouldOpenForcedChange(forced, null))
+        assertFalse(shouldOpenForcedChange(LibrarySession(isAuthenticated = true), Screen.Dashboard.route))
+        assertFalse(shouldOpenForcedChange(LibrarySession(mustChangePassword = true), Screen.Dashboard.route))
     }
 }

@@ -120,6 +120,8 @@ class LibraryRepository(
 
     fun onServerSessionEnded(code: String) = auth.onServerSessionEnded(code)
 
+    fun onPasswordChangeRequired() = auth.onPasswordChangeRequired()
+
     fun consumeSessionEndReason(): String? = auth.consumeSessionEndReason()
 
     fun onUserInteraction() = auth.onUserInteraction()

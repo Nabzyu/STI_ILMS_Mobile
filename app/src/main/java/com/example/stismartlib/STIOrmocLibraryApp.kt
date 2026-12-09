@@ -47,6 +47,7 @@ class STIOrmocLibraryApp : Application() {
             pushTray = { NotificationManagerCompat.from(this).cancelAll() },
         )
         ApiClient.onSessionEnded = { code -> libraryRepository.onServerSessionEnded(code) }
+        ApiClient.onPasswordChangeRequired = { libraryRepository.onPasswordChangeRequired() }
         PushNotifier.createChannels(this)
     }
 
