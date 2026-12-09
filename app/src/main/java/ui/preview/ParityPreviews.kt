@@ -8,6 +8,7 @@ import com.example.stismartlib.data.models.CatalogDetails
 import com.example.stismartlib.data.models.CatalogDetailsCopy
 import com.example.stismartlib.data.models.CatalogDetailsFile
 import com.example.stismartlib.ui.components.PortalScreen
+import com.example.stismartlib.ui.dashboard.catalog.BookCartScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookDetailScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchDetailScreen
@@ -123,4 +124,24 @@ private fun ResearchDetailParityPreview() {
 @Composable
 private fun ResearchDetailParityDarkPreview() {
     PreviewApp(darkTheme = true) { ParityResearchDetail() }
+}
+
+@Composable
+private fun ParityCartActiveDialog() {
+    PortalScreen {
+        // Synthetic titles: the "You already have this book" dialog without a server.
+        BookCartScreen(onBack = {}, initialHeldTitles = listOf("Clean Code", "Refactoring"))
+    }
+}
+
+@Preview(name = "Book cart · Already-active dialog", showBackground = true, showSystemUi = true)
+@Composable
+private fun BookCartActiveDialogParityPreview() {
+    PreviewApp { ParityCartActiveDialog() }
+}
+
+@Preview(name = "Book cart · Already-active dialog · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun BookCartActiveDialogParityDarkPreview() {
+    PreviewApp(darkTheme = true) { ParityCartActiveDialog() }
 }

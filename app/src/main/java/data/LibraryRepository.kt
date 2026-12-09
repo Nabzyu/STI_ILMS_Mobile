@@ -384,7 +384,7 @@ class LibraryRepository(
      * Drops cart titles the server already has an active loan or request for; returns how many.
      * If the check fails for any reason (route not deployed, offline, bad reply) the cart is left as it is.
      */
-    suspend fun syncCartWithServer(): Int = catalog.syncCartWithServer()
+    suspend fun syncCartWithServer(): List<String> = catalog.syncCartWithServer()
 
     suspend fun loadReservations() = catalog.loadReservations()
 

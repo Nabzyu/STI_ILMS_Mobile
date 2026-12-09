@@ -34,6 +34,7 @@ import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.CatalogDetails
 import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.buildApaBookReference
+import com.example.stismartlib.data.cartAddMessage
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.AppDialog
 import com.example.stismartlib.ui.components.AppDialogType
@@ -211,18 +212,14 @@ fun BookDetailScreen(
                     enabled = !inCart && !libraryClosed,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
-                        when (repository.addToCart(book)) {
-                            AddToCartResult.Success ->
-                                Toast.makeText(context, "Added to cart", Toast.LENGTH_SHORT).show()
-                            AddToCartResult.AlreadyInCart ->
-                                Toast.makeText(context, "Book is already in cart", Toast.LENGTH_SHORT).show()
-                            AddToCartResult.LimitReached ->
-                                Toast.makeText(
-                                    context,
-                                    "Your cart can hold ${repository.cartLimit()} books. Remove one before adding another.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                        }
+                        val result = repository.addToCart(book)
+                        // Success keeps the app's "Added to cart"; the refusals use the web's words.
+                        val message = cartAddMessage(result, repository.cartLimit()) ?: "Added to cart"
+                        Toast.makeText(
+                            context,
+                            message,
+                            if (result == AddToCartResult.LimitReached) Toast.LENGTH_LONG else Toast.LENGTH_SHORT,
+                        ).show()
                     }
                 )
             }

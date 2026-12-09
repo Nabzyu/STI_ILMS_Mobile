@@ -660,6 +660,8 @@ fun DashboardScreen(
                             onViewDetails = { bookId ->
                                 dashboardNavController.navigate(DashboardRoute.BookDetail.create(bookId))
                             },
+                            onViewMyBooks = { dashboardNavController.navigate(DashboardRoute.MyBooks.route) },
+                            onViewFines = { dashboardNavController.navigate(DashboardRoute.Fines.route) },
                         )
                     }
                     composable(DashboardRoute.BorrowProcess.route) {

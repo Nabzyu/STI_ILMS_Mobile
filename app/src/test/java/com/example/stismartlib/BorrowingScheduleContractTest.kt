@@ -391,7 +391,7 @@ class BorrowingScheduleContractTest {
             ),
         )
         val dropped = repository.syncCartWithServer()
-        assertEquals(1, dropped)
+        assertEquals(listOf("Active Loan Book"), dropped)
         assertTrue(repository.cart.isEmpty())
         assertEquals(25.5, repository.cartOutstandingBalance!!, 0.0001)
     }

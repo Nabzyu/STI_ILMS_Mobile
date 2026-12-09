@@ -290,10 +290,10 @@ class CatalogRepository(
     }
 
     /**
-     * Drops cart titles the server already has an active loan or request for; returns how many.
+     * Drops cart titles the server already has an active loan or request for; returns the dropped titles.
      * If the check fails for any reason (route not deployed, offline, bad reply) the cart is left as it is.
      */
-    suspend fun syncCartWithServer(): Int = withContext(Dispatchers.IO) {
+    suspend fun syncCartWithServer(): List<String> = withContext(Dispatchers.IO) {
         val accountId = auth.session.accountId
         val state = orNullOnFailure { ApiClient.unwrap(ApiClient.api.cartState()) }
         if (state != null) {
@@ -304,14 +304,13 @@ class CatalogRepository(
             }
         }
         val drop = cartAfterSync(cart.map { it.book.id }, state?.activeTitleIds)
-        if (drop.isNotEmpty()) {
-            synchronized(auth.sessionWriteLock) {
-                if (auth.session.isStillSignedInAs(accountId)) {
-                    cart.removeAll { it.book.id in drop }
-                }
-            }
+        if (drop.isEmpty()) return@withContext emptyList()
+        synchronized(auth.sessionWriteLock) {
+            if (!auth.session.isStillSignedInAs(accountId)) return@synchronized emptyList()
+            val titles = cart.filter { it.book.id in drop }.map { it.book.title }
+            cart.removeAll { it.book.id in drop }
+            titles
         }
-        drop.size
     }
 
     /** Stateless read of server-calculated open pickup dates (`GET api/v1/borrowing-schedules/dates`). */
