@@ -64,24 +64,25 @@ Still missing:
 
 ## 5. Screen coverage side by side
 
-Web routes come from `apps/web/src/App.tsx` (student and faculty portals are almost identical; printing is student-only in both). Mobile column is `feat/october-features`.
+Web routes come from `apps/web/src/App.tsx` (student and faculty portals are almost identical; printing is available to students and faculty in both). Mobile column is `feat/web-parity-gaps` after Phase 13 (2026-12).
 
 | Web (student / faculty) | Mobile |
 |---|---|
-| dashboard | overview from `/dashboard`, with occupancy and announcements (faculty overview scrolls, pull-to-refresh) |
-| catalog, library | book catalogue with list/grid and Load more, detail with physical copies and barcode |
-| research | research catalogue with list/grid and Load more, detail |
-| cart | book cart, limit from the borrowing policy, drops titles already requested or borrowed |
+| dashboard | the web's full `/dashboard` payload for students and faculty alike: header and subtitle, KPI strip, recommendations with the borrow guards, current loan, book request, print service, recent borrowing, latest update, QR pass, live campus status (occupancy, hours, next closure), clearance status and announcement. Refreshes every 5 s while the app is in the foreground. |
+| catalog, library | book catalogue with list/grid and Load more; detail in the web's order and words (availability chip, metadata cells, stock message, individual copies, catalog information and digital books), re-read every 30 s; Borrow and Reserve disabled while the library is closed |
+| research | research catalogue with list/grid and Load more; detail with the web's words and APA citation from the web's builders |
+| cart | book cart, limit from the borrowing policy (students 2, faculty none), the web's already-active dialog and closed, balance and unavailable banners, checkout blocked while any applies |
 | borrowing | borrowing history with Load more |
 | my-books | My Books |
 | reservations | reservations (request, cancel) |
-| attendance | My QR attendance |
-| printing (student) | printing: quote, upload, cancel, history, invoices and receipts with PDF |
-| fines | fines, receipts with PDF |
+| attendance | QR attendance (drawer item for students and faculty): the web's words, closed-library notice, pass refreshed every 30 s while the screen is open |
+| printing (students and faculty) | printing: quote, upload, cancel, history, invoices and receipts with PDF; the drawer item shows for faculty too |
+| fines | fines with the server's summary, the web's row fields and words, How to pay notice, other service charges, receipts with PDF; refreshed every 30 s |
 | clearance | clearance from `/clearance/me`, deadline, lost-book report |
-| notifications | notifications: mark read, mark all read, delete, library hours and closures |
+| notifications | notifications with the web's header, Inbox, icons, priority chip, unread dot and dialogs; mark read, mark all read, delete, 12-hour library hours and closures; refreshed every 30 s |
 | profile | My profile with avatar |
 | floor-plan | floor plan and book location |
+| library-schedule | Library schedule screen (drawer item): weekly hours and closures in 12-hour time, refreshed every 30 s, with a view-only banner on every dashboard screen while the library is closed |
 | in-library history (part of borrowing) | "My in-library use" under borrowing history |
 | forgot-password, register | forgot password by email link, change password, Activate account (roster) |
 | librarian / staff / admin portals (~35 routes) | staff home placeholder |
