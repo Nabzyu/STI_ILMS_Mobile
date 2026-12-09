@@ -118,12 +118,13 @@ class AuthSessionRepository(
             )
             when (val step = interpretLoginData(data, normalizedSchoolId)) {
                 is LoginStep.CodeRequired -> LoginOutcome.CodeRequired(step.challenge)
+                // A known phone may get a token straight away.
                 is LoginStep.Authenticated -> {
                     completeSignIn(step)
                     LoginOutcome.SignedIn
                 }
-                // A known phone may get a token straight away.
-                is LoginStep.DeviceSwitchRequired -> throw deviceSwitchError()
+                // A known phone with another live session gets the same switch prompt as after the code step.
+                is LoginStep.DeviceSwitchRequired -> LoginOutcome.DeviceSwitchRequired(step.switchToken)
             }
         }
 

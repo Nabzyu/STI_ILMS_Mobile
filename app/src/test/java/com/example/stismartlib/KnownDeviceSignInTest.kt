@@ -83,6 +83,17 @@ class KnownDeviceSignInTest {
     }
 
     @Test
+    fun aKnownPhoneWithAnotherLiveSessionGetsTheSwitchPrompt() {
+        serverAnswers("""{"deviceSwitchRequired":true,"switchToken":"switch-a"}""")
+
+        val outcome = runBlocking { repository.login("test0001", "a-password") }
+
+        assertEquals(LoginOutcome.DeviceSwitchRequired("switch-a"), outcome)
+        assertTrue(!repository.session.isAuthenticated)
+        assertNull(store.getToken())
+    }
+
+    @Test
     fun theCodeCheckAlsoIdentifiesTheMobileClient() {
         ApiClient.apiOverride = routedLibraryApi(onRequest = { requests.add(it) }) {
             ok(

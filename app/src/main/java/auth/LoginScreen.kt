@@ -126,18 +126,20 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
     AppDialog(
         visible = pendingSwitchToken != null,
         onDismiss = {
-            // The code is used up either way, so cancelling goes back to the first step.
+            if (isSubmitting) return@AppDialog
+            // The code or password step is used up either way, so cancelling goes back to the first step.
             pendingSwitchToken = null
             leaveCodeStep()
         },
         type = AppDialogType.CONFIRM,
-        title = "Signed in somewhere else",
-        message = "Your account is still signed in on another device or browser. Continue here to sign it out there.",
-        confirmText = "Continue here",
-        dismissText = "Cancel",
+        title = DeviceSwitchCopy.TITLE,
+        message = DeviceSwitchCopy.MESSAGE,
+        confirmText = if (isSubmitting) DeviceSwitchCopy.CONFIRM_BUSY else DeviceSwitchCopy.CONFIRM,
+        dismissText = DeviceSwitchCopy.CANCEL,
         onConfirm = {
+            if (isSubmitting) return@AppDialog
             val token = pendingSwitchToken ?: return@AppDialog
-            pendingSwitchToken = null
+            // The token stays set so the dialog stays open with the busy label until the switch ends.
             isSubmitting = true
             scope.launch {
                 try {
@@ -148,6 +150,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                     leaveCodeStep()
                     banner = userFacingMessage(error, "Sign-in could not be completed. Please try again.")
                 } finally {
+                    pendingSwitchToken = null
                     isSubmitting = false
                 }
             }

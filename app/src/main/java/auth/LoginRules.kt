@@ -18,6 +18,15 @@ fun loginSchoolIdError(raw: String): String? {
 
 fun isValidLoginCode(code: String): Boolean = LoginCodePattern.matches(code)
 
+/** The web DeviceSwitchPrompt's words (D-13). */
+object DeviceSwitchCopy {
+    const val TITLE = "This account is signed in on another device."
+    const val MESSAGE = "Switching will sign out the other device. Cancel to leave it signed in."
+    const val CONFIRM = "Switch to this device"
+    const val CONFIRM_BUSY = "Switching…"
+    const val CANCEL = "Cancel"
+}
+
 /** Server rule for a new password: 8+ characters, at most 72 UTF-8 bytes, and a matching confirmation. */
 fun newPasswordError(password: String, confirmation: String): String? = when {
     password.length < 8 -> "Use at least 8 characters."
