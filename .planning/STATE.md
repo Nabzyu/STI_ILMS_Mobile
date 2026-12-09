@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 12
 current_phase_name: Account and Sign-in Parity
-current_plan: 3
+current_plan: 4
 status: executing
-stopped_at: Completed 12-02-PLAN.md
-last_updated: "2026-12-09T14:57:23.192Z"
+stopped_at: Completed 12-03-PLAN.md
+last_updated: "2026-12-09T15:05:49.643Z"
 last_activity: 2026-12-09
 last_activity_desc: Phase 12 execution started
-state_head: 90f4da2bec1562eead015ba80142c1f8b3620cd5
+state_head: 703a90a1d7300ec516e82fb056a6333c6b987ea5
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 57
-  completed_plans: 54
+  completed_plans: 55
   percent: 35
 ---
 
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 3
+Current Plan: 4
 Total Plans in Phase: 4
 Phase: 12 (Account and Sign-in Parity) — EXECUTING
-Plan: 3 of 4
+Plan: 4 of 4
 Status: Ready to execute
 Last activity: 2026-12-09 — Phase 12 execution started
 
@@ -102,6 +102,7 @@ Progress: [████░░░░░░] 35%
 | Phase 05 P02 | 30m | 3 tasks | 8 files |
 | Phase 12 P01 | 20min | 3 tasks | 12 files |
 | Phase 12 P02 | 30min | 2 tasks | 14 files |
+| Phase 12 P03 | 25min | 3 tasks | 15 files |
 
 ## Accumulated Context
 
@@ -155,6 +156,7 @@ Recent decisions affecting current work:
 - [Phase 12]: 12-01: web intro sentence naming Staff and the library administrator kept verbatim on Forgot password (D-12)
 - [Phase 12]: 12-01: reset-link wait starts only after a successful request, as on the web; clearPendingRecovery and the activation grant kept
 - [Phase 12]: 12-02: change-password success always returns to sign-in (server revokes every session); notice is a fixed string; screen skips its own navigation if the nav graph already reached Login
+- [Phase 12]: 12-03: forced mode comes from session.mustChangePassword (memory only); 403 PASSWORD_CHANGE_REQUIRED marks the session through ApiClient.onPasswordChangeRequired and is not a session-ending code
 
 ### Roadmap Evolution
 
@@ -202,6 +204,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T14:57:22.405Z
-Stopped at: Completed 12-02-PLAN.md
+Last session: 2026-12-09T15:05:47.859Z
+Stopped at: Completed 12-03-PLAN.md
 Resume file: None
