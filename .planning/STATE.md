@@ -1,19 +1,19 @@
 ---
 gsd_state_version: "1.0"
-current_phase: 6
-current_phase_name: Signed Release APK
-current_plan: Not started
-status: planning
-stopped_at: Phase 12 context gathered
-last_updated: "2026-12-09T14:04:05.849Z"
+current_phase: 12
+current_phase_name: Account and Sign-in Parity
+current_plan: 2
+status: executing
+stopped_at: Completed 12-01-PLAN.md
+last_updated: "2026-12-09T14:52:33.939Z"
 last_activity: 2026-12-09
-last_activity_desc: Phase 5 complete, transitioned to Phase 6
-state_head: fea24ee728e4dfebd283655d52a51f3e7846fb2a
+last_activity_desc: Phase 12 execution started
+state_head: f9ae599cb08cb6ecaf6ae84aeac9dd698c5afaab
 progress:
   total_phases: 17
   completed_phases: 6
-  total_plans: 53
-  completed_plans: 52
+  total_plans: 57
+  completed_plans: 53
   percent: 35
 ---
 
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A student can sign in, see their own library data and borrow books reliably, with one account's data never leaking to another and the session token never left unprotected.
-**Current focus:** Phase 11 — Loan Renewals
+**Current focus:** Phase 12 — Account and Sign-in Parity
 
 ## Current Position
 
-Current Plan: Not started
-Total Plans in Phase: 2
-Phase: 6 — Signed Release APK
-Plan: 05-01 complete, 05-02 next
-Status: Ready to plan
-Last activity: 2026-12-09 — Phase 5 complete, transitioned to Phase 6
+Current Plan: 2
+Total Plans in Phase: 4
+Phase: 12 (Account and Sign-in Parity) — EXECUTING
+Plan: 2 of 4
+Status: Ready to execute
+Last activity: 2026-12-09 — Phase 12 execution started
 
 Progress: [████░░░░░░] 35%
 
@@ -100,6 +100,7 @@ Progress: [████░░░░░░] 35%
 | Phase 11 P04 | 40min | 2 tasks | 8 files |
 | Phase 05 P01 | 1h 10m | 2 tasks | 6 files |
 | Phase 05 P02 | 30m | 3 tasks | 8 files |
+| Phase 12 P01 | 20min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -150,6 +151,8 @@ Recent decisions affecting current work:
 - [Phase 11]: 11-04: WR-03 deferred, FINAL_RENEWAL_CODES unchanged; live RNW-05 renewal proof skipped by Ethan (approved-no-write) and stays open
 - [Phase 05]: Theme save wired through ThemeController setter (onChange -> ThemePrefs.set); only ThemeMode.kt changed in production code; splash/window background follow system (accepted limit, D-04 amendment)
 - [Phase 05]: D-12: LoginScreen sign-in scope on Dispatchers.Main.immediate (production no-op, required by Compose UI tests; confirmed by Ethan 2026-12-08)
+- [Phase 12]: 12-01: web intro sentence naming Staff and the library administrator kept verbatim on Forgot password (D-12)
+- [Phase 12]: 12-01: reset-link wait starts only after a successful request, as on the web; clearPendingRecovery and the activation grant kept
 
 ### Roadmap Evolution
 
@@ -197,6 +200,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T14:04:05.123Z
-Stopped at: Phase 12 context gathered
-Resume file: .planning/phases/12-account-and-sign-in-parity/12-CONTEXT.md
+Last session: 2026-12-09T14:52:33.166Z
+Stopped at: Completed 12-01-PLAN.md
+Resume file: None
