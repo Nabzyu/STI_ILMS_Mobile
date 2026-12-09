@@ -201,7 +201,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 9. Offline Attendance QR | 0/TBD | Not started | - |
 | 10. Push Notifications (FCM) | 11/11 | Complete    | 2026-11-29 |
 | 12. Account and Sign-in Parity | 3/4 | In Progress | - |
-| 13. Screen Content and Live Status Parity | 3/8 | In Progress | - |
+| 13. Screen Content and Live Status Parity | 4/8 | In Progress | - |
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
 | 15. Online Payments | 0/TBD | Not started | - |
 | 16. Printing Payment, Transactions and Refunds | 0/TBD | Not started | - |
@@ -349,13 +349,13 @@ Plans:
   3. Notifications use the labels, grouping and wording of `notification-display.ts`, and a research item lets the student copy the citation that the web's `research-citation.ts` builds
   4. Status chips, colours and empty, loading and error states use the web's tokens and wording, and cart-policy messages read the same as `catalog-cart-policy.ts`. Checked on the emulator in light and dark theme, not only in previews
   5. A faculty account sees every faculty-only item and the faculty wording the web shows on its faculty routes, and the drawer and bottom bar stay as they are
-**Plans**: 3/8 plans executed (sequential, waves 1 to 8; run after Phase 14)
+**Plans**: 4/8 plans executed (sequential, waves 1 to 8; run after Phase 14)
 
 Plans:
 - [x] 13-01-PLAN.md — Web status tones, palette re-map and shared state components (UIX-06)
 - [x] 13-02-PLAN.md — Live library open status, view-only banner, schedule screen and live attendance pass (VER-03, UIX-06)
 - [x] 13-03-PLAN.md — Fines summary and service charges, notification display (UIX-03, UIX-04, UIX-06)
-- [ ] 13-04-PLAN.md — Book detail availability, copies and catalog details panel (UIX-02, UIX-06)
+- [x] 13-04-PLAN.md — Book detail availability, copies and catalog details panel (UIX-02, UIX-06)
 - [ ] 13-05-PLAN.md — Research citation and cart-policy messages (UIX-05, UIX-06)
 - [ ] 13-06-PLAN.md — Dashboard payload, header, KPI strip and task cards with a 5 s refresh (UIX-01, VER-03)
 - [ ] 13-07-PLAN.md — Dashboard status cards, recommendations, old summary path removed (UIX-01, VER-03)

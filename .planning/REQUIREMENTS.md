@@ -147,7 +147,7 @@ Source: `.planning/codebase/CONCERNS.md` "Web parity gaps" and the screen-to-pag
 **UI/UX alignment**
 
 - [ ] **UIX-01**: The dashboard shows the same cards, tasks and counts as the web's `UserDashboardPage`, stacked for a phone
-- [ ] **UIX-02**: Book detail shows the same availability information and wording as the web (`BookAvailabilityInfo`, `CatalogDetailsPanel`)
+- [x] **UIX-02**: Book detail shows the same availability information and wording as the web (`BookAvailabilityInfo`, `CatalogDetailsPanel`)
 - [x] **UIX-03**: Fines show the content, wording and states of the web's `StudentFinesPage` (violation progress and fine terms are staff-only on the web, so they are not shown; amended 2026-12-10)
 - [x] **UIX-04**: Notifications follow the web's display rules (labels, grouping, wording) from `notification-display.ts`
 - [ ] **UIX-05**: Research items offer the web's citation copy (`research-citation.ts`)
@@ -279,7 +279,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | MAP-01 | Phase 17 | Pending |
 | MAP-02 | Phase 17 | Pending |
 | UIX-01 | Phase 13 | Pending |
-| UIX-02 | Phase 13 | Pending |
+| UIX-02 | Phase 13 | Complete |
 | UIX-03 | Phase 13 | Complete |
 | UIX-04 | Phase 13 | Complete |
 | UIX-05 | Phase 13 | Pending |
