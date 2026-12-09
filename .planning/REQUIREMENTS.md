@@ -103,6 +103,62 @@ App:
 - [x] **RNW-07**: `RENEWAL_RATE_LIMITED`, `LIBRARY_CLOSED_VIEW_ONLY`, `RENEWAL_REQUEST_KEY_CONFLICT`, offline and other failures show user-facing copy and leave the dialog usable
 - [x] **RNW-08**: Unit tests pin request paths and bodies, DTO parsing, key reuse, reload behaviour and error copy; existing tests, including `LogoutClearsStateTest`, stay green
 
+### Web parity, student and faculty (added 2026-12-09, Phases 12+)
+
+Source: `.planning/codebase/CONCERNS.md` "Web parity gaps" and the screen-to-page map in `.planning/codebase/ARCHITECTURE.md`. Web reference: JohnBazty/StiOrmocLibrary `apps/web/src/features/**` (student and faculty routes only). Rule for every item: same content, wording, states and actions as the web, in the app's mobile layout (drawer and bottom bar stay).
+
+**Payments**
+
+- [ ] **PAY-01**: A student sees a Pay action beside each fine or charge that the server marks payable online, with the same eligibility as the web's `PaymentAction`
+- [ ] **PAY-02**: Pay starts the same checkout the web uses (GCash / online gateway) in a browser tab (Custom Tab), never in a WebView, and never asks for card or wallet details inside the app
+- [ ] **PAY-03**: Back in the app, the student sees the payment result (paid, pending, failed or expired) read from the server, never trusted from the redirect alone
+- [ ] **PAY-04**: A Transactions screen lists the student's payments with amount, status, date and receipt, like the web's `UserPaymentsPage`
+- [ ] **PAY-05**: A completed payment updates fines and printing without a manual refresh; tapping Pay again or retrying never creates a second payment for the same charge
+- [ ] **PAY-06**: A student can request a refund for an eligible payment and see each refund request's status, like the web's `RefundRequestDialog` and `RefundRequestsNotice`
+- [ ] **PAY-07**: Payment work is tested with the fake server and the gateway's test mode only; the app work never opens a real payment against production
+
+**Printing**
+
+- [ ] **PRT-01**: A print request shows the web's price review and lets the student choose pay now or pay later, with the same notices (`PrintPriceReview`, `PayLaterNotice`); the "cash at counter only" copy is gone
+- [ ] **PRT-02**: Printing history shows each request's payment state, and an unpaid request offers Pay (PAY-01 flow)
+
+**Account**
+
+- [ ] **ACC-01**: A signed-in student can change their password (current and new, the web's rules and messages), and the app handles the server's session behaviour after the change
+- [ ] **ACC-02**: Forgot password calls the endpoint the live server mounts (the app's `password-recovery/request` vs the server's `password-recovery/link` mismatch is settled by a live probe)
+- [ ] **ACC-03**: A student can finish a password reset in the app with the token or code from the email, like the web's `ResetPasswordPage`
+
+**Borrowing**
+
+- [ ] **BRW-01**: From the cart, a student can schedule borrowing by choosing a pickup date and slot the server offers, like the web's `ScheduleBorrowingForm`
+- [ ] **BRW-02**: A scheduled borrow shows its date wherever the web shows it, and can be cancelled where the web allows
+- [ ] **BRW-03**: Reservations show queue position and allow cancel the way `StudentReservations` does
+
+**Clearance**
+
+- [ ] **CLR-01**: A student can report a borrowed book as lost from clearance, through a confirm step matching the web's `ConfirmLossDialog`, and then sees the resulting charge
+- [ ] **CLR-02**: Clearance shows the clearance days the way the web's `ClearanceCalendar` does
+
+**Floor plan**
+
+- [ ] **MAP-01**: The floor plan screen shows the library floor image the web shows
+- [ ] **MAP-02**: "View location" on a book opens the floor plan with the shelf highlighted; with no coordinates it falls back to the current text location
+
+**UI/UX alignment**
+
+- [ ] **UIX-01**: The dashboard shows the same cards, tasks and counts as the web's `UserDashboardPage`, stacked for a phone
+- [ ] **UIX-02**: Book detail shows the same availability information and wording as the web (`BookAvailabilityInfo`, `CatalogDetailsPanel`)
+- [ ] **UIX-03**: Fines show violation progress and the fine terms like the web's `StudentFinesPage` and `ViolationProgress`
+- [ ] **UIX-04**: Notifications follow the web's display rules (labels, grouping, wording) from `notification-display.ts`
+- [ ] **UIX-05**: Research items offer the web's citation copy (`research-citation.ts`)
+- [ ] **UIX-06**: Status chips, colours and empty, loading and error states use the web's tokens and wording; cart-policy messages match `catalog-cart-policy.ts`
+
+**Verify and fix**
+
+- [ ] **VER-01**: A sign-in from a new device shows the same prompt and choices as the web's `DeviceSwitchPrompt`
+- [ ] **VER-02**: Faculty see every faculty-only item and the faculty wording the web shows on its faculty routes
+- [ ] **VER-03**: The attendance pass and the library open status update the way the web's do (`attendance-updates.ts`, `useLibraryOpenStatus.ts`), without restarting the app
+
 ## v2 Requirements
 
 Deferred to a later milestone. Tracked, not in this roadmap.
@@ -129,6 +185,8 @@ Deferred to a later milestone. Tracked, not in this roadmap.
 | QR / camera features | Removed this milestone; revisit only with a real flow |
 | A staging server | None exists; SEC-06 gives a debug URL override instead |
 | Offline cache or local database | The app is online-only by design |
+| The web's sidebar layout | Parity is same content in a mobile layout; the drawer and bottom bar stay |
+| Staff and admin payment pages (library funds, withdrawals, school bank, refund review, payment proof review, practice transfers) | Staff side; students only pay and request refunds |
 | Rewriting screens onto ViewModels | CLN-01 keeps the facade; a full architecture change is not needed for release |
 
 ## Traceability
@@ -209,4 +267,4 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 ---
 *Requirements defined: 2026-11-12*
-*Last updated: 2026-11-12 after roadmap creation*
+*Last updated: 2026-12-09 after adding the web parity requirements (Phases 12+)*

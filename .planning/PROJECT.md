@@ -2,7 +2,7 @@
 
 ## What This Is
 
-The Android app that students and faculty of STI Ormoc use to work with the school library. It talks to the `sti-ormoc-smart-library` web API: sign-in, the catalog, the cart and borrowing, reservations, fines, print requests, clearance and profile. Feature parity with the web portal is done. This milestone turns the app into a stable, hardened, signed release APK with a codebase that is safe to keep building on.
+The Android app that students and faculty of STI Ormoc use to work with the school library. It talks to the `sti-ormoc-smart-library` web API: sign-in, the catalog, the cart and borrowing, reservations, fines, print requests, clearance and profile. This milestone turns the app into a stable, hardened, signed release APK with a codebase that is safe to keep building on. Phases 12 and up then bring the student and faculty side to full parity with the web portal: same features, behaviour, content and wording, in a mobile layout (added 2026-12-09; the 2026-12-09 codebase map found the earlier "parity is done" claim no longer holds).
 
 ## Core Value
 
@@ -59,6 +59,16 @@ A student can sign in, see their own library data and borrow books reliably, wit
 - [ ] A minified (R8), signed release APK builds from documented steps, with the signing secrets kept out of git
 - [ ] The release APK passes a smoke test on the emulator against production: sign-in, catalog, cart, history, print and sign-out
 
+**Web parity, student and faculty (Phases 12+, added 2026-12-09)**
+- [ ] Full online payments: pay eligible fines and printing charges through the web's gateway, payment result, transactions list, refund requests
+- [ ] Printing payment choice and pay-later, matching the web (no more "cash at counter only")
+- [ ] Change password, and finish a password reset, in the app
+- [ ] Scheduled borrowing (pick a pickup date)
+- [ ] Report a lost book from clearance
+- [ ] Floor plan image map with the book's location highlighted
+- [ ] Dashboard, book detail, fines, notifications and research screens match the web's content and wording
+- [ ] Gap-list verify items fixed where the app differs: device-switch prompt, faculty items, reservations queue and cancel, cart policy copy
+
 ### Out of Scope
 
 - Profile and fines-policy backend routes — server deploy work in StiOrmocLibrary; the app already soft-fails
@@ -104,6 +114,9 @@ A student can sign in, see their own library data and borrow books reliably, wit
 | S2 optional: OpenAPI spec of the StiOrmocLibrary API as the reference for hand-written DTOs (2026-11-16) | Nullable DTO fields turn a renamed server field into a silent `null`; a spec makes DTO checks exact. StiOrmocLibrary work | — Optional |
 | S3: StiOrmocLibrary tests that every Student/Faculty endpoint works with only a Bearer token, no cookies (2026-11-16) | Web uses cookies and same-origin checks (`DEVICE_ORIGIN`); a server change could break the phone while the web still works. Do with the refresh-token work | — Pending |
 | S4: rate-limit sign-in per account as well as per IP, plus a limit on the refresh endpoint (2026-11-16) | Students share carrier/school IPs, so 8 wrong tries in 10 min can lock others out; stops reuse of a stolen refresh token. Do with the refresh-token work | — Pending |
+| Web parity (2026-12-09): append as Phases 12+ to the current roadmap instead of a new milestone | Phases 6-11 are still open (Phase 7 waits on John); a new milestone would archive them | — Pending |
+| Parity UI = same content, mobile layout (2026-12-09) | Match the web's cards, wording, colours, states and actions; keep the drawer and bottom bar instead of the web sidebar | — Pending |
+| Parity includes full online payments (2026-12-09) | Ethan chose the web's full pay flow over view-only. Tests use the fake server and gateway test mode only; any real payment on production is Ethan's call on a device | — Pending |
 | S5: "please update" check at startup (app version vs a server minimum) (2026-11-16) | APK is sideloaded, no auto-update; old installs would break silently after a breaking API change. Ship before the first breaking change | — Pending |
 
 ## Evolution
@@ -124,4 +137,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-11-12 after initialization*
+*Last updated: 2026-12-09 after adding the web parity scope (Phases 12+)*
