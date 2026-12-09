@@ -73,13 +73,14 @@ private val ManilaZone: ZoneId = ZoneId.of("Asia/Manila")
 
 /**
  * Splits reservations into `(active, history)` lists matching `StudentReservations.tsx:23`:
- * - Active requests: `pending`, `approved`, `ready_for_pickup`
  * - Request history: `claimed`, `cancelled`, `expired`
+ * - Active requests: everything else, so an unrecognised server status stays visible (cancel stays gated
+ *   on [Reservation.isActiveRequest]).
  */
 internal fun partitionReservations(
     items: List<Reservation>,
 ): Pair<List<Reservation>, List<Reservation>> =
-    items.filter { it.isActiveRequest } to items.filter { it.isHistoryRequest }
+    items.filterNot { it.isHistoryRequest } to items.filter { it.isHistoryRequest }
 
 /**
  * Formats a `waitingExpiresAt` ISO timestamp or date string as a Manila medium date (e.g. "Dec 16, 2026"),

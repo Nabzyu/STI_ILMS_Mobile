@@ -327,6 +327,16 @@ class ReservationsParityTest {
     }
 
     @Test
+    fun unrecognisedStatusStaysVisibleInActiveListAndIsNotCancellable() {
+        val (active, history) = partitionReservations(
+            listOf(stubReservation("1", "waiting"), stubReservation("2", "rejected"), stubReservation("3", "claimed")),
+        )
+        assertEquals(listOf("1", "2"), active.map { it.id })
+        assertEquals(listOf("3"), history.map { it.id })
+        assertTrue(active.none { it.isCancellable })
+    }
+
+    @Test
     fun reservationCancelErrorIsSurfacedNotSwallowed() = runBlocking {
         // 500 with internal SQL message -> sanitized fallback, dialog stays open
         override = { req ->
