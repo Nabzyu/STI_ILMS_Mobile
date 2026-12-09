@@ -2,17 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 5
 current_phase_name: Theme, Top Bar and UI Tests
+current_plan: 2
 status: executing
-stopped_at: Phase 5 context gathered
-last_updated: "2026-12-08T14:11:58.034Z"
+stopped_at: Completed 05-01-PLAN.md
+last_updated: "2026-12-09T13:26:42.657Z"
 last_activity: 2026-12-08
 last_activity_desc: Phase 4 complete, transitioned to Phase 5
-state_head: 6c193cbad423586d1d5725c944f3c81b48f41328
+state_head: bc3896eb95ebdfa65e8bca078c0cd64449e151ca
 progress:
   total_phases: 11
   completed_phases: 5
   total_plans: 53
-  completed_plans: 50
+  completed_plans: 51
   percent: 45
 ---
 
@@ -27,10 +28,12 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Phase: 5 (Theme, Top Bar and UI Tests) — READY TO EXECUTE
-Plan: Not started
-Status: Ready to execute
-Last activity: 2026-12-08 — Phase 4 complete, transitioned to Phase 5
+Current Plan: 2
+Total Plans in Phase: 2
+Phase: 5 (Theme, Top Bar and UI Tests) — EXECUTING
+Plan: 05-01 complete, 05-02 next
+Status: Executing Phase 5
+Last activity: 2026-12-09 — Plan 05-01 (theme persistence, CLN-05) complete
 
 Progress: [█████░░░░░] 45%
 
@@ -94,6 +97,7 @@ Progress: [█████░░░░░] 45%
 | Phase 11 P02 | 15min | 2 tasks | 4 files |
 | Phase 11 P03 | 25min | 1 tasks | 4 files |
 | Phase 11 P04 | 40min | 2 tasks | 8 files |
+| Phase 05 P01 | 1h 10m | 2 tasks | 6 files |
 
 ## Accumulated Context
 
@@ -142,6 +146,7 @@ Recent decisions affecting current work:
 - [Phase 11]: 11-03: dark-theme dialog TextButton contrast left to the theme-wide dark-mode work (deferred-items.md); live production renewal not run (approved-no-write), RNW-05 stays open
 - [Phase 11]: 11-04: renewal dialog hosted from saved id and title; request-sent marker set before POST; close reloads lists only when the outcome is unknown (no reload after Rejected)
 - [Phase 11]: 11-04: WR-03 deferred, FINAL_RENEWAL_CODES unchanged; live RNW-05 renewal proof skipped by Ethan (approved-no-write) and stays open
+- [Phase 05]: Theme save wired through ThemeController setter (onChange -> ThemePrefs.set); only ThemeMode.kt changed in production code; splash/window background follow system (accepted limit, D-04 amendment)
 
 ### Roadmap Evolution
 
@@ -188,6 +193,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-08T12:42:01.733Z
-Stopped at: Phase 5 context gathered
-Resume file: .planning/phases/05-theme-top-bar-and-ui-tests/05-CONTEXT.md
+Last session: 2026-12-09T13:26:30.460Z
+Stopped at: Completed 05-01-PLAN.md
+Resume file: None
