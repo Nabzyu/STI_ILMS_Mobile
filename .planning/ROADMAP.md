@@ -358,9 +358,9 @@ Plans:
 **Requirements**: BRW-01, BRW-02, BRW-03, CLR-01, CLR-02
 **Success Criteria** (what must be TRUE):
   1. Before building, read-only checks confirm production mounts the schedule-borrowing, reservation and lost-book routes the web calls (`borrowing-schedule-api.ts`, `reservation-api.ts`, `clearance-api.ts`). A route that is not mounted is reported, and its item is not built until the route is live
-  2. From the cart, a student picks a pickup date and slot from those the server offers and schedules the borrow. The scheduled date then shows wherever the web shows it, with Cancel where the web allows it
+  2. From Book Detail or the Catalog calendar shortcut, a student or faculty member picks an open library pickup date from those the server offers and schedules the borrow (no time slots, not from Cart; per Phase 14 D-01). The scheduled date then shows wherever the web shows it, with Cancel where the web allows it
   3. Reservations show each one's queue position, and Cancel where `StudentReservations` offers it
-  4. From clearance, a student reports a borrowed book as lost through a confirm step matching `ConfirmLossDialog`, then sees the resulting charge. Clearance shows the clearance days the way `ClearanceCalendar` does
+  4. From Borrowing History, a student reports a borrowed or overdue book as lost through a confirm step matching `ReportLostDialog`, and Clearance links "View active loans" and displays staff-confirmed unpaid replacement charges (`ConfirmLossDialog` is staff-only on the web; per Phase 14 D-05). Clearance shows the clearance days the way `ClearanceCalendar` does
   5. Scheduled borrows, cancels and lost-book reports are verified against the fake API only; none is sent to production during verification
 **Plans**: 6 plans
 

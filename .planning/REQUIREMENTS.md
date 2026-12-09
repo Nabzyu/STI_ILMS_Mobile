@@ -130,13 +130,13 @@ Source: `.planning/codebase/CONCERNS.md` "Web parity gaps" and the screen-to-pag
 
 **Borrowing**
 
-- [ ] **BRW-01**: From the cart, a student can schedule borrowing by choosing a pickup date and slot the server offers, like the web's `ScheduleBorrowingForm`
+- [ ] **BRW-01**: From Book Detail or the Catalog calendar shortcut, a student or faculty member can schedule borrowing by choosing an open library pickup date the server offers, like the web's ScheduleBorrowingForm (no time slots, not from Cart; amended 2026-12-10, Phase 14 D-01)
 - [ ] **BRW-02**: A scheduled borrow shows its date wherever the web shows it, and can be cancelled where the web allows
 - [ ] **BRW-03**: Reservations show queue position and allow cancel the way `StudentReservations` does
 
 **Clearance**
 
-- [ ] **CLR-01**: A student can report a borrowed book as lost from clearance, through a confirm step matching the web's `ConfirmLossDialog`, and then sees the resulting charge
+- [ ] **CLR-01**: A student can report a borrowed or overdue book as lost from Borrowing History through a confirm step matching the web's ReportLostDialog, and then sees staff-confirmed replacement charges on Clearance (ConfirmLossDialog is staff-only on the web; amended 2026-12-10, Phase 14 D-05)
 - [ ] **CLR-02**: Clearance shows the clearance days the way the web's `ClearanceCalendar` does
 
 **Floor plan**
