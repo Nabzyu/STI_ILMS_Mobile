@@ -614,12 +614,23 @@ fun DashboardScreen(
                             },
                             onCartClick = {
                                 dashboardNavController.navigate(DashboardRoute.BookCart.route)
-                            }
+                            },
+                            onScheduleClick = {
+                                dashboardNavController.navigate(
+                                    DashboardRoute.BookDetail.create(it, scheduleOnOpen = true),
+                                )
+                            },
                         )
                     }
                     composable(
                         route = DashboardRoute.BookDetail.route,
-                        arguments = listOf(navArgument("bookId") { type = NavType.StringType })
+                        arguments = listOf(
+                            navArgument("bookId") { type = NavType.StringType },
+                            navArgument("schedule") {
+                                type = NavType.BoolType
+                                defaultValue = false
+                            },
+                        )
                     ) { entry ->
                         BookDetailScreen(
                             bookId = entry.arguments?.getString("bookId").orEmpty(),
@@ -629,7 +640,11 @@ fun DashboardScreen(
                             },
                             onViewLocation = { titleId ->
                                 dashboardNavController.navigate(DashboardRoute.BookLocation.create(titleId))
-                            }
+                            },
+                            scheduleOnOpen = entry.arguments?.getBoolean("schedule") == true,
+                            onViewReservations = {
+                                dashboardNavController.navigate(DashboardRoute.ReserveBook.route)
+                            },
                         )
                     }
                     composable(DashboardRoute.BookCart.route) {

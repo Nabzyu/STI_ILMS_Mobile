@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,7 +33,9 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.stismartlib.data.computeLibraryClosedNow
 import com.example.stismartlib.data.models.AddToCartResult
+import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.apaCitation
 import com.example.stismartlib.data.models.availabilityLabel
 import com.example.stismartlib.data.rememberLibraryRepository
@@ -49,6 +52,7 @@ import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.feedback.userFacingMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -65,7 +69,38 @@ fun BookDetailScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showApaCitation by remember { mutableStateOf(false) }
-    var scheduling by rememberSaveable(bookId, scheduleOnOpen) { mutableStateOf(scheduleOnOpen) }
+
+    LaunchedEffect(Unit) {
+        if (repository.cartOutstandingBalance == null) {
+            try {
+                repository.loadCartState()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Non-fatal: guard falls back to clearance.totalOutstanding and unpaid fines.
+            }
+        }
+    }
+
+    val libraryClosed = computeLibraryClosedNow(repository.librarySchedule).closed
+    val unpaidFinesTotal = repository.fines
+        .filter { it.paymentStatus == FineStatus.UNPAID }
+        .sumOf { it.amount }
+    val hasUnpaidFines = hasUnpaidSchedulingBalance(
+        cartOutstandingBalance = repository.cartOutstandingBalance,
+        clearanceTotalOutstanding = repository.clearance?.totalOutstanding,
+        unpaidFinesTotal = unpaidFinesTotal,
+    )
+    val blockReason = scheduleBlockReason(libraryClosed, hasUnpaidFines)
+
+    var scheduling by rememberSaveable(bookId, scheduleOnOpen) {
+        mutableStateOf(scheduleOnOpen && blockReason == null)
+    }
+    LaunchedEffect(blockReason) {
+        if (blockReason != null && scheduling) {
+            scheduling = false
+        }
+    }
     val loaded = rememberDetailItem(bookId, repository.books.find { it.id == bookId }) {
         repository.findOrFetchBook(bookId)
     }
@@ -95,7 +130,7 @@ fun BookDetailScreen(
                 }
             }
         }
-        if (scheduleOnOpen && scheduling && book.totalCopies > 0) {
+        if (scheduleOnOpen && scheduling && blockReason == null && book.totalCopies > 0) {
             item {
                 Spacer(modifier = Modifier.height(12.dp))
                 ScheduleBorrowingSection(
@@ -165,7 +200,7 @@ fun BookDetailScreen(
                 modifier = Modifier.fillMaxWidth()
             )
             if (book.totalCopies > 0) {
-                if (scheduling && !scheduleOnOpen) {
+                if (scheduling && blockReason == null && !scheduleOnOpen) {
                     Spacer(modifier = Modifier.height(12.dp))
                     ScheduleBorrowingSection(
                         titleId = book.id,
@@ -173,15 +208,24 @@ fun BookDetailScreen(
                         onClose = { scheduling = false },
                         onViewReservations = onViewReservations,
                     )
-                } else if (!scheduling) {
+                } else if (!scheduling || blockReason != null) {
                     Spacer(modifier = Modifier.height(8.dp))
                     PortalButton(
                         text = "Schedule borrowing",
-                        onClick = { scheduling = true },
+                        onClick = { if (blockReason == null) scheduling = true },
                         variant = PortalButtonVariant.Secondary,
+                        enabled = blockReason == null,
                         leadingIcon = Lucide.CalendarDays,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (blockReason != null) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = blockReason,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             if (book.availableCopies <= 0) {

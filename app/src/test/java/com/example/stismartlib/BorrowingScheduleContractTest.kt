@@ -652,4 +652,51 @@ class BorrowingScheduleContractTest {
         assertTrue(caughtCancellation)
         assertNull(repository.borrowingSchedulesError)
     }
+
+    @Test
+    fun loadCartStateOutstandingBalanceBlocksSchedulingEvenWithEmptyFinesAndCart() = runBlocking {
+        assertTrue(repository.fines.isEmpty())
+        assertTrue(repository.cart.isEmpty())
+        assertNull(repository.clearance)
+
+        override = { req ->
+            if (req.method == "GET" && req.url.encodedPath == "/api/v1/borrow/cart-state") {
+                ok("""{"activeTitleIds":[],"outstandingBalance":450.0}""")
+            } else {
+                null
+            }
+        }
+
+        val balance = repository.loadCartState()
+        assertEquals(450.0, balance!!, 0.0001)
+        assertEquals(450.0, repository.cartOutstandingBalance!!, 0.0001)
+
+        val blocked = hasUnpaidSchedulingBalance(
+            cartOutstandingBalance = repository.cartOutstandingBalance,
+            clearanceTotalOutstanding = repository.clearance?.totalOutstanding,
+            unpaidFinesTotal = 0.0,
+        )
+        assertTrue(blocked)
+        assertEquals(
+            "Settle unpaid fines before scheduling",
+            scheduleBlockReason(libraryClosed = false, hasUnpaidFines = blocked),
+        )
+
+        // Clearing balance on server allows scheduling again
+        override = { req ->
+            if (req.method == "GET" && req.url.encodedPath == "/api/v1/borrow/cart-state") {
+                ok("""{"activeTitleIds":[],"outstandingBalance":0.0}""")
+            } else {
+                null
+            }
+        }
+        repository.loadCartState()
+        val afterClear = hasUnpaidSchedulingBalance(
+            cartOutstandingBalance = repository.cartOutstandingBalance,
+            clearanceTotalOutstanding = repository.clearance?.totalOutstanding,
+            unpaidFinesTotal = 0.0,
+        )
+        assertFalse(afterClear)
+        assertNull(scheduleBlockReason(libraryClosed = false, hasUnpaidFines = afterClear))
+    }
 }

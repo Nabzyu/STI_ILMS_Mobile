@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -29,6 +30,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,7 +48,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.stismartlib.data.computeLibraryClosedNow
 import com.example.stismartlib.data.models.Book
+import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.availabilityLabel
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.ElmsBanner
@@ -69,12 +73,14 @@ import com.example.stismartlib.ui.dashboard.components.CatalogViewPrefs
 import com.example.stismartlib.ui.dashboard.components.CatalogViewToggle
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.theme.EyebrowStyle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 @Composable
 fun BookCatalogScreen(
     onBookClick: (String) -> Unit,
-    onCartClick: () -> Unit
+    onCartClick: () -> Unit,
+    onScheduleClick: (String) -> Unit = {},
 ) {
     val repository = rememberLibraryRepository()
     val loadMore = rememberLoadMoreState()
@@ -96,6 +102,28 @@ fun BookCatalogScreen(
     LaunchedEffect(Unit) {
         if (repository.bookCategories.isEmpty()) runCatching { repository.loadBookCategories() }
     }
+    LaunchedEffect(Unit) {
+        if (repository.cartOutstandingBalance == null) {
+            try {
+                repository.loadCartState()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Non-fatal: guard falls back to clearance.totalOutstanding and unpaid fines.
+            }
+        }
+    }
+
+    val libraryClosed = computeLibraryClosedNow(repository.librarySchedule).closed
+    val unpaidFinesTotal = repository.fines
+        .filter { it.paymentStatus == FineStatus.UNPAID }
+        .sumOf { it.amount }
+    val hasUnpaidFines = hasUnpaidSchedulingBalance(
+        cartOutstandingBalance = repository.cartOutstandingBalance,
+        clearanceTotalOutstanding = repository.clearance?.totalOutstanding,
+        unpaidFinesTotal = unpaidFinesTotal,
+    )
+    val schedulingEnabled = !libraryClosed && !hasUnpaidFines
     // A server category filters on the server, so pages not loaded yet are included.
     val categoryId = repository.bookCategories.firstOrNull { it.name == category }?.id
 
@@ -221,7 +249,9 @@ fun BookCatalogScreen(
                         else -> items(visible, key = { it.id }) { book ->
                             BookCatalogGridTile(
                                 book = book,
-                                onClick = { onBookClick(book.id) }
+                                onClick = { onBookClick(book.id) },
+                                schedulingEnabled = schedulingEnabled,
+                                onScheduleClick = onScheduleClick,
                             )
                         }
                     }
@@ -313,10 +343,31 @@ fun BookCatalogScreen(
                                         )
                                     },
                                     trailing = {
-                                        StatusBadge(
-                                            label = if (book.availableCopies > 0) "Available" else "Reserved",
-                                            warning = book.availableCopies == 0
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            StatusBadge(
+                                                label = if (book.availableCopies > 0) "Available" else "Reserved",
+                                                warning = book.availableCopies == 0
+                                            )
+                                            if (book.totalCopies > 0) {
+                                                IconButton(
+                                                    onClick = { onScheduleClick(book.id) },
+                                                    enabled = schedulingEnabled,
+                                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Lucide.CalendarDays,
+                                                        contentDescription = "Schedule borrowing for ${book.title}",
+                                                        tint = MaterialTheme.colorScheme.primary.copy(
+                                                            alpha = if (schedulingEnabled) 1f else 0.38f,
+                                                        ),
+                                                        modifier = Modifier.size(20.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 )
                             }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.LayoutList
@@ -93,7 +95,9 @@ private fun CatalogViewToggleButton(
 fun BookCatalogGridTile(
     book: Book,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    schedulingEnabled: Boolean = true,
+    onScheduleClick: (String) -> Unit = {},
 ) {
     val isAvailable = book.availableCopies > 0
     ElmsSectionCard(
@@ -118,10 +122,32 @@ fun BookCatalogGridTile(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(6.dp))
-        StatusBadge(
-            label = if (isAvailable) "Available" else "Reserved",
-            warning = !isAvailable
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StatusBadge(
+                label = if (isAvailable) "Available" else "Reserved",
+                warning = !isAvailable
+            )
+            if (book.totalCopies > 0) {
+                IconButton(
+                    onClick = { onScheduleClick(book.id) },
+                    enabled = schedulingEnabled,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                ) {
+                    Icon(
+                        imageVector = Lucide.CalendarDays,
+                        contentDescription = "Schedule borrowing for ${book.title}",
+                        tint = MaterialTheme.colorScheme.primary.copy(
+                            alpha = if (schedulingEnabled) 1f else 0.38f,
+                        ),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
