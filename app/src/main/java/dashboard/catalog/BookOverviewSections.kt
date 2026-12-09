@@ -148,7 +148,7 @@ fun BookAvailabilitySummary(book: Book) {
 @Composable
 fun IndividualCopiesSection(copies: List<BookCopy>) {
     SectionCard {
-        Text("Individual copies", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Text("Individual copies", fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
         if (copies.isEmpty()) {
             Spacer(modifier = Modifier.height(8.dp))
             Text("No active copies are recorded.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)

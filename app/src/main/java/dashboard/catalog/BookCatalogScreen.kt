@@ -48,13 +48,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.stismartlib.data.computeLibraryClosedNow
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.availabilityLabel
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
+import com.example.stismartlib.ui.dashboard.schedule.rememberLibraryOpenStatus
 import com.example.stismartlib.ui.components.ElmsCountBadge
 import com.example.stismartlib.ui.components.ElmsEmptyState
 import com.example.stismartlib.ui.components.ElmsListRow
@@ -106,7 +106,8 @@ fun BookCatalogScreen(
     // loadCartState rethrows cancellation and returns null on failure, leaving the old value.
     LaunchedEffect(Unit) { repository.loadCartState() }
 
-    val libraryClosed = computeLibraryClosedNow(repository.librarySchedule).closed
+    val openStatus = rememberLibraryOpenStatus(repository.librarySchedule)
+    val libraryClosed = openStatus.closed
     val unpaidFinesTotal = repository.fines
         .filter { it.paymentStatus == FineStatus.UNPAID }
         .sumOf { it.amount }
@@ -171,6 +172,9 @@ fun BookCatalogScreen(
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         BookCatalogHeader()
+                    }
+                    if (libraryClosed) {
+                        item(span = { GridItemSpan(maxLineSpan) }) { CatalogClosedBanner(openStatus.reason) }
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         PortalField(
@@ -258,6 +262,9 @@ fun BookCatalogScreen(
                     verticalArrangement = Arrangement.spacedBy(listSpacing)
                 ) {
                     item { BookCatalogHeader() }
+                    if (libraryClosed) {
+                        item { CatalogClosedBanner(openStatus.reason) }
+                    }
                     item {
                         PortalField(
                             label = "",
@@ -395,6 +402,16 @@ fun BookCatalogScreen(
             )
         }
     }
+}
+
+/** The web's BookCatalog notice while the library is closed. */
+@Composable
+private fun CatalogClosedBanner(reason: String?) {
+    ElmsBanner(
+        tone = ElmsBannerTone.Warning,
+        message = "The library is currently closed (${reason.orEmpty()}). " +
+            "You can browse the catalog, but borrowing, reservations, and scheduling are disabled until the library reopens.",
+    )
 }
 
 @Composable

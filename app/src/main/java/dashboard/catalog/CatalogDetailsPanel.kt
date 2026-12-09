@@ -15,6 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stismartlib.data.models.CatalogDetails
@@ -52,7 +53,7 @@ fun CatalogDetailsPanel(titleId: String, previewDetails: CatalogDetails? = null)
     }
 
     SectionCard {
-        Text("Catalog information & digital books", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text("Catalog information & digital books", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
         val record = details
         when {
             record != null -> DetailsBody(record)
@@ -72,7 +73,7 @@ private fun DetailsBody(record: CatalogDetails) {
     if (record.synopsis.isNotBlank()) DetailRow("Synopsis", record.synopsis)
     if (record.glossary.isNotBlank()) DetailRow("Glossary", record.glossary)
     if (record.copies.isNotEmpty()) {
-        Text("Physical copies", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text("Physical copies", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
         Text("Each copy keeps its own shelf assignment.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(4.dp))
         record.copies.forEach { copy ->
@@ -94,14 +95,14 @@ private fun DetailsBody(record: CatalogDetails) {
             Spacer(modifier = Modifier.height(8.dp))
         }
     }
-    Text("Digital files", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+    Text("Digital files", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
     if (record.files.isEmpty()) {
         Text("No digital file uploaded.", fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface)
     } else {
         val uriHandler = LocalUriHandler.current
         record.files.forEach { file ->
             TextButton(onClick = { catalogFileUrl(file.id, ApiConfig.baseUrl)?.let(uriHandler::openUri) }) {
-                Text("Download ${file.name}")
+                Text("Download ${file.name}", color = MaterialTheme.colorScheme.onSurface, textDecoration = TextDecoration.Underline)
             }
         }
     }

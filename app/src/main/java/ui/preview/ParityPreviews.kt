@@ -2,7 +2,13 @@ package com.example.stismartlib.ui.preview
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.stismartlib.data.models.Book
+import com.example.stismartlib.data.models.BookCopy
+import com.example.stismartlib.data.models.CatalogDetails
+import com.example.stismartlib.data.models.CatalogDetailsCopy
+import com.example.stismartlib.data.models.CatalogDetailsFile
 import com.example.stismartlib.ui.components.PortalScreen
+import com.example.stismartlib.ui.dashboard.catalog.BookDetailScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
 import com.example.stismartlib.ui.dashboard.schedule.LibraryScheduleScreen
 
@@ -30,4 +36,70 @@ private fun LibraryScheduleScreenDarkPreview() {
     PreviewApp(darkTheme = true) {
         PortalScreen { LibraryScheduleScreen() }
     }
+}
+
+// Synthetic title: two copies, one available and one borrowed, and a public catalog record to match.
+private val ParityBook = Book(
+    id = "901",
+    title = "Synthetic Systems Handbook",
+    author = "Sample Author",
+    isbn = "000-0-00-000000-0",
+    category = "Computing",
+    yearPublished = 2008,
+    publisher = "Sample Press",
+    shelfLocation = "A-1",
+    availableCopies = 1,
+    totalCopies = 2,
+    description = "",
+    borrowedCopies = 1,
+    conditionStatus = "Good",
+    availabilityStatus = "Available",
+    copies = listOf(
+        BookCopy("1", "ACC-0001", "BC0001", "Available", "Good", "A-1", "005.1", "Programming"),
+        BookCopy("2", "ACC-0002", "BC0002", "Borrowed", "Fair", "A-1", "005.1", "Programming"),
+    ),
+)
+
+private val ParityDetails = CatalogDetails(
+    kind = "Book",
+    copyrightYear = 2008,
+    edition = "1st",
+    pages = 464,
+    resourceType = "Book",
+    programs = listOf("BSIT"),
+    courses = emptyList(),
+    synopsis = "A synthetic synopsis used only for previews.",
+    glossary = "",
+    copyCount = 2,
+    available = 1,
+    copies = listOf(
+        CatalogDetailsCopy(1, "ACC-0001", "A-1", 2, 3, "Available", "005.1", "Programming"),
+        CatalogDetailsCopy(2, "ACC-0002", "A-1", null, null, "Borrowed", "005.1", "Programming"),
+    ),
+    files = listOf(CatalogDetailsFile(9, "Sample.pdf")),
+)
+
+@Composable
+private fun ParityBookDetail() {
+    PortalScreen {
+        BookDetailScreen(
+            bookId = ParityBook.id,
+            onBack = {},
+            onCartClick = {},
+            previewBook = ParityBook,
+            previewDetails = ParityDetails,
+        )
+    }
+}
+
+@Preview(name = "Book detail", showBackground = true, showSystemUi = true)
+@Composable
+private fun BookDetailParityPreview() {
+    PreviewApp { ParityBookDetail() }
+}
+
+@Preview(name = "Book detail · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun BookDetailParityDarkPreview() {
+    PreviewApp(darkTheme = true) { ParityBookDetail() }
 }

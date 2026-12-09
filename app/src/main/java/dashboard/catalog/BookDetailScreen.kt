@@ -29,7 +29,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import com.example.stismartlib.data.LiveRefresh
-import com.example.stismartlib.data.computeLibraryClosedNow
 import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.CatalogDetails
@@ -43,6 +42,7 @@ import com.example.stismartlib.ui.components.DetailLoad
 import com.example.stismartlib.ui.components.ElmsLoadingBlock
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
+import com.example.stismartlib.ui.dashboard.schedule.rememberLibraryOpenStatus
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -55,6 +55,8 @@ fun BookDetailScreen(
     onViewLocation: (titleId: String) -> Unit = {},
     scheduleOnOpen: Boolean = false,
     onViewReservations: () -> Unit = {},
+    // Preview hooks: a seeded book and catalog record render without any network read.
+    previewBook: Book? = null,
     previewDetails: CatalogDetails? = null,
 ) {
     val repository = rememberLibraryRepository()
@@ -68,7 +70,7 @@ fun BookDetailScreen(
     // loadCartState rethrows cancellation and returns null on failure, leaving the old value.
     LaunchedEffect(Unit) { repository.loadCartState() }
 
-    val libraryClosed = computeLibraryClosedNow(repository.librarySchedule).closed
+    val libraryClosed = rememberLibraryOpenStatus(repository.librarySchedule).closed
     val unpaidFinesTotal = repository.fines
         .filter { it.paymentStatus == FineStatus.UNPAID }
         .sumOf { it.amount }
@@ -91,17 +93,19 @@ fun BookDetailScreen(
     val cached = repository.books.find { it.id == bookId }
     var overview by remember(bookId) { mutableStateOf<Book?>(null) }
     var loadState by remember(bookId) { mutableStateOf<DetailLoad<Nothing>>(DetailLoad.Loading) }
-    LiveRefresh(accountId = repository.session.accountId, everyMs = OVERVIEW_REFRESH_MS) {
-        try {
-            val fresh = repository.fetchBookOverview(bookId)
-            if (fresh != null) overview = fresh else loadState = DetailLoad.NotFound
-        } catch (error: Exception) {
-            if (error is CancellationException) throw error
-            loadState = DetailLoad.Failed(userFacingMessage(error, "Unable to load this record."))
-            throw error
+    if (previewBook == null) {
+        LiveRefresh(accountId = repository.session.accountId, everyMs = OVERVIEW_REFRESH_MS) {
+            try {
+                val fresh = repository.fetchBookOverview(bookId)
+                if (fresh != null) overview = fresh else loadState = DetailLoad.NotFound
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                loadState = DetailLoad.Failed(userFacingMessage(error, "Unable to load this record."))
+                throw error
+            }
         }
     }
-    val book = overview ?: cached
+    val book = overview ?: cached ?: previewBook
 
     if (book == null) {
         if (loadState is DetailLoad.Loading) {
@@ -144,7 +148,7 @@ fun BookDetailScreen(
             Spacer(modifier = Modifier.height(12.dp))
             BookAvailabilitySummary(book)
             Spacer(modifier = Modifier.height(12.dp))
-            BookMetadataGrid(book, showStockMessage = overview != null)
+            BookMetadataGrid(book, showStockMessage = overview != null || previewBook != null)
         }
         book.previewBarcode?.let { barcode ->
             item {
@@ -204,7 +208,7 @@ fun BookDetailScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 PortalButton(
                     text = if (inCart) "In borrow cart" else "Borrow book",
-                    enabled = !inCart,
+                    enabled = !inCart && !libraryClosed,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = {
                         when (repository.addToCart(book)) {
@@ -233,7 +237,7 @@ fun BookDetailScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 PortalButton(
                     text = if (reserving) "Please wait…" else "Reserve book",
-                    enabled = !reserving,
+                    enabled = !reserving && !libraryClosed,
                     onClick = {
                         reserving = true
                         scope.launch {
