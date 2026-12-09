@@ -3,7 +3,8 @@ package com.example.stismartlib
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.snapshots.SnapshotStateList
-import com.example.stismartlib.data.models.DashboardSummary
+import com.example.stismartlib.data.DashboardCounts
+import com.example.stismartlib.data.DashboardData
 import com.example.stismartlib.data.models.DayHours
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySchedule
@@ -65,19 +66,23 @@ class LibraryRepositoryFacadeTest {
             unpaidReplacementCharges = 0.0,
             totalOutstanding = 0.0,
         )
-        val summary = DashboardSummary(occupancyCurrent = 3, occupancyCapacity = 10, announcement = null)
+        val dashboard = DashboardData(
+            userName = "", program = null, role = null, schedule = emptyList(), counts = DashboardCounts(),
+            currentLoan = null, reservation = null, printRequest = null, latestNotification = null,
+            recentHistory = emptyList(), recommendations = emptyList(),
+        )
 
         repository.applyPreviewPaging()
         repository.applyPreviewSchedule(schedule)
         repository.applyPreviewClearance(standing)
-        repository.applyPreviewDashboardSummary(summary)
+        repository.applyPreviewDashboard(dashboard)
 
         assertEquals(PageCursor(1, 2), repository.booksCursor)
         assertEquals(PageCursor(1, 2), repository.researchCursor)
         assertEquals(PageCursor(1, 2), repository.historyCursor)
         assertSame(schedule, repository.librarySchedule)
         assertSame(standing, repository.clearance)
-        assertSame(summary, repository.dashboardSummary)
+        assertSame(dashboard, repository.dashboard)
     }
 
     @Test
@@ -93,7 +98,7 @@ class LibraryRepositoryFacadeTest {
                 repository.cart.size
                 repository.profile
                 repository.printServiceAccepting
-                repository.dashboardSummary
+                repository.dashboard
                 repository.clearance
                 repository.booksCursor
             }

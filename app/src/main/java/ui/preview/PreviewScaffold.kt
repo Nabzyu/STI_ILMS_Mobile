@@ -4,11 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.example.stismartlib.data.DashboardAnnouncement
+import com.example.stismartlib.data.DashboardClosure
 import com.example.stismartlib.data.DashboardCounts
 import com.example.stismartlib.data.DashboardData
 import com.example.stismartlib.data.DashboardDay
 import com.example.stismartlib.data.DashboardHistoryRow
 import com.example.stismartlib.data.DashboardLoan
+import com.example.stismartlib.data.DashboardOccupancy
 import com.example.stismartlib.data.DashboardNotice
 import com.example.stismartlib.data.DashboardPrint
 import com.example.stismartlib.data.DashboardRecommendation
@@ -20,9 +23,7 @@ import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.BorrowStatus
 import com.example.stismartlib.data.models.BorrowingRecord
 import com.example.stismartlib.data.models.BorrowingSchedule
-import com.example.stismartlib.data.models.DashboardSummary
 import com.example.stismartlib.data.models.DayHours
-import com.example.stismartlib.data.models.LibraryAnnouncement
 import com.example.stismartlib.data.models.LibraryClosure
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.campusToday
@@ -263,20 +264,6 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
         )
     }
     repository.applyPreviewPaging()
-    if (repository.dashboardSummary == null) {
-        repository.applyPreviewDashboardSummary(
-            DashboardSummary(
-                occupancyCurrent = 42,
-                occupancyCapacity = 80,
-                announcement = LibraryAnnouncement(
-                    title = "Inventory week",
-                    message = "The library closes at 3:00 PM on Friday for inventory.",
-                    priority = "Important",
-                    publishedAt = "2026-10-20 09:15 AM",
-                ),
-            )
-        )
-    }
     if (repository.clearance == null) {
         repository.applyPreviewClearance(
             ClearanceStanding(
@@ -474,6 +461,7 @@ private fun previewDashboard(userType: UserType): DashboardData {
             unreadNotifications = 3,
             outstandingFines = if (faculty) 0.0 else 25.0,
             clearanceStatus = "Not Cleared",
+            clearanceDeadlineAt = if (faculty) null else "2026-12-20T09:00:00.000Z",
         ),
         currentLoan = DashboardLoan("1", "Introduction to Algorithms", "Cormen et al.", "BC0001", "QA76.6 .C662", "borrowed", "Dec 20, 2026", null),
         reservation = DashboardReservation("2", "Design Patterns", null, 2, "pending", null),
@@ -487,6 +475,13 @@ private fun previewDashboard(userType: UserType): DashboardData {
             DashboardRecommendation("7", "Sample Title One", "Sample Author", 2, null),
             DashboardRecommendation("8", "Sample Title Two", "Sample Author", 1, null),
             DashboardRecommendation("9", "Sample Title Three", "Sample Author", 3, null),
+        ),
+        occupancy = DashboardOccupancy(current = 42, capacity = 80),
+        nextClosure = DashboardClosure("2026-12-25", "Christmas Day"),
+        announcement = DashboardAnnouncement(
+            title = "Inventory week",
+            message = "The library closes at 3:00 PM on Friday for inventory.",
+            priority = "Important",
         ),
     )
 }

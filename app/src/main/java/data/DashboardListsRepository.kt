@@ -18,7 +18,6 @@ import com.example.stismartlib.data.models.ClearanceOverride
 import com.example.stismartlib.data.models.ClearanceSchedule
 import com.example.stismartlib.data.models.ClearanceStanding
 import com.example.stismartlib.data.models.ClearanceWindow
-import com.example.stismartlib.data.models.DashboardSummary
 import com.example.stismartlib.data.models.FineReceipt
 import com.example.stismartlib.data.models.FineRecord
 import com.example.stismartlib.data.models.FineStatus
@@ -85,8 +84,6 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         private set
     var librarySchedule by mutableStateOf<LibrarySchedule?>(null)
         private set
-    var dashboardSummary by mutableStateOf<DashboardSummary?>(null)
-        private set
     /** The web's whole dashboard payload; null until the first load (and after sign-out). */
     var dashboard by mutableStateOf<DashboardData?>(null)
         private set
@@ -103,11 +100,6 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         private set
     var clearanceError by mutableStateOf<String?>(null)
         private set
-
-    /** Preview / demo seed; not used by production API flows. */
-    fun applyPreviewDashboardSummary(summary: DashboardSummary) {
-        dashboardSummary = summary
-    }
 
     /** Preview / demo seed; not used by production API flows. */
     fun applyPreviewDashboard(data: DashboardData?) {
@@ -315,10 +307,7 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         }
     }
 
-    /**
-     * The web's dashboard payload. A failed load keeps the last data and sets [dashboardError]; one reply also
-     * feeds [dashboardSummary] so the occupancy and announcement cards need no second request.
-     */
+    /** The web's dashboard payload. A failed load keeps the last data and sets [dashboardError]. */
     suspend fun loadDashboard() = withContext(Dispatchers.IO) {
         auth.tracked(
             fetch = { ApiClient.unwrap(ApiClient.api.userDashboard()) },
@@ -326,7 +315,6 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
             fallback = "The dashboard could not be loaded.",
         ) { dto ->
             dashboard = dto.toDashboardData()
-            dashboardSummary = dto.toSummary()
         }
     }
 
@@ -539,7 +527,6 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         fineReceipts.clear()
         fineReceiptsError = null
         librarySchedule = null
-        dashboardSummary = null
         dashboard = null
         dashboardError = null
         myBooks.clear()

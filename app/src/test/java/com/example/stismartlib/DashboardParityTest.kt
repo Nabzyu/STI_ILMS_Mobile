@@ -245,7 +245,6 @@ class DashboardParityTest {
             load.join()
         }
         assertNull(repository.dashboard)
-        assertNull(repository.dashboardSummary)
         assertNull(repository.dashboardError)
     }
 

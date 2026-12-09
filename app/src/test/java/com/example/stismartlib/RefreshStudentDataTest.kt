@@ -414,7 +414,7 @@ class RefreshStudentDataTest {
         assertNull(repository.catalogViewer)
         assertNull(repository.attendancePass)
         assertNull(repository.librarySchedule)
-        assertNull(repository.dashboardSummary)
+        assertNull(repository.dashboard)
         assertTrue(listErrors().values.all { it == null })
         assertFalse(repository.session.isAuthenticated)
     }

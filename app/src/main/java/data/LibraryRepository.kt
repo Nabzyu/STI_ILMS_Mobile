@@ -11,7 +11,6 @@ import com.example.stismartlib.data.models.BorrowingScheduleDates
 import com.example.stismartlib.data.models.BorrowingSummary
 import com.example.stismartlib.data.models.CatalogViewer
 import com.example.stismartlib.data.models.ClearanceStanding
-import com.example.stismartlib.data.models.DashboardSummary
 import com.example.stismartlib.data.models.FineSummary
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.LibrarySession
@@ -231,7 +230,6 @@ class LibraryRepository(
     val inLibraryUses get() = lists.inLibraryUses
     val inLibraryError: String? get() = lists.inLibraryError
     val librarySchedule: LibrarySchedule? get() = lists.librarySchedule
-    val dashboardSummary: DashboardSummary? get() = lists.dashboardSummary
     val dashboard: DashboardData? get() = lists.dashboard
     val dashboardError: String? get() = lists.dashboardError
     val notifications get() = lists.notifications
@@ -240,9 +238,6 @@ class LibraryRepository(
     val clearance: ClearanceStanding? get() = lists.clearance
     val isClearanceLoading: Boolean get() = lists.isClearanceLoading
     val clearanceError: String? get() = lists.clearanceError
-
-    /** Preview / demo seed; not used by production API flows. */
-    fun applyPreviewDashboardSummary(summary: DashboardSummary) = lists.applyPreviewDashboardSummary(summary)
 
     /** Preview / demo seed; not used by production API flows. */
     fun applyPreviewDashboard(data: DashboardData?) = lists.applyPreviewDashboard(data)

@@ -582,21 +582,6 @@ data class MyBook(
     val returnedOn: String?,
 )
 
-/** The web dashboard's live library facts: who is inside now, and the current announcement. */
-data class DashboardSummary(
-    val occupancyCurrent: Int,
-    val occupancyCapacity: Int,
-    val announcement: LibraryAnnouncement?,
-)
-
-data class LibraryAnnouncement(
-    val title: String,
-    val message: String,
-    val priority: String,
-    /** Preformatted by the server, e.g. "2026-10-20 09:15 AM". */
-    val publishedAt: String,
-)
-
 /** Library opening hours and posted closures, in campus time (Asia/Manila). */
 data class LibrarySchedule(
     val weekly: List<DayHours>,

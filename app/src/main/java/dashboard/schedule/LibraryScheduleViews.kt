@@ -39,61 +39,14 @@ import com.example.stismartlib.ui.theme.semanticColors
 import com.example.stismartlib.data.models.DayHours
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.campusToday
-import com.example.stismartlib.ui.components.PortalButton
-import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.ShapeXl
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
-private val ClosureDate: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE, MMM d, yyyy", Locale.US)
-
 private fun DayOfWeek.label(): String = getDisplayName(TextStyle.FULL, Locale.US)
-
-/** Dashboard card: today's hours, the next posted closure, and a link to the floor plan. */
-@Composable
-fun LibraryHoursCard(
-    schedule: LibrarySchedule,
-    onViewMap: () -> Unit,
-    today: LocalDate = campusToday(),
-) {
-    val todayHours = schedule.hoursFor(today.dayOfWeek)
-    val nextClosure = schedule.closures.firstOrNull { !it.date.isBefore(today) }
-    SectionCard {
-        Text("Hours and schedule", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-        Spacer(modifier = Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.Top) {
-            Icon(Lucide.Clock3, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
-            Spacer(modifier = Modifier.width(10.dp))
-            Column {
-                Text(
-                    "Today (${today.dayOfWeek.label()}): ${todayHours?.label ?: "Hours not posted"}",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 14.sp,
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    nextClosure?.let { "Next closure: ${it.date.format(ClosureDate)} · ${it.reason}" }
-                        ?: "No upcoming closure is posted.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        PortalButton(
-            text = "View library map",
-            onClick = onViewMap,
-            variant = PortalButtonVariant.Secondary,
-            leadingIcon = Lucide.MapPin,
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
 
 /** Notifications section: the full week in 12-hour time and every posted closure, as the web's notification center shows them. */
 @Composable
