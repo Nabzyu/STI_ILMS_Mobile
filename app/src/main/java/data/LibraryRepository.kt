@@ -12,7 +12,6 @@ import com.example.stismartlib.data.models.DashboardSummary
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.LoginOutcome
-import com.example.stismartlib.data.models.PasswordResetChallenge
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.ProfileAvatar
 import com.example.stismartlib.data.models.Research
@@ -64,7 +63,6 @@ class LibraryRepository(
     val isLoading: Boolean get() = auth.isLoading
     val lastError: String? get() = auth.lastError
     val lastRefreshFailures: Int get() = auth.lastRefreshFailures
-    val pendingResetToken: String? get() = auth.pendingResetToken
     val pendingActivationGrant: String? get() = auth.pendingActivationGrant
 
     val phonePushChoice: PushChoice get() = push.currentChoice
@@ -116,16 +114,7 @@ class LibraryRepository(
 
     suspend fun requestPasswordResetLink(identifier: String): String? = auth.requestPasswordResetLink(identifier)
 
-    suspend fun requestPasswordReset(identifier: String): PasswordResetChallenge =
-        auth.requestPasswordReset(identifier)
-
     fun clearPendingRecovery() = auth.clearPendingRecovery()
-
-    suspend fun verifyPasswordResetCode(challengeId: String, code: String): String =
-        auth.verifyPasswordResetCode(challengeId, code)
-
-    suspend fun resetPassword(challengeId: String, resetToken: String, password: String, confirmation: String) =
-        auth.resetPassword(challengeId, resetToken, password, confirmation)
 
     fun onServerSessionEnded(code: String) = auth.onServerSessionEnded(code)
 

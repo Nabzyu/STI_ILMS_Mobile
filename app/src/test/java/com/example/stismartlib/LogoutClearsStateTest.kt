@@ -124,18 +124,14 @@ class LogoutClearsStateTest {
     @Test
     fun sessionEndClearsPendingRecoverySecrets() {
         val viaLogout = repository()
-        setPlain(viaLogout, "pendingResetToken", "secret-test")
         setPlain(viaLogout, "pendingActivationGrant", "secret-test")
         viaLogout.logout()
-        assertNull(getPlain(viaLogout, "pendingResetToken"))
         assertNull(getPlain(viaLogout, "pendingActivationGrant"))
 
         val viaServer = repository()
         signedIn(viaServer)
-        setPlain(viaServer, "pendingResetToken", "secret-test")
         setPlain(viaServer, "pendingActivationGrant", "secret-test")
         viaServer.onServerSessionEnded("JWT_INVALID")
-        assertNull(getPlain(viaServer, "pendingResetToken"))
         assertNull(getPlain(viaServer, "pendingActivationGrant"))
     }
 

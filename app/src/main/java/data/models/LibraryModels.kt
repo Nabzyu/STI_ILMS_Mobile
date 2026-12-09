@@ -502,11 +502,5 @@ sealed interface LoginOutcome {
     data class DeviceSwitchRequired(val switchToken: String) : LoginOutcome
 }
 
-/** Password recovery in progress; `message` is the server's neutral "if an account matches…" text. */
-data class PasswordResetChallenge(
-    val challengeId: String,
-    val message: String?,
-)
-
 /** Student account activation state, from `GET /auth/roster-registration`. */
 enum class ActivationAvailability { Open, Closed, Unavailable }

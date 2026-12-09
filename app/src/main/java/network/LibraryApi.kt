@@ -27,12 +27,6 @@ import com.example.stismartlib.network.dto.RenewalDecisionDto
 import com.example.stismartlib.network.dto.RenewalPreflightDto
 import com.example.stismartlib.network.dto.RenewalRequestDto
 import com.example.stismartlib.network.dto.ClearanceRecordDto
-import com.example.stismartlib.network.dto.PasswordRecoveryChallengeData
-import com.example.stismartlib.network.dto.PasswordRecoveryRequest
-import com.example.stismartlib.network.dto.PasswordRecoveryTokenData
-import com.example.stismartlib.network.dto.PasswordRecoveryVerifyRequest
-import com.example.stismartlib.network.dto.PasswordResetData
-import com.example.stismartlib.network.dto.PasswordResetRequest
 import com.example.stismartlib.network.dto.RefreshRequest
 import com.example.stismartlib.network.dto.ResetLinkData
 import com.example.stismartlib.network.dto.ResetLinkRequest
@@ -118,15 +112,6 @@ interface LibraryApi {
     /** Emails a reset link to the account's saved school email; the same neutral reply whether or not an account matched. */
     @POST("api/v1/auth/password-recovery/link")
     suspend fun passwordRecoveryLink(@Body body: ResetLinkRequest): Response<ApiEnvelope<ResetLinkData>>
-
-    @POST("api/v1/auth/password-recovery/request")
-    suspend fun passwordRecoveryRequest(@Body body: PasswordRecoveryRequest): Response<ApiEnvelope<PasswordRecoveryChallengeData>>
-
-    @POST("api/v1/auth/password-recovery/verify")
-    suspend fun passwordRecoveryVerify(@Body body: PasswordRecoveryVerifyRequest): Response<ApiEnvelope<PasswordRecoveryTokenData>>
-
-    @POST("api/v1/auth/password-recovery/reset")
-    suspend fun passwordReset(@Body body: PasswordResetRequest): Response<ApiEnvelope<PasswordResetData>>
 
     /** Student account activation against the semester roster (replaces the retired `/auth/register`). */
     @GET("api/v1/auth/roster-registration")

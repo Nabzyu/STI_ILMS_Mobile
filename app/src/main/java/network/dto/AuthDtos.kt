@@ -164,35 +164,3 @@ data class ResetLinkRequest(val identifier: String)
 /** Same neutral message whether or not an account matched. */
 data class ResetLinkData(val message: String? = null)
 
-/** `/auth/password-recovery/request`. `portal: "staff"` (desk staff) is not used by the app yet. */
-data class PasswordRecoveryRequest(
-    val identifier: String,
-    val portal: String? = null,
-)
-
-/** Always returned, whether or not an account matched (the server does not reveal accounts). */
-data class PasswordRecoveryChallengeData(
-    val challengeId: String? = null,
-    val message: String? = null,
-)
-
-data class PasswordRecoveryVerifyRequest(
-    @SerializedName("challenge_id") val challengeId: String,
-    val code: String,
-)
-
-data class PasswordRecoveryTokenData(
-    val resetToken: String? = null,
-    val expiresIn: Int? = null,
-)
-
-data class PasswordResetRequest(
-    @SerializedName("challenge_id") val challengeId: String,
-    @SerializedName("reset_token") val resetToken: String,
-    val password: String,
-    @SerializedName("confirm_password") val confirmPassword: String,
-)
-
-data class PasswordResetData(
-    val message: String? = null,
-)

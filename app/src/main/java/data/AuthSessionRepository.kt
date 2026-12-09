@@ -7,7 +7,6 @@ import com.example.stismartlib.data.models.ActivationAvailability
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.LoginOutcome
 import com.example.stismartlib.data.models.LoginStep
-import com.example.stismartlib.data.models.PasswordResetChallenge
 import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
@@ -18,9 +17,6 @@ import com.example.stismartlib.network.deviceSessionIdOf
 import com.example.stismartlib.network.dto.DeviceSwitchRequest
 import com.example.stismartlib.network.dto.LoginResendRequest
 import com.example.stismartlib.network.dto.LoginVerifyRequest
-import com.example.stismartlib.network.dto.PasswordRecoveryRequest
-import com.example.stismartlib.network.dto.PasswordRecoveryVerifyRequest
-import com.example.stismartlib.network.dto.PasswordResetRequest
 import com.example.stismartlib.network.dto.RefreshRequest
 import com.example.stismartlib.network.dto.ResetLinkRequest
 import com.example.stismartlib.network.dto.RosterBeginRequest
@@ -187,54 +183,15 @@ class AuthSessionRepository(
     }
 
     /**
-     * Step 1 of password recovery (Student accounts only; the server's staff option is for desk staff,
-     * who are not supported in the app yet). The server always answers with a challenge and a
-     * neutral message, even when no account matches.
+     * Short-lived activation grant, held in memory only: it survives screen rotation but not the app
+     * being closed, and is never written to disk or saved instance state.
      */
-    suspend fun requestPasswordReset(identifier: String): PasswordResetChallenge =
-        withContext(Dispatchers.IO) {
-            val data = ApiClient.unwrap(
-                ApiClient.api.passwordRecoveryRequest(
-                    PasswordRecoveryRequest(identifier = identifier.trim()),
-                ),
-            )
-            val challengeId = data.challengeId?.takeIf { it.isNotBlank() }
-                ?: throw ApiException("Password reset is unavailable right now. Please try again.", "INVALID_RECOVERY_RESPONSE")
-            PasswordResetChallenge(challengeId, data.message?.takeIf { it.isNotBlank() })
-        }
-
-    /**
-     * Short-lived reset token and activation grant. Held in memory only: they survive screen rotation
-     * but not the app being closed, and are never written to disk or saved instance state.
-     */
-    var pendingResetToken: String? = null
-        private set
     var pendingActivationGrant: String? = null
         private set
 
     fun clearPendingRecovery() {
-        pendingResetToken = null
         pendingActivationGrant = null
     }
-
-    /** Step 2: exchange the emailed code for a short-lived reset token (kept in memory only). */
-    suspend fun verifyPasswordResetCode(challengeId: String, code: String): String = withContext(Dispatchers.IO) {
-        val token = ApiClient.unwrap(ApiClient.api.passwordRecoveryVerify(PasswordRecoveryVerifyRequest(challengeId, code.trim())))
-            .resetToken?.takeIf { it.isNotBlank() }
-            ?: throw ApiException("Password reset is unavailable right now. Please try again.", "INVALID_RECOVERY_RESPONSE")
-        pendingResetToken = token
-        token
-    }
-
-    /** Step 3: set the new password. The server signs the account out everywhere. */
-    suspend fun resetPassword(challengeId: String, resetToken: String, password: String, confirmation: String) =
-        withContext(Dispatchers.IO) {
-            ApiClient.unwrap(
-                ApiClient.api.passwordReset(PasswordResetRequest(challengeId, resetToken, password, confirmation)),
-            )
-            pendingResetToken = null
-            Unit
-        }
 
     private fun completeSignIn(step: LoginStep.Authenticated) {
         // The user portal returns only Student and Faculty today; this guards against a server change.
