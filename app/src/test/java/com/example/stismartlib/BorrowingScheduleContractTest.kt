@@ -149,6 +149,14 @@ class BorrowingScheduleContractTest {
     }
 
     @Test
+    fun clearedKeyAfterSavedScheduleYieldsFreshClientRequestIdForSameDate() {
+        val (_, spent) = nextScheduleRequestId("", "", "2026-12-11")
+        // The screen blanks keyDate/keyValue once a schedule is saved (WR-02).
+        val (_, fresh) = nextScheduleRequestId("", "", "2026-12-11")
+        assertNotEquals(spent, fresh)
+    }
+
+    @Test
     fun createSchedulePostsExactBodyAndReusesClientRequestId() = runBlocking {
         val idRegex = Regex("^[A-Za-z0-9_-]{16,64}$")
         val (date1, key1) = nextScheduleRequestId("", "", "2026-12-11")

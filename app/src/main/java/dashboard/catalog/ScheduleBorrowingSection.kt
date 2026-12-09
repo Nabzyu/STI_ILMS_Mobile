@@ -231,6 +231,11 @@ fun ScheduleBorrowingSection(
                     val next = submitScheduledBorrowing(state) {
                         repository.createBorrowingSchedule(titleId, state.selectedDate, nextKey)
                     }
+                    // Spent key: reusing it for the same date after a cancel could replay the cancelled schedule.
+                    if (next.saved) {
+                        keyDate = ""
+                        keyValue = ""
+                    }
                     state = next.copy(
                         pendingSchedules = repository.borrowingSchedules.filter { it.isPending },
                     )
