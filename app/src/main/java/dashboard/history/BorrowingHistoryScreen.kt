@@ -245,14 +245,21 @@ fun BorrowingHistoryScreen() {
                         Lucide.BookOpen,
                         modifier = Modifier.weight(1f)
                     )
-                    StatCard(
-                        "Next due",
-                        nextDue,
-                        dueCutoff,
-                        Lucide.Clock3,
-                        highlight = borrowedCount > 0,
-                        modifier = Modifier.weight(1f)
-                    )
+                    if (filter == "Active") {
+                        val returnNote = when {
+                            activeLoans == 0 -> "None to return"
+                            nextDueRaw != null -> "Next due $nextDue${dueCutoff?.let { " · $it" }.orEmpty()}"
+                            else -> "Return at the counter"
+                        }
+                        StatCard(
+                            "Books to return",
+                            activeLoans.toString(),
+                            returnNote,
+                            Lucide.Clock3,
+                            highlight = activeLoans > 0,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
             item {

@@ -17,13 +17,14 @@ import androidx.core.view.WindowCompat
 private val LightColorScheme = lightColorScheme(
     primary = StiBrandBlue,
     onPrimary = Color.White,
-    primaryContainer = StiBrandBlueSoft,
+    primaryContainer = StiBrandBlueMedium,
     onPrimaryContainer = StiBrandBlue,
     secondary = StiYellow,
-    onSecondary = StiBrandBlue,
+    onSecondary = StiAccentInkLight,
     secondaryContainer = AccentYellow10,
-    onSecondaryContainer = StiBrandBlue,
-    tertiary = StiBrandBlue,
+    onSecondaryContainer = StiAccentInkLight,
+    tertiary = StiTeal,
+    onTertiary = Color.White,
     background = LightBackground,
     onBackground = LightOnSurface,
     surface = LightSurface,
@@ -31,7 +32,7 @@ private val LightColorScheme = lightColorScheme(
     surfaceVariant = LightSurfaceVariant,
     onSurfaceVariant = LightOnSurfaceVariant,
     outline = LightOutline,
-    outlineVariant = LightOutline,
+    outlineVariant = LightOutlineStrong,
     error = ErrorRed,
     onError = Color.White
 )
@@ -40,12 +41,13 @@ private val DarkColorScheme = darkColorScheme(
     primary = StiBrandBlue,
     onPrimary = Color.White,
     primaryContainer = DarkFocusFill,
-    onPrimaryContainer = DarkOnSurface,
+    onPrimaryContainer = StiLinkDark,
     secondary = StiYellow,
-    onSecondary = StiBrandBlue,
+    onSecondary = StiAccentInkDark,
     secondaryContainer = Color(0xFF3D3200),
     onSecondaryContainer = StiYellow,
-    tertiary = StiBrandBlue,
+    tertiary = StiTealDark,
+    onTertiary = SidebarNavyDark,
     background = DarkBackground,
     onBackground = DarkOnSurface,
     surface = DarkSurface,
@@ -53,7 +55,7 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = DarkSurfaceVariant,
     onSurfaceVariant = DarkOnSurfaceMuted,
     outline = DarkBorder,
-    outlineVariant = DarkBorder,
+    outlineVariant = DarkBorderStrong,
     error = DarkErrorRed,
     onError = Color.White
 )
@@ -70,12 +72,15 @@ fun STIOrmocLibraryTheme(
         SideEffect {
             val window = (view.context as Activity).window
             window.statusBarColor = (if (darkTheme) DarkBackground else LightBackground).toArgb()
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
 
     CompositionLocalProvider(
-        LocalSemanticColors provides if (darkTheme) DarkSemanticColors else LightSemanticColors
+        LocalSemanticColors provides if (darkTheme) DarkSemanticColors else LightSemanticColors,
+        LocalWebPalette provides if (darkTheme) DarkWebPalette else LightWebPalette,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -86,7 +91,12 @@ fun STIOrmocLibraryTheme(
 }
 
 val LocalSemanticColors = staticCompositionLocalOf { LightSemanticColors }
+val LocalWebPalette = staticCompositionLocalOf { LightWebPalette }
 
 /** Warning, success, info and chip tones the Material scheme has no slot for (web --sl-* tokens). */
 val MaterialTheme.semanticColors: SemanticColors
     @Composable @ReadOnlyComposable get() = LocalSemanticColors.current
+
+/** Extended web tokens (sidebar navy, header ink, dark link sky, focus border, teal/indigo accents). */
+val MaterialTheme.webPalette: WebPalette
+    @Composable @ReadOnlyComposable get() = LocalWebPalette.current

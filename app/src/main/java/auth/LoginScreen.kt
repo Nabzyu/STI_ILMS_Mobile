@@ -53,9 +53,12 @@ import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.components.StiMark
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.feedback.sessionEndedMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.theme.EyebrowStyle
+import com.example.stismartlib.ui.theme.StiBrandBlue
+import com.example.stismartlib.ui.theme.webPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -172,7 +175,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                 else -> "WELCOME BACK"
             },
             style = EyebrowStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = linkInk()
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -181,7 +184,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                 else -> "Sign in"
             },
             style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.webPalette.headerText
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -314,7 +317,11 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
             Checkbox(
                 checked = showPassword,
                 onCheckedChange = { showPassword = it },
-                colors = CheckboxDefaults.colors(checkedColor = MaterialTheme.colorScheme.onSurface, uncheckedColor = MaterialTheme.colorScheme.onSurface)
+                colors = CheckboxDefaults.colors(
+                    checkedColor = StiBrandBlue,
+                    checkmarkColor = androidx.compose.ui.graphics.Color.White,
+                    uncheckedColor = MaterialTheme.webPalette.borderStrong,
+                )
             )
             Text(
                 "Show password",
@@ -373,7 +380,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Text(
                 text = "Forgot password?",
-                color = MaterialTheme.colorScheme.onSurface,
+                color = linkInk(),
                 fontWeight = FontWeight.Bold,
                 textDecoration = TextDecoration.Underline,
                 fontSize = 14.sp,
@@ -389,7 +396,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Text(
                 text = "Activate your account",
-                color = MaterialTheme.colorScheme.onSurface,
+                color = linkInk(),
                 fontWeight = FontWeight.Black,
                 textDecoration = TextDecoration.Underline,
                 fontSize = 14.sp,

@@ -41,16 +41,14 @@ internal fun bookShelf(book: Book): String? =
         value.trim().takeIf { it.isNotEmpty() && it != "—" }
     }
 
-/** The web's BookOverview heading, category and availability chips, title and author. */
+/** Book cover, category & availability chips, title and author. */
 @Composable
 fun BookOverviewHeader(book: Book) {
-    PageHeader(eyebrow = "Book overview", title = "Complete catalog record")
-    Spacer(modifier = Modifier.height(12.dp))
     Row {
         BookCoverPlaceholder(
             title = book.title,
             color = Color(book.coverColor),
-            modifier = Modifier.size(100.dp),
+            modifier = Modifier.size(width = 88.dp, height = 120.dp),
             imageUrl = book.coverImageUrl,
         )
         Column(modifier = Modifier.padding(start = 16.dp)) {
@@ -62,7 +60,8 @@ fun BookOverviewHeader(book: Book) {
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(book.title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text(book.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Spacer(modifier = Modifier.height(2.dp))
             Text(book.author, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

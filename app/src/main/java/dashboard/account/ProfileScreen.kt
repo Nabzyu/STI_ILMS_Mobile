@@ -250,66 +250,58 @@ fun ProfileScreen(onChangePassword: () -> Unit = {}) {
                 item {
                     SectionCard {
                         Text(
-                            "Editable details",
+                            "Personal details (read-only)",
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Profile details are managed by the registrar and library staff.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         PortalField(
                             label = "First name",
                             value = firstName,
-                            onValueChange = { firstName = it; saveSuccess = false },
+                            onValueChange = {},
                             placeholder = "First name",
                             leadingIcon = Lucide.User,
+                            enabled = false,
+                            readOnly = true,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         PortalField(
                             label = "Last name",
                             value = lastName,
-                            onValueChange = { lastName = it; saveSuccess = false },
+                            onValueChange = {},
                             placeholder = "Last name",
                             leadingIcon = Lucide.User,
+                            enabled = false,
+                            readOnly = true,
                         )
                         if (isStudent) {
                             Spacer(modifier = Modifier.height(12.dp))
                             PortalField(
                                 label = "Program / strand",
                                 value = programStrand,
-                                onValueChange = { programStrand = it; saveSuccess = false },
+                                onValueChange = {},
                                 placeholder = "Program or strand",
                                 leadingIcon = Lucide.GraduationCap,
+                                enabled = false,
+                                readOnly = true,
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             PortalField(
                                 label = "Year / grade level",
                                 value = yearGradeLevel,
-                                onValueChange = { yearGradeLevel = it; saveSuccess = false },
+                                onValueChange = {},
                                 placeholder = "Year or grade",
                                 leadingIcon = Lucide.BookOpen,
+                                enabled = false,
+                                readOnly = true,
                             )
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        PortalButton(
-                            text = "Save",
-                            onClick = {
-                                scope.launch {
-                                    localValidationError = null
-                                    saveSuccess = false
-                                    runCatching {
-                                        repository.saveProfile(
-                                            firstName = firstName,
-                                            lastName = lastName,
-                                            programStrand = if (isStudent) programStrand else null,
-                                            yearGradeLevel = if (isStudent) yearGradeLevel else null,
-                                        )
-                                    }.onSuccess { saveSuccess = true }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !repository.isProfileSaving && firstName.isNotBlank() && lastName.isNotBlank(),
-                            loading = repository.isProfileSaving,
-                            leadingIcon = Lucide.Save,
-                        )
                     }
                 }
 

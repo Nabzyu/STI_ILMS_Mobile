@@ -40,7 +40,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
 import com.example.stismartlib.data.formatPaymentChannelLabel
 import com.example.stismartlib.data.formatPaymentResultHeading
 import com.example.stismartlib.data.formatPaymentServiceLabel
@@ -336,27 +335,13 @@ internal fun PaymentResultContent(
         }
 
         item {
-            Column(
+            PortalButton(
+                text = "Back to library fines",
+                onClick = onBackToFines,
+                variant = PortalButtonVariant.Primary,
+                leadingIcon = Lucide.ArrowLeft,
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                PortalButton(
-                    text = "Back to library fines",
-                    onClick = onBackToFines,
-                    variant = PortalButtonVariant.Primary,
-                    leadingIcon = Lucide.ArrowLeft,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                PortalButton(
-                    text = "Refresh status",
-                    onClick = onRefresh,
-                    variant = PortalButtonVariant.Secondary,
-                    enabled = !loading,
-                    loading = loading,
-                    leadingIcon = Lucide.RefreshCw,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            )
         }
 
         item {

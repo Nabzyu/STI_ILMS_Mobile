@@ -225,8 +225,8 @@ fun BookCartScreen(
         onDismiss = { heldTitles = emptyList() },
         type = AppDialogType.INFO,
         title = "You already have this book",
-        message = titlesAlreadyActiveMessage(heldTitles).orEmpty() + "\n\nFind it in My books or Borrowing history.",
-        confirmText = "View my books",
+        message = titlesAlreadyActiveMessage(heldTitles).orEmpty() + "\n\nFind it in Borrowing activity.",
+        confirmText = "View activity",
         dismissText = "Close",
         onConfirm = {
             heldTitles = emptyList()

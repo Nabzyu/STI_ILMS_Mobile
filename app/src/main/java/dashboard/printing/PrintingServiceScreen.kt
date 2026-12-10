@@ -5,8 +5,12 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,9 +19,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,17 +37,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Printer
-import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Upload
+import com.example.stismartlib.data.models.PrintPaperOption
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
@@ -53,7 +67,9 @@ import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.SectionCard
+import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatusBadge
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -63,8 +79,7 @@ private const val QUOTE_DEBOUNCE_MS = 250L
 internal fun printCopiesError(copies: String): String? =
     if (copies.isBlank() || copies.toIntOrNull() in 1..MAX_PRINT_COPIES) null
     else "Enter a whole number from 1 to 100 copies."
-// Same output choices as the web form; "Automatic" charges color only on pages that need it.
-private val PRINT_TYPES = listOf("Monochrome", "Colored", "Automatic")
+internal val PRINT_TYPES = listOf("Monochrome", "Colored")
 private const val DEFAULT_PAPER_SIZE = "A4"
 
 private fun peso(amount: Double) = "₱${"%.2f".format(amount)}"
@@ -280,23 +295,10 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                     onSelect = { printType = it },
                 )
                 Spacer(modifier = Modifier.height(12.dp))
-                OptionChips(
-                    label = "Paper size",
-                    options = paperOptions.map { it.paperSize },
+                PaperSizeList(
+                    paperOptions = paperOptions,
                     selected = paperSize,
                     onSelect = { paperSize = it },
-                )
-                paperOptions.firstOrNull { it.paperSize == paperSize }?.let { paper ->
-                    Text(
-                        "Monochrome ${peso(paper.monoRate)}/page · Colored ${peso(paper.colorRate)}/page",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                } ?: Text(
-                    if (paperOptions.isEmpty()) "Loading paper sizes…" else "$paperSize · Unavailable",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 12.sp,
                 )
                 Spacer(modifier = Modifier.height(12.dp))
                 PortalField(
@@ -327,7 +329,6 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                     Spacer(modifier = Modifier.height(8.dp))
                     PortalButton(
                         text = "Retry quote",
-                        leadingIcon = Lucide.RefreshCw,
                         variant = PortalButtonVariant.Secondary,
                         enabled = !quoting,
                         onClick = { quoteAttempt++ },
@@ -464,7 +465,75 @@ private fun OptionChips(
 }
 
 @Composable
-fun PrintQueueCard(request: PrintRequest) {
+private fun PaperSizeList(
+    paperOptions: List<PrintPaperOption>,
+    selected: String,
+    onSelect: (String) -> Unit,
+) {
+    Text("Paper size", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+    Spacer(modifier = Modifier.height(6.dp))
+    if (paperOptions.isEmpty()) {
+        Text(
+            "Loading paper sizes…",
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+        )
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        paperOptions.forEach { option ->
+            val isSelected = option.paperSize == selected
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .sizeIn(minHeight = 48.dp)
+                    .clip(ShapeXl)
+                    .background(
+                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+                        else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
+                    )
+                    .border(
+                        width = if (isSelected) 1.5.dp else 1.dp,
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                        shape = ShapeXl,
+                    )
+                    .clickable(role = Role.RadioButton) { onSelect(option.paperSize) }
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = option.paperSize,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                        fontSize = 14.sp,
+                    )
+                    Text(
+                        text = "Monochrome ${peso(option.monoRate)}/page · Colored ${peso(option.colorRate)}/page",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 12.sp,
+                    )
+                }
+                if (isSelected) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Icon(
+                        imageVector = Lucide.Check,
+                        contentDescription = "Selected",
+                        tint = linkInk(),
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PrintQueueCard(
+    request: PrintRequest,
+    footer: (@Composable () -> Unit)? = null,
+) {
     SectionCard {
         Text(request.fileName, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
         Text(
@@ -486,6 +555,12 @@ fun PrintQueueCard(request: PrintRequest) {
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
         )
+        if (footer != null) {
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            Spacer(modifier = Modifier.height(10.dp))
+            footer()
+        }
     }
 }
 

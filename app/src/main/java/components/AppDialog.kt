@@ -1,5 +1,6 @@
 package com.example.stismartlib.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,15 +36,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.stismartlib.ui.theme.DarkOnSurface
-import com.example.stismartlib.ui.theme.AccentYellow
 import com.example.stismartlib.ui.theme.ErrorRed
-import com.example.stismartlib.ui.theme.PrimaryBlue
-import com.example.stismartlib.ui.theme.SuccessGreen
-import com.example.stismartlib.ui.theme.WarningYellow
+import com.example.stismartlib.ui.theme.SemanticColors
+import com.example.stismartlib.ui.theme.StiYellow
+import com.example.stismartlib.ui.theme.semanticColors
+import com.example.stismartlib.ui.theme.webPalette
 
 enum class AppDialogType {
     INFO,
@@ -60,36 +59,36 @@ private data class DialogStyle(
     val iconBackground: Color
 )
 
-private fun AppDialogType.style(isDark: Boolean): DialogStyle = when (this) {
+private fun AppDialogType.style(semantic: SemanticColors): DialogStyle = when (this) {
     AppDialogType.INFO -> DialogStyle(
         icon = Icons.Outlined.Info,
-        accentColor = if (isDark) DarkOnSurface else PrimaryBlue,
-        iconBackground = (if (isDark) DarkOnSurface else PrimaryBlue).copy(alpha = 0.10f)
+        accentColor = semantic.info.icon,
+        iconBackground = semantic.info.soft
     )
     AppDialogType.SUCCESS -> DialogStyle(
         icon = Icons.Outlined.CheckCircle,
-        accentColor = SuccessGreen,
-        iconBackground = SuccessGreen.copy(alpha = if (isDark) 0.25f else 0.10f)
+        accentColor = semantic.success.icon,
+        iconBackground = semantic.success.soft
     )
     AppDialogType.WARNING -> DialogStyle(
         icon = Icons.Outlined.WarningAmber,
-        accentColor = WarningYellow,
-        iconBackground = WarningYellow.copy(alpha = if (isDark) 0.25f else 0.10f)
+        accentColor = semantic.warning.icon,
+        iconBackground = semantic.warning.soft
     )
     AppDialogType.ERROR -> DialogStyle(
         icon = Icons.Outlined.ErrorOutline,
-        accentColor = ErrorRed,
-        iconBackground = ErrorRed.copy(alpha = if (isDark) 0.25f else 0.10f)
+        accentColor = semantic.error.icon,
+        iconBackground = semantic.error.soft
     )
     AppDialogType.CONFIRM -> DialogStyle(
         icon = Icons.Outlined.Info,
-        accentColor = if (isDark) DarkOnSurface else PrimaryBlue,
-        iconBackground = (if (isDark) DarkOnSurface else PrimaryBlue).copy(alpha = 0.10f)
+        accentColor = semantic.info.icon,
+        iconBackground = semantic.info.soft
     )
     AppDialogType.LOGOUT -> DialogStyle(
         icon = Icons.Outlined.Logout,
-        accentColor = ErrorRed,
-        iconBackground = ErrorRed.copy(alpha = if (isDark) 0.25f else 0.10f)
+        accentColor = semantic.error.icon,
+        iconBackground = semantic.error.soft
     )
 }
 
@@ -108,8 +107,9 @@ fun AppDialog(
 ) {
     if (!visible) return
 
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val style = type.style(isDark)
+    val semantic = MaterialTheme.semanticColors
+    val palette = MaterialTheme.webPalette
+    val style = type.style(semantic)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -120,6 +120,7 @@ fun AppDialog(
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp),
             shape = RoundedCornerShape(24.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
             colors = CardDefaults.cardColors(
                 containerColor = MaterialTheme.colorScheme.surface
             ),
@@ -150,7 +151,7 @@ fun AppDialog(
                     text = title,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = palette.headerText,
                     textAlign = TextAlign.Center
                 )
 
@@ -174,7 +175,12 @@ fun AppDialog(
                         OutlinedButton(
                             onClick = onDismiss,
                             modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, palette.borderStrong),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = palette.secondaryButtonBg,
+                                contentColor = palette.headerText
+                            )
                         ) {
                             Text(dismissText, fontWeight = FontWeight.SemiBold)
                         }
@@ -190,8 +196,8 @@ fun AppDialog(
                                 contentColor = Color.White
                             )
                             useAccentConfirm -> ButtonDefaults.buttonColors(
-                                containerColor = AccentYellow,
-                                contentColor = PrimaryBlue
+                                containerColor = StiYellow,
+                                contentColor = palette.accentInk
                             )
                             else -> ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
@@ -205,8 +211,4 @@ fun AppDialog(
             }
         }
     }
-}
-
-private fun Color.luminance(): Float {
-    return 0.299f * red + 0.587f * green + 0.114f * blue
 }

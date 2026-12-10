@@ -158,56 +158,58 @@ fun PrintingHistoryScreen(onBack: () -> Unit) {
                 )
             }
             else -> items(history, key = { it.id }) { request ->
-                Column {
-                    PrintQueueCard(request)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    val invoiceKey = "invoice-${request.id}"
-                    PortalButton(
-                        text = if (downloadingId == invoiceKey) "Preparing…" else "Share invoice PDF",
-                        variant = PortalButtonVariant.Ghost,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = downloadingId == null,
-                        onClick = {
-                            actionError = null
-                            downloadingId = invoiceKey
-                            scope.launch {
-                                try {
-                                    val bytes = repository.loadPrintInvoicePdf(request.id)
-                                    sharePdf(context, bytes, "print-invoice-${request.id}.pdf", "Share invoice PDF")
-                                } catch (error: Exception) {
-                                    actionError = userFacingMessage(error, "Unable to download the invoice.")
-                                } finally {
-                                    downloadingId = null
-                                }
-                            }
-                        },
-                    )
-                    if (request.canCancel) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        PortalButton(
-                            text = if (cancellingId == request.id) "Cancelling…" else "Cancel request",
-                            variant = PortalButtonVariant.Secondary,
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = cancellingId == null,
-                            onClick = {
-                                actionError = null
-                                cancellingId = request.id
-                                scope.launch {
-                                    try {
-                                        repository.cancelPrint(request.id)
-                                    } catch (error: Exception) {
-                                        actionError = userFacingMessage(
-                                            error,
-                                            "Unable to cancel the print request.",
-                                        )
-                                    } finally {
-                                        cancellingId = null
+                val invoiceKey = "invoice-${request.id}"
+                PrintQueueCard(
+                    request = request,
+                    footer = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PortalButton(
+                                text = if (downloadingId == invoiceKey) "Preparing…" else "Share invoice PDF",
+                                variant = PortalButtonVariant.Secondary,
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = downloadingId == null,
+                                onClick = {
+                                    actionError = null
+                                    downloadingId = invoiceKey
+                                    scope.launch {
+                                        try {
+                                            val bytes = repository.loadPrintInvoicePdf(request.id)
+                                            sharePdf(context, bytes, "print-invoice-${request.id}.pdf", "Share invoice PDF")
+                                        } catch (error: Exception) {
+                                            actionError = userFacingMessage(error, "Unable to download the invoice.")
+                                        } finally {
+                                            downloadingId = null
+                                        }
                                     }
-                                }
-                            },
-                        )
-                    }
-                }
+                                },
+                            )
+                            if (request.canCancel) {
+                                PortalButton(
+                                    text = if (cancellingId == request.id) "Cancelling…" else "Cancel request",
+                                    variant = PortalButtonVariant.Ghost,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    enabled = cancellingId == null,
+                                    onClick = {
+                                        actionError = null
+                                        cancellingId = request.id
+                                        scope.launch {
+                                            try {
+                                                repository.cancelPrint(request.id)
+                                            } catch (error: Exception) {
+                                                actionError = userFacingMessage(
+                                                    error,
+                                                    "Unable to cancel the print request.",
+                                                )
+                                            } finally {
+                                                cancellingId = null
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
+                    },
+                )
             }
         }
         item {
@@ -260,9 +262,6 @@ fun PrintingHistoryScreen(onBack: () -> Unit) {
                     )
                 }
             }
-        }
-        item {
-            PortalButton(text = "Back", onClick = onBack, variant = PortalButtonVariant.Secondary)
         }
     }
     }

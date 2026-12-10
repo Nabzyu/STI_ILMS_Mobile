@@ -62,15 +62,16 @@ class FacultyParityTest {
     @Test
     fun drawerKeepsItsOrder() {
         val routes = drawerItems(UserType.STUDENT).map { it.route }
-        // The order the drawer had before this plan, recorded from the file.
-        val before = listOf(
+        // My books menu was removed per UI refinement; remaining items keep their order.
+        val expected = listOf(
             DashboardRoute.Overview, DashboardRoute.BookCatalog, DashboardRoute.BookCart,
             DashboardRoute.ResearchCatalog, DashboardRoute.LibrarySchedule, DashboardRoute.BorrowingHistory,
-            DashboardRoute.ReserveBook, DashboardRoute.MyBooks, DashboardRoute.PrintingService,
+            DashboardRoute.ReserveBook, DashboardRoute.PrintingService,
             DashboardRoute.Profile, DashboardRoute.Notifications, DashboardRoute.Fines,
             DashboardRoute.Clearance, DashboardRoute.FloorPlan,
         ).map { it.route }
-        assertEquals(before, routes - DashboardRoute.Attendance.route)
+        assertEquals(expected, routes - DashboardRoute.Attendance.route)
+        assertTrue("My books should not be in drawer", DashboardRoute.MyBooks.route !in routes)
         assertEquals(
             routes.indexOf(DashboardRoute.PrintingService.route) + 1,
             routes.indexOf(DashboardRoute.Attendance.route),

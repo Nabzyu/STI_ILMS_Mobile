@@ -20,12 +20,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.Image
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,26 +43,64 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.stismartlib.data.LiveRefresh
 import com.example.stismartlib.data.formatManilaTime12
+import com.example.stismartlib.data.models.AttendanceVisit
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.ElmsListRow
 import com.example.stismartlib.ui.components.ElmsLoadingBlock
 import com.example.stismartlib.ui.components.PageHeader
+import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.dashboard.schedule.rememberLibraryOpenStatus
 import com.example.stismartlib.ui.format.formatDateMedium
-import com.example.stismartlib.ui.theme.ElmsCyan
+import com.example.stismartlib.ui.theme.StiBrandBlue
+import com.example.stismartlib.ui.theme.webPalette
 import androidx.compose.ui.text.style.TextAlign
+
+internal const val ATTENDANCE_PAGE_SIZE = 10
+
+internal data class AttendanceHistoryPage(
+    val items: List<AttendanceVisit>,
+    val page: Int,
+    val totalPages: Int,
+    val startIndex: Int,
+    val endIndex: Int,
+    val totalItems: Int,
+)
+
+internal fun paginateAttendanceHistory(
+    items: List<AttendanceVisit>,
+    requestedPage: Int,
+    pageSize: Int = ATTENDANCE_PAGE_SIZE,
+): AttendanceHistoryPage {
+    val safePageSize = maxOf(1, pageSize)
+    if (items.isEmpty()) {
+        return AttendanceHistoryPage(emptyList(), page = 1, totalPages = 1, startIndex = 0, endIndex = 0, totalItems = 0)
+    }
+    val totalPages = (items.size + safePageSize - 1) / safePageSize
+    val page = requestedPage.coerceIn(1, totalPages)
+    val from = (page - 1) * safePageSize
+    val to = minOf(from + safePageSize, items.size)
+    return AttendanceHistoryPage(
+        items = items.subList(from, to),
+        page = page,
+        totalPages = totalPages,
+        startIndex = from + 1,
+        endIndex = to,
+        totalItems = items.size,
+    )
+}
 
 @Composable
 fun AttendanceScreen() {
     val repository = rememberLibraryRepository()
     val pass = repository.attendancePass
     val context = LocalContext.current
+    var historyPage by rememberSaveable { mutableIntStateOf(1) }
     // System save dialog: works on API 26+ with no storage permission.
     val saveQr = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("image/png")
@@ -108,7 +152,7 @@ fun AttendanceScreen() {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(ElmsCyan)
+                        .background(StiBrandBlue)
                         .padding(20.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -248,7 +292,7 @@ fun AttendanceScreen() {
                     Text(
                         "Attendance history",
                         style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.webPalette.headerText
                     )
                     Text(
                         "Your recent library visits",
@@ -275,9 +319,10 @@ fun AttendanceScreen() {
                         textAlign = TextAlign.Center
                     )
                 } else {
-                    // Server caps history at 50 rows, so a plain Column inside this one item is fine.
+                    val pageData = paginateAttendanceHistory(history, historyPage)
+                    if (historyPage != pageData.page) historyPage = pageData.page
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        history.forEach { visit ->
+                        pageData.items.forEach { visit ->
                             ElmsListRow(
                                 title = "${formatDateMedium(visit.date)} · ${visit.purpose}",
                                 subtitle = "In ${formatManilaTime12(visit.timeIn)} · Out ${formatManilaTime12(visit.timeOut)}" +
@@ -293,6 +338,46 @@ fun AttendanceScreen() {
                                 },
                                 trailing = { StatusBadge(visit.status) }
                             )
+                        }
+                        if (pageData.totalPages > 1) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "Showing ${pageData.startIndex}–${pageData.endIndex} of ${pageData.totalItems}",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 12.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                PortalButton(
+                                    text = "Previous",
+                                    onClick = { historyPage = (pageData.page - 1).coerceAtLeast(1) },
+                                    variant = PortalButtonVariant.Secondary,
+                                    enabled = pageData.page > 1,
+                                    leadingIcon = Lucide.ChevronLeft,
+                                )
+                                Text(
+                                    text = "Page ${pageData.page} of ${pageData.totalPages}",
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                )
+                                PortalButton(
+                                    text = "Next",
+                                    onClick = { historyPage = (pageData.page + 1).coerceAtMost(pageData.totalPages) },
+                                    variant = PortalButtonVariant.Secondary,
+                                    enabled = pageData.page < pageData.totalPages,
+                                    leadingIcon = Lucide.ChevronRight,
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                 }

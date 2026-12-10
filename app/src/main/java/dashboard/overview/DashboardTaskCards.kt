@@ -44,9 +44,10 @@ import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.format.formatPeso
-import com.example.stismartlib.ui.theme.ElmsCyan
 import com.example.stismartlib.ui.theme.EyebrowStyle
+import com.example.stismartlib.ui.theme.StiBrandBlue
 import com.example.stismartlib.ui.theme.semanticColors
+import com.example.stismartlib.ui.theme.webPalette
 
 // The web's left-column task cards (UserDashboardPage.tsx) and its latest-update card, in the web's words.
 
@@ -285,7 +286,7 @@ internal fun TaskCardShell(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(eyebrow.uppercase(), style = EyebrowStyle, color = eyebrowColor)
-                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.webPalette.headerText)
             }
             trailing()
         }
@@ -323,7 +324,7 @@ private fun IconLine(icon: ImageVector, text: String) {
 
 @Composable
 internal fun Cover(title: String, url: String?, modifier: Modifier) {
-    BookCoverPlaceholder(title = title, color = ElmsCyan, imageUrl = url, modifier = modifier)
+    BookCoverPlaceholder(title = title, color = StiBrandBlue, imageUrl = url, modifier = modifier)
 }
 
 @Composable
@@ -339,6 +340,6 @@ internal fun CardLink(text: String, onClick: () -> Unit, icon: ImageVector? = nu
             Icon(icon, contentDescription = null, tint = linkInk(), modifier = Modifier.size(14.dp))
             Spacer(modifier = Modifier.width(6.dp))
         }
-        Text(text, color = linkInk(), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+        Text(text, style = MaterialTheme.typography.labelLarge, color = linkInk())
     }
 }

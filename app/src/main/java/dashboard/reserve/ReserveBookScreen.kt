@@ -1,7 +1,7 @@
 package com.example.stismartlib.ui.dashboard.reserve
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,13 +13,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,11 +35,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Search
+import com.example.stismartlib.data.campusToday
 import com.example.stismartlib.data.models.BorrowingSchedule
 import com.example.stismartlib.data.models.Reservation
 import com.example.stismartlib.data.models.reservationStageLabel
@@ -58,7 +55,6 @@ import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatusBadge
-import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.format.formatDateMedium
 import com.example.stismartlib.ui.format.formatDateTimeOrDate
@@ -68,9 +64,62 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 private val ManilaZone: ZoneId = ZoneId.of("Asia/Manila")
+
+internal enum class RequestHistorySort(val label: String) {
+    NEWEST("Newest first"),
+    OLDEST("Oldest first"),
+}
+
+internal enum class RequestHistoryDateFilter(val label: String, val days: Long?) {
+    ALL("All dates", null),
+    LAST_7_DAYS("Last 7 days", 7),
+    LAST_30_DAYS("Last 30 days", 30),
+    LAST_90_DAYS("Last 90 days", 90),
+}
+
+private fun reservationSortEpochMillis(reservation: Reservation): Long {
+    val raw = reservation.dateReserved.takeIf { it.isNotBlank() }
+        ?: reservation.events.firstNotNullOfOrNull { it.at?.takeIf(String::isNotBlank) }
+        ?: return 0L
+    parseServerInstant(raw)?.let { return it.toEpochMilli() }
+    return runCatching {
+        LocalDate.parse(raw.take(10)).atStartOfDay(ManilaZone).toInstant().toEpochMilli()
+    }.getOrDefault(0L)
+}
+
+private fun reservationLocalDate(reservation: Reservation): LocalDate? {
+    val raw = reservation.dateReserved.takeIf { it.isNotBlank() }
+        ?: reservation.events.firstNotNullOfOrNull { it.at?.takeIf(String::isNotBlank) }
+        ?: return null
+    parseServerInstant(raw)?.let { return it.atZone(ManilaZone).toLocalDate() }
+    return runCatching { LocalDate.parse(raw.take(10)) }.getOrNull()
+}
+
+internal fun filterAndSortRequestHistory(
+    items: List<Reservation>,
+    sort: RequestHistorySort,
+    dateFilter: RequestHistoryDateFilter,
+    today: LocalDate = campusToday(),
+): List<Reservation> {
+    val cutoff = dateFilter.days?.let { today.minusDays(it) }
+    val dateFiltered = if (cutoff == null) {
+        items
+    } else {
+        items.filter { item ->
+            val date = reservationLocalDate(item)
+            date != null && !date.isBefore(cutoff)
+        }
+    }
+    return when (sort) {
+        RequestHistorySort.NEWEST -> dateFiltered.sortedByDescending(::reservationSortEpochMillis)
+        RequestHistorySort.OLDEST -> dateFiltered.sortedBy(::reservationSortEpochMillis)
+    }
+}
 
 /**
  * Splits reservations into `(active, history)` lists matching `StudentReservations.tsx:23`:
@@ -145,8 +194,13 @@ fun ReserveBookScreen(
     val loadFailed = reservations.isEmpty() && (loadError != null || refreshError != null)
 
     var viewTab by rememberSaveable { mutableStateOf("active") }
+    var historySort by rememberSaveable { mutableStateOf(RequestHistorySort.NEWEST) }
+    var historyDateFilter by rememberSaveable { mutableStateOf(RequestHistoryDateFilter.ALL) }
     val (activeItems, historyItems) = partitionReservations(reservations)
-    val filtered = if (viewTab == "history") historyItems else activeItems
+    val sortedFilteredHistory = remember(historyItems, historySort, historyDateFilter) {
+        filterAndSortRequestHistory(historyItems, historySort, historyDateFilter)
+    }
+    val filtered = if (viewTab == "history") sortedFilteredHistory else activeItems
 
     var pendingCancel by remember { mutableStateOf<Reservation?>(null) }
     var cancelRequestState by remember { mutableStateOf(CancelActionState()) }
@@ -295,16 +349,71 @@ fun ReserveBookScreen(
                     )
                 }
             }
+            if (viewTab == "history" && historyItems.isNotEmpty()) {
+                item(key = "requests-history-filters") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Sort:",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            RequestHistorySort.values().forEach { option ->
+                                ElmsPillTab(
+                                    label = option.label,
+                                    selected = historySort == option,
+                                    onClick = { historySort = option },
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "Date:",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            RequestHistoryDateFilter.values().forEach { option ->
+                                ElmsPillTab(
+                                    label = option.label,
+                                    selected = historyDateFilter == option,
+                                    onClick = { historyDateFilter = option },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             when {
                 loading -> item(key = "reservations-loading") { ElmsLoadingBlock() }
                 loadFailed -> Unit
                 filtered.isEmpty() -> item(key = "reservations-empty") {
-                    ElmsEmptyState(
-                        title = "No requests in this view",
-                        description = "No requests in this view. Choose Find a book to browse the catalog.",
-                        actionLabel = "Find a book",
-                        onAction = onBrowseCatalog,
-                    )
+                    if (viewTab == "history" && historyDateFilter != RequestHistoryDateFilter.ALL) {
+                        ElmsEmptyState(
+                            title = "No requests in this date range",
+                            description = "Try a wider date filter to see older request history.",
+                            actionLabel = "Show all dates",
+                            onAction = { historyDateFilter = RequestHistoryDateFilter.ALL },
+                        )
+                    } else {
+                        ElmsEmptyState(
+                            title = if (viewTab == "history") "No request history yet" else "No active requests",
+                            description = if (viewTab == "history") {
+                                "Completed, cancelled, and expired requests will appear here."
+                            } else {
+                                "You have no active book requests or reservations right now."
+                            },
+                        )
+                    }
                 }
                 else -> items(filtered, key = { "request-${it.id}" }) { reservation ->
                     ReservationCard(
@@ -317,13 +426,6 @@ fun ReserveBookScreen(
                         },
                     )
                 }
-            }
-            item(key = "requests-back") {
-                PortalButton(
-                    text = "Back",
-                    onClick = onBack,
-                    variant = PortalButtonVariant.Ghost,
-                )
             }
         }
     }
@@ -386,7 +488,6 @@ private fun ReservationCard(
     onViewLocation: (titleId: String) -> Unit,
     onCancel: () -> Unit,
 ) {
-    var historyExpanded by remember(reservation.id) { mutableStateOf(false) }
     val requestedText = reservation.dateReserved.takeIf { it.isNotBlank() }?.let { formatDateTimeOrDate(it) } ?: "—"
     val hasValidTitleId = reservation.book.id.toIntOrNull()?.let { it > 0 } == true
 
@@ -515,57 +616,35 @@ private fun ReservationCard(
         }
 
         if (reservation.events.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(
+            Spacer(modifier = Modifier.height(10.dp))
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .sizeIn(minHeight = 48.dp)
                     .clip(ShapeXl)
-                    .clickable { historyExpanded = !historyExpanded }
-                    .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.6f), ShapeXl)
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    text = "Request history",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = linkInk(),
-                )
-                Icon(
-                    imageVector = if (historyExpanded) Lucide.ChevronUp else Lucide.ChevronDown,
-                    contentDescription = if (historyExpanded) "Collapse request history" else "Expand request history",
-                    tint = linkInk(),
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-            if (historyExpanded) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 12.dp, bottom = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    reservation.events.forEach { event ->
-                        val eventTime = event.at?.takeIf { it.isNotBlank() }?.let { formatDateTimeOrDate(it) } ?: "—"
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = reservationStageLabel(event.status),
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = eventTime,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                reservation.events.forEach { event ->
+                    val eventTime = event.at?.takeIf { it.isNotBlank() }?.let { formatDateTimeOrDate(it) } ?: "—"
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = reservationStageLabel(event.status),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = eventTime,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
             }

@@ -36,7 +36,9 @@ import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.components.StiMark
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.theme.EyebrowStyle
+import com.example.stismartlib.ui.theme.webPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -77,13 +79,13 @@ fun ForgotPasswordScreen(navController: NavHostController) {
         Text(
             text = "STI COLLEGE ORMOC · SMART LIBRARY",
             style = EyebrowStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = linkInk()
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
             text = "Forgot password",
             style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.webPalette.headerText
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(

@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -33,8 +34,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Clock3
 import com.composables.icons.lucide.Lucide
@@ -66,6 +67,7 @@ import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.theme.EyebrowStyle
 import com.example.stismartlib.ui.theme.ToneColors
 import com.example.stismartlib.ui.theme.semanticColors
+import com.example.stismartlib.ui.theme.webPalette
 
 // The web's right-column dashboard cards (UserDashboardPage.tsx lines 736-852, DashboardQrPass.tsx), in the web's words.
 
@@ -88,19 +90,37 @@ fun DashboardQrPassCard(
     schoolId: String,
     onOpenAttendance: () -> Unit,
     modifier: Modifier = Modifier,
+    studentName: String = "",
 ) {
-    TaskCardShell(
-        eyebrow = "Entrance & desk pass",
-        title = "Your permanent library QR",
-        modifier = modifier,
-        trailing = { Icon(Lucide.QrCode, contentDescription = null, tint = linkInk(), modifier = Modifier.size(18.dp)) },
-    ) {
+    val displayName = studentName.ifBlank { pass?.fullName.orEmpty() }
+    val displayId = pass?.schoolId?.takeIf { it.isNotBlank() } ?: schoolId
+    ElmsSectionCard(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "QR code attendance",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.webPalette.headerText,
+                )
+                Text(
+                    text = "Library entrance pass",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(Lucide.QrCode, contentDescription = null, tint = linkInk(), modifier = Modifier.size(18.dp))
+        }
+        Spacer(modifier = Modifier.height(12.dp))
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(
                 modifier = Modifier
-                    .size(176.dp)
+                    .size(184.dp)
                     .clip(ShapeXl)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .background(Color.White)
                     .border(1.dp, MaterialTheme.colorScheme.outline, ShapeXl),
                 contentAlignment = Alignment.Center,
             ) {
@@ -108,7 +128,11 @@ fun DashboardQrPassCard(
                 when {
                     qr != null -> Image(
                         bitmap = qr.asImageBitmap(),
-                        contentDescription = "Attendance QR pass",
+                        contentDescription = if (displayName.isNotBlank()) {
+                            "Attendance QR pass for $displayName"
+                        } else {
+                            "Attendance QR pass"
+                        },
                         modifier = Modifier.fillMaxWidth().padding(12.dp),
                         contentScale = ContentScale.Fit,
                     )
@@ -117,17 +141,35 @@ fun DashboardQrPassCard(
                         "Your QR could not be loaded. Open QR attendance to try again.",
                         modifier = Modifier.padding(12.dp),
                         textAlign = TextAlign.Center,
-                        fontSize = 12.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
-            Text("ID · $schoolId", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            if (displayName.isNotBlank()) {
+                Text(
+                    text = displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+            }
+            if (displayId.isNotBlank()) {
+                Text(
+                    text = "ID · $displayId",
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                "Show this QR at the library entrance or service desk. Use the same code every visit.",
-                fontSize = 12.sp,
+                "Show at the entrance or service desk.",
+                style = MaterialTheme.typography.bodySmall,
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -165,16 +207,19 @@ fun OccupancyGauge(current: Int, capacity: Int, modifier: Modifier = Modifier) {
                 modifier = Modifier.align(Alignment.BottomCenter),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.webPalette.headerText,
             )
         }
         Column {
-            Text("Library occupancy", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Library occupancy",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.webPalette.mutedText,
+            )
             Text(
                 "$current / $capacity",
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = MaterialTheme.webPalette.headerText,
             )
             Spacer(modifier = Modifier.height(4.dp))
             TonePill(label, tone, Lucide.Users)
@@ -190,14 +235,19 @@ internal fun TonePill(text: String, tone: ToneColors, icon: ImageVector? = null)
             .clip(CircleShape)
             .background(tone.soft)
             .border(1.dp, tone.ring, CircleShape)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(horizontal = 8.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = tone.ink, modifier = Modifier.size(11.dp))
+            Icon(icon, contentDescription = null, tint = tone.ink, modifier = Modifier.size(12.dp))
             Spacer(modifier = Modifier.width(4.dp))
         }
-        Text(text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = tone.ink)
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = tone.ink,
+        )
     }
 }
 
@@ -211,33 +261,81 @@ fun LiveCampusStatusCard(
     today: Int = manilaToday(),
 ) {
     val todaySchedule = data.schedule.firstOrNull { it.day == today }
-    val hours = if (todaySchedule?.isOpen == true) {
-        "${formatManilaTime12(todaySchedule.opensAt)} – ${formatManilaTime12(todaySchedule.closesAt)}"
+    val isOpen = todaySchedule?.isOpen == true
+    val hours = if (isOpen) {
+        "${formatManilaTime12(todaySchedule!!.opensAt)} – ${formatManilaTime12(todaySchedule.closesAt)}"
     } else {
         "Closed"
     }
-    TaskCardShell(
-        eyebrow = "Live campus status",
-        title = "Hours & occupancy",
-        modifier = modifier,
-        trailing = { Icon(Lucide.Clock3, contentDescription = null, tint = linkInk(), modifier = Modifier.size(18.dp)) },
-    ) {
-        data.occupancy?.let { OccupancyGauge(it.current, it.capacity) }
-        Spacer(modifier = Modifier.height(16.dp))
-        InsetPanel {
-            Text("${dayName(today)}: $hours", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                data.nextClosure?.let { "Next closure: ${closureDateText(it.date)} · ${it.reason}" }
-                    ?: "No upcoming closure is posted.",
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+    ElmsSectionCard(modifier = modifier, contentPadding = 16.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(Lucide.Clock3, contentDescription = null, tint = linkInk(), modifier = Modifier.size(18.dp))
+                Text(
+                    text = "Campus status",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.webPalette.headerText,
+                )
+            }
+            TonePill(
+                text = if (isOpen) "Open today" else "Closed",
+                tone = toneColors(if (isOpen) StatusTone.Success else StatusTone.Error),
             )
         }
+        Spacer(modifier = Modifier.height(10.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "${dayName(today)} · $hours",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                data.nextClosure?.let { closure ->
+                    Text(
+                        text = "Next closure: ${closureDateText(closure.date)} · ${closure.reason}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            data.occupancy?.let { occ ->
+                val pct = occupancyPercent(occ.current, maxOf(1, occ.capacity))
+                val tone = toneColors(occupancyTone(pct))
+                val occLabel = occupancyLabel(pct)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.clearAndSetSemantics {
+                        contentDescription = "Library occupancy: ${occ.current} of ${occ.capacity}, $pct percent, $occLabel"
+                    },
+                ) {
+                    Text(
+                        text = "${occ.current}/${occ.capacity}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    TonePill("$pct% · $occLabel", tone, Lucide.Users)
+                }
+            }
+        }
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            CardLink("Full schedule", onFullSchedule)
-            // The web opens the payload's map path when it has one; the app always opens its own floor plan.
-            CardLink(if (data.hasMapPath) "View library map" else "Floor plan", onFloorPlan, icon = Lucide.MapPin)
+            CardLink("Schedule", onFullSchedule)
+            CardLink("Floor plan", onFloorPlan, icon = Lucide.MapPin)
         }
     }
 }
@@ -283,7 +381,7 @@ fun ClearanceStatusCard(
                     color = tone.ink,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(clearanceLine(counts.clearanceDeadlineAt, userType), fontSize = 12.sp, color = tone.ink)
+                Text(clearanceLine(counts.clearanceDeadlineAt, userType), style = MaterialTheme.typography.bodySmall, color = tone.ink)
             }
         }
     }
@@ -304,7 +402,7 @@ fun AnnouncementCard(announcement: DashboardAnnouncement, modifier: Modifier = M
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(announcement.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(announcement.message, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(announcement.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

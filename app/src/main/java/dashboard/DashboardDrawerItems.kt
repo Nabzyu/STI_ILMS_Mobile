@@ -20,7 +20,6 @@ internal fun drawerItems(userType: UserType): List<DrawerItem> {
         DrawerItem(DashboardRoute.LibrarySchedule.route, "Library schedule", Lucide.CalendarDays),
         DrawerItem(DashboardRoute.BorrowingHistory.route, "Borrowing history", Lucide.CalendarClock, "My activity"),
         DrawerItem(DashboardRoute.ReserveBook.route, "Reservations", Lucide.BookMarked),
-        DrawerItem(DashboardRoute.MyBooks.route, "My books", Lucide.LibraryBig),
     )
     // The web shows students and faculty the same navigation (D-11).
     items += DrawerItem(DashboardRoute.PrintingService.route, "Printing service", Lucide.Printer)

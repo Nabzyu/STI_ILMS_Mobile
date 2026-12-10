@@ -43,8 +43,10 @@ import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.components.StiMark
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.theme.EyebrowStyle
+import com.example.stismartlib.ui.theme.webPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -184,7 +186,7 @@ fun ActivateAccountScreen(
         Text(
             text = "NEW STUDENT",
             style = EyebrowStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = linkInk()
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -194,7 +196,7 @@ fun ActivateAccountScreen(
                 else -> "Activate account"
             },
             style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.webPalette.headerText
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(

@@ -37,7 +37,6 @@ import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
-import com.example.stismartlib.ui.theme.PrimaryBlue
 
 @Composable
 fun ResearchDetailScreen(

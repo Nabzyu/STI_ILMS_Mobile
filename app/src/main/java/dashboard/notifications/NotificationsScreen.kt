@@ -281,14 +281,6 @@ fun NotificationsScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
             repository.librarySchedule?.let { schedule ->
                 item { LibraryScheduleSection(schedule) }
             }
-            item {
-                PortalButton(
-                    text = "Back",
-                    onClick = onBack,
-                    variant = PortalButtonVariant.Ghost,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
         }
     }
 }

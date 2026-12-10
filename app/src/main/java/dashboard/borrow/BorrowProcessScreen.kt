@@ -119,14 +119,6 @@ fun BorrowProcessScreen(
                 )
             }
         }
-        item {
-            PortalButton(
-                text = "Back",
-                onClick = onBack,
-                variant = PortalButtonVariant.Ghost,
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
     }
 }
 

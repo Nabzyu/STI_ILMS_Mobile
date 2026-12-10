@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -50,6 +49,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
@@ -58,12 +58,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.stismartlib.ui.theme.AccentYellow
 import com.example.stismartlib.R
 import com.example.stismartlib.ui.theme.AccentYellow35
 import com.example.stismartlib.ui.theme.CardShadow
-import com.example.stismartlib.ui.theme.ElmsCyan
 import com.example.stismartlib.ui.theme.EyebrowStyle
+import com.example.stismartlib.ui.theme.StiBrandBlue
 import com.example.stismartlib.ui.theme.StiMarkBlue
 import com.example.stismartlib.ui.theme.StiYellow
 import com.example.stismartlib.data.StatusTone
@@ -74,6 +73,7 @@ import com.example.stismartlib.ui.theme.SuccessGreen
 import com.example.stismartlib.ui.theme.ToneColors
 import com.example.stismartlib.ui.theme.WarningAccent
 import com.example.stismartlib.ui.theme.semanticColors
+import com.example.stismartlib.ui.theme.webPalette
 
 val ShapeXl = RoundedCornerShape(12.dp)
 val Shape2Xl = RoundedCornerShape(16.dp)
@@ -135,14 +135,14 @@ fun PageHeader(
             Text(
                 text = eyebrow.uppercase(),
                 style = EyebrowStyle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = linkInk()
             )
             Spacer(modifier = Modifier.height(4.dp))
         }
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.webPalette.headerText
         )
         if (description != null) {
             Spacer(modifier = Modifier.height(8.dp))
@@ -218,7 +218,7 @@ fun StatCard(
                     Text(
                         value,
                         style = MaterialTheme.typography.headlineMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.webPalette.headerText,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -226,7 +226,7 @@ fun StatCard(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             note,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.webPalette.mutedText,
                             fontSize = 11.sp
                         )
                     }
@@ -322,15 +322,15 @@ fun ElmsPillTab(
     count: Int? = null,
     modifier: Modifier = Modifier
 ) {
-    val bg = if (selected) ElmsCyan else Color.Transparent
-    val fg = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+    val bg = if (selected) StiBrandBlue else Color.Transparent
+    val fg = if (selected) Color.White else MaterialTheme.webPalette.headerText
     Row(
         modifier = modifier
             .sizeIn(minHeight = 48.dp)
             .clip(ShapePill)
             .background(bg)
             .then(
-                if (!selected) Modifier.border(1.dp, MaterialTheme.colorScheme.outline, ShapePill)
+                if (!selected) Modifier.border(1.dp, MaterialTheme.webPalette.borderStrong, ShapePill)
                 else Modifier
             )
             .clickable(onClick = onClick)
@@ -348,12 +348,12 @@ fun ElmsPillTab(
                 modifier = Modifier
                     .sizeIn(minWidth = 22.dp, minHeight = 22.dp)
                     .clip(CircleShape)
-                    .background(if (selected) Color.White else ElmsCyan),
+                    .background(if (selected) Color.White else StiBrandBlue),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = count.toString(),
-                    color = if (selected) ElmsCyan else Color.White,
+                    color = if (selected) StiBrandBlue else Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 4.dp)
@@ -371,17 +371,24 @@ fun ElmsCountBadge(
     if (count <= 0) return
     Box(
         modifier = modifier
-            .sizeIn(minWidth = 18.dp, minHeight = 18.dp)
-            .clip(CircleShape)
-            .background(ElmsCyan),
+            .sizeIn(minWidth = 16.dp, minHeight = 16.dp)
+            .clip(ShapePill)
+            .background(StiBrandBlue)
+            .border(1.5.dp, MaterialTheme.colorScheme.surface, ShapePill)
+            .padding(horizontal = 4.dp, vertical = 1.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = if (count > 99) "99+" else count.toString(),
-            color = Color.White,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 4.dp)
+            style = TextStyle(
+                color = Color.White,
+                fontSize = 10.sp,
+                lineHeight = 12.sp,
+                fontWeight = FontWeight.Bold,
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+            ),
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -469,7 +476,7 @@ fun ElmsBanner(
     val fg: Color
     when (tone) {
         ElmsBannerTone.Error -> {
-            bg = MaterialTheme.colorScheme.error; border = bg; fg = Color.White
+            bg = ErrorRed; border = bg; fg = Color.White
         }
         ElmsBannerTone.Success -> {
             bg = SuccessGreen; border = bg; fg = Color.White
@@ -479,7 +486,7 @@ fun ElmsBanner(
             bg = warning.soft; border = warning.ring; fg = warning.ink
         }
         ElmsBannerTone.Info -> {
-            bg = semantic.info.soft; border = semantic.info.ring; fg = MaterialTheme.colorScheme.onSurface
+            bg = semantic.info.soft; border = semantic.info.ring; fg = MaterialTheme.webPalette.headerText
         }
     }
     val icon = when (tone) {
@@ -553,13 +560,13 @@ fun ElmsEmptyState(
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = null, tint = MaterialTheme.webPalette.mutedText, modifier = Modifier.size(20.dp))
         }
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = MaterialTheme.webPalette.headerText,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center
         )
@@ -592,7 +599,7 @@ fun ElmsLoadingBlock(modifier: Modifier = Modifier, label: String? = null) {
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         CircularProgressIndicator(
-            color = MaterialTheme.colorScheme.onSurface,
+            color = linkInk(),
             modifier = Modifier.size(36.dp),
             strokeWidth = 3.dp
         )
@@ -620,19 +627,21 @@ fun PortalButton(
     loading: Boolean = false,
     leadingIcon: ImageVector? = null
 ) {
+    val palette = MaterialTheme.webPalette
     val background = when (variant) {
-        PortalButtonVariant.Primary -> ElmsCyan
-        PortalButtonVariant.Secondary -> MaterialTheme.colorScheme.surface
+        PortalButtonVariant.Primary -> StiBrandBlue
+        PortalButtonVariant.Secondary -> palette.secondaryButtonBg
         PortalButtonVariant.Ghost -> Color.Transparent
-        PortalButtonVariant.Yellow -> AccentYellow
+        PortalButtonVariant.Yellow -> StiYellow
     }
     val contentColor = when (variant) {
         PortalButtonVariant.Primary -> Color.White
-        PortalButtonVariant.Yellow -> StiMarkBlue
-        else -> MaterialTheme.colorScheme.onSurface
+        PortalButtonVariant.Yellow -> palette.accentInk
+        PortalButtonVariant.Secondary -> palette.headerText
+        PortalButtonVariant.Ghost -> MaterialTheme.colorScheme.onSurfaceVariant
     }
     val borderColor = when (variant) {
-        PortalButtonVariant.Secondary -> MaterialTheme.colorScheme.outline
+        PortalButtonVariant.Secondary -> palette.borderStrong
         else -> Color.Transparent
     }
     val clickable = enabled && !loading
@@ -684,21 +693,28 @@ fun PortalField(
     readOnly: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
 ) {
+    val palette = MaterialTheme.webPalette
+    val errorTone = MaterialTheme.semanticColors.error
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val borderColor = when {
         error != null -> MaterialTheme.colorScheme.error
-        !enabled -> MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-        focused -> MaterialTheme.colorScheme.onSurface
-        else -> MaterialTheme.colorScheme.outline
+        !enabled -> MaterialTheme.colorScheme.outline
+        focused -> palette.focusBorder
+        else -> palette.borderStrong
     }
-    val contentAlpha = if (enabled) 1f else 0.45f
+    val fieldBg = when {
+        !enabled -> palette.bgMuted
+        error != null -> errorTone.soft
+        else -> MaterialTheme.colorScheme.surface
+    }
+    val contentAlpha = if (enabled) 1f else 0.55f
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (label.isNotEmpty()) {
             Text(
                 label,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = contentAlpha),
+                color = palette.headerText.copy(alpha = contentAlpha),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
@@ -709,18 +725,15 @@ fun PortalField(
                 .fillMaxWidth()
                 .sizeIn(minHeight = 52.dp)
                 .clip(ShapeXl)
-                .border(1.dp, borderColor, ShapeXl)
-                .background(
-                    if (enabled) MaterialTheme.colorScheme.surface
-                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                )
+                .border(if (focused) 1.5.dp else 1.dp, borderColor, ShapeXl)
+                .background(fieldBg)
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 leadingIcon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                tint = palette.mutedText.copy(alpha = contentAlpha),
                 modifier = Modifier.size(18.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
@@ -728,7 +741,7 @@ fun PortalField(
                 if (value.isEmpty()) {
                     Text(
                         placeholder,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f * contentAlpha),
+                        color = palette.mutedText.copy(alpha = contentAlpha),
                         fontSize = 14.sp
                     )
                 }
@@ -744,7 +757,7 @@ fun PortalField(
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
                     ),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+                    cursorBrush = SolidColor(palette.focusBorder),
                     visualTransformation = visualTransformation,
                     keyboardOptions = keyboardOptions,
                     modifier = Modifier
@@ -763,7 +776,7 @@ fun PortalField(
                         Icon(
                             trailingIcon,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
+                            tint = palette.mutedText.copy(alpha = contentAlpha),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -774,7 +787,7 @@ fun PortalField(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 error,
-                color = MaterialTheme.colorScheme.error,
+                color = errorTone.ink,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -782,8 +795,6 @@ fun PortalField(
     }
 }
 
-/** Brand blue is the dark-mode primary surface, so text and icons on dark surfaces need onSurface to stay legible. */
+/** Web link and eyebrow ink: #0b5ea2 in light mode, #93c5fd in dark mode (ui.tsx). */
 @Composable
-fun linkInk(): Color =
-    if (MaterialTheme.colorScheme.background.luminance() < 0.5f) MaterialTheme.colorScheme.onSurface
-    else MaterialTheme.colorScheme.primary
+fun linkInk(): Color = MaterialTheme.webPalette.linkInk

@@ -101,14 +101,12 @@ fun DashboardOverviewScreen(
                 }
             }
             item {
-                DashboardHeader(
-                    data = data,
-                    cartCount = repository.cart.size,
-                    userType = repository.session.userType,
-                    onBrowseCatalog = onNavigateToBookCatalog,
-                    onBrowseResearch = onNavigateToResearchCatalog,
-                    onOpenCart = onNavigateToCart,
-                    onRefresh = reload,
+                DashboardQrPassCard(
+                    pass = repository.attendancePass,
+                    studentName = repository.attendancePass?.fullName?.takeIf { it.isNotBlank() }
+                        ?: data.userName.ifBlank { repository.session.userName },
+                    schoolId = repository.session.schoolId,
+                    onOpenAttendance = onNavigateToAttendance,
                 )
             }
             // A later failed load keeps the last data on screen under this banner.
@@ -121,12 +119,13 @@ fun DashboardOverviewScreen(
             item {
                 DashboardKpiStrip(
                     data = data,
-                    onLoans = onNavigateToMyBooks,
+                    onLoans = onNavigateToBorrowingHistory,
                     onRequests = onNavigateToReserveBook,
                     onUnread = onNavigateToNotifications,
                     onFines = onNavigateToFines,
                 )
             }
+            item { LiveCampusStatusCard(data, onFullSchedule = onNavigateToSchedule, onFloorPlan = onNavigateToFloorPlan) }
             if (repository.showPushOptInCard) item { PushOptInCard() }
             item {
                 RecommendationsCard(
@@ -134,32 +133,13 @@ fun DashboardOverviewScreen(
                     cartIds = repository.cart.mapTo(mutableSetOf()) { it.book.id },
                     borrow = borrow,
                     onBorrow = { book -> scope.launch { borrow.borrow(repository, book) } },
+                    onRemove = { book -> borrow.remove(repository, book) },
                     onViewAll = onNavigateToBookCatalog,
                     onViewDetails = onNavigateToBookDetail,
                     onViewFines = onNavigateToFines,
-                    onViewMyBooks = onNavigateToMyBooks,
+                    onViewMyBooks = onNavigateToBorrowingHistory,
                 )
             }
-            item { CurrentLoanCard(data.currentLoan, onOpenMyBooks = onNavigateToMyBooks) }
-            item { BookRequestCard(data.reservation, onOpenRequests = onNavigateToReserveBook) }
-            item { PrintServiceCard(data.printRequest, onOpenPrinting = onNavigateToPrintingService) }
-            item { RecentBorrowingCard(data.recentHistory, onOpenHistory = onNavigateToBorrowingHistory) }
-            item {
-                LatestUpdateCard(
-                    notification = data.latestNotification,
-                    hasUnread = data.counts.unreadNotifications > 0,
-                    onOpenNotifications = onNavigateToNotifications,
-                )
-            }
-            item {
-                DashboardQrPassCard(
-                    pass = repository.attendancePass,
-                    schoolId = repository.session.schoolId,
-                    onOpenAttendance = onNavigateToAttendance,
-                )
-            }
-            item { LiveCampusStatusCard(data, onFullSchedule = onNavigateToSchedule, onFloorPlan = onNavigateToFloorPlan) }
-            item { ClearanceStatusCard(data, repository.session.userType, onDetails = onNavigateToClearance) }
             data.announcement?.let { notice -> item { AnnouncementCard(notice) } }
             item { Spacer(modifier = Modifier.height(24.dp)) }
         }

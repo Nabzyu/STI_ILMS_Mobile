@@ -38,6 +38,7 @@ import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.components.StiMark
+import com.example.stismartlib.ui.theme.webPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -84,7 +85,7 @@ fun ChangePasswordScreen(navController: NavHostController) {
         Text(
             text = "Change your password",
             style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.webPalette.headerText
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -50,6 +51,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,6 +73,7 @@ import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.components.ElmsCountBadge
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StiMarkTile
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.dashboard.account.ClearanceScreen
 import com.example.stismartlib.ui.dashboard.account.FinesScreen
 import com.example.stismartlib.ui.dashboard.account.ProfileScreen
@@ -77,7 +83,6 @@ import com.example.stismartlib.ui.dashboard.catalog.BookCatalogScreen
 import com.example.stismartlib.ui.dashboard.catalog.BookDetailScreen
 import com.example.stismartlib.ui.dashboard.floorplan.FloorPlanScreen
 import com.example.stismartlib.ui.dashboard.history.BorrowingHistoryScreen
-import com.example.stismartlib.ui.dashboard.mybooks.MyBooksScreen
 import com.example.stismartlib.ui.dashboard.notifications.NotificationsScreen
 import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
 import com.example.stismartlib.ui.dashboard.payments.PaymentResultScreen
@@ -91,11 +96,14 @@ import com.example.stismartlib.ui.dashboard.reserve.ReserveBookScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchCatalogScreen
 import com.example.stismartlib.ui.dashboard.research.ResearchDetailScreen
 import com.example.stismartlib.ui.dashboard.search.GlobalSearchScreen
+import com.example.stismartlib.ui.theme.DarkSemanticColors
 import com.example.stismartlib.ui.theme.LocalThemeController
+import com.example.stismartlib.ui.theme.StiBrandBlue
 import com.example.stismartlib.ui.theme.StiMarkBlue
 import com.example.stismartlib.ui.theme.StiYellow
 import com.example.stismartlib.ui.theme.ThemeMode
 import com.example.stismartlib.ui.theme.isAppDarkTheme
+import com.example.stismartlib.ui.theme.webPalette
 import kotlinx.coroutines.launch
 
 private data class BottomDest(
@@ -171,20 +179,28 @@ fun DashboardScreen(
     val bottomItems = listOf(
         BottomDest(DashboardRoute.Overview.route, "Home", Lucide.LayoutDashboard),
         BottomDest(DashboardRoute.BookCatalog.route, "Books", Lucide.BookOpen),
-        BottomDest(DashboardRoute.ResearchCatalog.route, "Research", Lucide.FileText),
+        BottomDest(DashboardRoute.ReserveBook.route, "Reservation", Lucide.BookMarked),
         BottomDest(DashboardRoute.BorrowingHistory.route, "Activity", Lucide.CalendarClock),
         BottomDest("__more__", "More", Lucide.Menu, opensDrawer = true)
     )
+
+    val rootTabRoutes = remember {
+        setOf(
+            DashboardRoute.Overview.route,
+            DashboardRoute.BookCatalog.route,
+            DashboardRoute.ReserveBook.route,
+            DashboardRoute.BorrowingHistory.route,
+        )
+    }
+    val showTopBackButton = currentRoute != null && currentRoute !in rootTabRoutes
 
     val selectedBottom = when {
         currentRoute == DashboardRoute.Overview.route -> DashboardRoute.Overview.route
         currentRoute == DashboardRoute.BookCatalog.route ||
             currentRoute?.startsWith("book_detail") == true ||
             currentRoute == DashboardRoute.BookCart.route -> DashboardRoute.BookCatalog.route
-        currentRoute == DashboardRoute.ResearchCatalog.route ||
-            currentRoute?.startsWith("research_detail") == true -> DashboardRoute.ResearchCatalog.route
+        currentRoute == DashboardRoute.ReserveBook.route -> DashboardRoute.ReserveBook.route
         currentRoute == DashboardRoute.BorrowingHistory.route ||
-            currentRoute == DashboardRoute.ReserveBook.route ||
             currentRoute == DashboardRoute.BorrowProcess.route -> DashboardRoute.BorrowingHistory.route
         else -> null
     }
@@ -208,26 +224,48 @@ fun DashboardScreen(
         )
     }
 
+    val webPalette = MaterialTheme.webPalette
+    val sidebarDivider = Color.White.copy(alpha = 0.10f)
+    val sidebarMuted = Color.White.copy(alpha = 0.60f)
+    val sidebarItemTint = Color.White.copy(alpha = 0.78f)
+    val sidebarActiveBg = if (darkTheme) StiYellow else Color.White
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
             ModalDrawerSheet(
-                drawerContainerColor = MaterialTheme.colorScheme.surface,
+                drawerContainerColor = webPalette.sidebarBg,
+                drawerContentColor = Color.White,
                 modifier = Modifier.width(300.dp)
             ) {
                 Column(modifier = Modifier.fillMaxHeight()) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(64.dp)
-                            .padding(horizontal = 16.dp),
+                            .heightIn(min = 72.dp)
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         StiMarkTile(
                             size = 40.dp,
                             contentDescription = stringResource(R.string.system_full_name),
                         )
-                        Spacer(modifier = Modifier.weight(1f))
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.system_identity_line),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = stringResource(R.string.system_full_descriptor),
+                                color = Color.White.copy(alpha = 0.70f),
+                                fontSize = 11.sp,
+                                lineHeight = 14.sp,
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
                         HeaderIconButton(
                             onClick = { scope.launch { drawerState.close() } },
                             contentDescription = "Close navigation"
@@ -235,12 +273,12 @@ fun DashboardScreen(
                             Icon(
                                 Lucide.X,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = Color.White.copy(alpha = 0.70f),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = sidebarDivider)
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -251,7 +289,7 @@ fun DashboardScreen(
                             if (item.section != null) {
                                 Text(
                                     text = item.section.uppercase(),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = sidebarMuted,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 1.4.sp,
@@ -264,27 +302,13 @@ fun DashboardScreen(
                                     .fillMaxWidth()
                                     .sizeIn(minHeight = 48.dp)
                                     .clip(ShapeXl)
-                                    .background(
-                                        if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f) else Color.Transparent
-                                    )
+                                    .background(if (selected) sidebarActiveBg else Color.Transparent)
                                     .clickable {
-                                        // Secondary screens (notifications, fines, …) stack; tabs restore.
-                                        val stacksOverTabs = item.route in setOf(
-                                            DashboardRoute.Notifications.route,
-                                            DashboardRoute.Fines.route,
-                                            DashboardRoute.Clearance.route,
-                                            DashboardRoute.Profile.route,
-                                            DashboardRoute.ReserveBook.route,
-                                            DashboardRoute.BorrowProcess.route,
-                                            DashboardRoute.PrintingService.route,
-                                            DashboardRoute.Attendance.route,
-                                            DashboardRoute.Search.route,
-                                            DashboardRoute.MyBooks.route,
-                                        )
-                                        if (stacksOverTabs) {
-                                            dashboardNavController.openStackedRoute(item.route)
-                                        } else {
+                                        // Secondary screens stack over tabs so the top-left Back button returns cleanly.
+                                        if (item.route in rootTabRoutes) {
                                             dashboardNavController.navigateDashboardRoute(item.route)
+                                        } else {
+                                            dashboardNavController.openStackedRoute(item.route)
                                         }
                                         scope.launch { drawerState.close() }
                                     }
@@ -294,41 +318,20 @@ fun DashboardScreen(
                                 Icon(
                                     item.icon,
                                     contentDescription = item.label,
-                                    tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
+                                    tint = if (selected) StiBrandBlue else sidebarItemTint,
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Text(
                                     item.label,
-                                    color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface,
+                                    color = if (selected) StiBrandBlue else sidebarItemTint,
                                     fontSize = 15.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                                 )
                             }
                         }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .sizeIn(minHeight = 48.dp)
-                                .clip(ShapeXl)
-                                .clickable {
-                                    dashboardNavController.openStackedRoute(DashboardRoute.Attendance.route)
-                                    scope.launch { drawerState.close() }
-                                }
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Lucide.QrCode,
-                                contentDescription = "My QR",
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text("My QR attendance", fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
-                        }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                    HorizontalDivider(color = sidebarDivider)
                     Column(modifier = Modifier.padding(12.dp)) {
                         Row(
                             modifier = Modifier
@@ -345,13 +348,13 @@ fun DashboardScreen(
                             Icon(
                                 if (darkTheme) Lucide.Sun else Lucide.Moon,
                                 contentDescription = if (darkTheme) "Switch to light mode" else "Switch to dark mode",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = sidebarItemTint,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(16.dp))
                             Text(
                                 if (darkTheme) "Light mode" else "Dark mode",
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = sidebarItemTint,
                                 fontSize = 15.sp
                             )
                         }
@@ -367,11 +370,11 @@ fun DashboardScreen(
                             Icon(
                                 Lucide.LogOut,
                                 contentDescription = "Sign out",
-                                tint = MaterialTheme.colorScheme.error,
+                                tint = DarkSemanticColors.error.ink,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(16.dp))
-                            Text("Log out", color = MaterialTheme.colorScheme.error, fontSize = 15.sp)
+                            Text("Log out", color = DarkSemanticColors.error.ink, fontSize = 15.sp)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
@@ -379,7 +382,8 @@ fun DashboardScreen(
                                 .fillMaxWidth()
                                 .sizeIn(minHeight = 48.dp)
                                 .clip(ShapeXl)
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                                .background(Color.White.copy(alpha = 0.06f))
+                                .border(1.dp, sidebarDivider, ShapeXl)
                                 .clickable {
                                     dashboardNavController.openStackedRoute(DashboardRoute.Profile.route)
                                     scope.launch { drawerState.close() }
@@ -405,13 +409,13 @@ fun DashboardScreen(
                             Column {
                                 Text(
                                     repository.session.userName.ifBlank { "STI account" },
-                                    color = MaterialTheme.colorScheme.onSurface,
+                                    color = Color.White,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 )
                                 Text(
                                     userType.displayName,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = Color.White.copy(alpha = 0.65f),
                                     fontSize = 11.sp
                                 )
                             }
@@ -425,28 +429,37 @@ fun DashboardScreen(
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
+                Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
                         .height(56.dp)
-                        .background(MaterialTheme.colorScheme.surface)
                         .padding(horizontal = 8.dp)
                 ) {
-                    Box(modifier = Modifier.align(Alignment.CenterStart)) {
-                        HeaderIconButton(
-                            onClick = { scope.launch { drawerState.open() } },
-                            contentDescription = "Open navigation"
-                        ) {
-                            Icon(
-                                Lucide.Menu,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(22.dp)
-                            )
+                    Row(
+                        modifier = Modifier.align(Alignment.CenterStart),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (showTopBackButton) {
+                            HeaderIconButton(
+                                onClick = {
+                                    if (!dashboardNavController.popBackStack()) {
+                                        dashboardNavController.navigateDashboardRoute(DashboardRoute.Overview.route)
+                                    }
+                                },
+                                contentDescription = "Go back"
+                            ) {
+                                Icon(
+                                    Lucide.ArrowLeft,
+                                    contentDescription = null,
+                                    tint = webPalette.headerText,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.width(8.dp))
                         }
-                    }
-                    Box(modifier = Modifier.align(Alignment.Center)) {
                         StiMarkTile(
                             size = 36.dp,
                             contentDescription = stringResource(R.string.system_full_name),
@@ -458,29 +471,21 @@ fun DashboardScreen(
                     ) {
                         HeaderIconButton(
                             onClick = {
-                                dashboardNavController.openStackedRoute(DashboardRoute.Search.route)
-                            },
-                            contentDescription = "Search"
-                        ) {
-                            Icon(
-                                Lucide.Search,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                        HeaderIconButton(
-                            onClick = {
                                 dashboardNavController.openStackedRoute(DashboardRoute.Notifications.route)
                             },
-                            contentDescription = "Notifications"
+                            contentDescription = if (unreadCount > 0) "Notifications, $unreadCount unread" else "Notifications"
                         ) {
-                            Box {
+                            Box(
+                                modifier = Modifier.size(width = 36.dp, height = 32.dp)
+                            ) {
                                 Icon(
                                     Lucide.Bell,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(24.dp)
+                                    tint = webPalette.headerText,
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(start = 2.dp, bottom = 2.dp)
+                                        .size(22.dp)
                                 )
                                 ElmsCountBadge(
                                     count = unreadCount,
@@ -488,46 +493,21 @@ fun DashboardScreen(
                                 )
                             }
                         }
-                        HeaderIconButton(
-                            onClick = {
-                                dashboardNavController.openStackedRoute(DashboardRoute.Profile.route)
-                            },
-                            contentDescription = "My profile"
-                        ) {
-                            val initials = repository.session.userName
-                                .trim()
-                                .split(Regex("\\s+"))
-                                .filter { it.isNotEmpty() }
-                                .take(2)
-                                .mapNotNull { it.firstOrNull()?.uppercaseChar()?.toString() }
-                                .joinToString("")
-                                .ifBlank { userType.displayName.take(2).uppercase() }
-                            Box(
-                                modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
-                                    .background(StiYellow)
-                                    .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = initials,
-                                    color = StiMarkBlue,
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 11.sp,
-                                )
-                            }
-                        }
                     }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 }
             },
             bottomBar = {
+                Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
                 NavigationBar(
                     modifier = Modifier.navigationBarsPadding(),
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     tonalElevation = 0.dp
                 ) {
+                    val activeTabInk = linkInk()
                     bottomItems.forEach { dest ->
                         val selected = !dest.opensDrawer && selectedBottom == dest.route
                         NavigationBarItem(
@@ -544,14 +524,15 @@ fun DashboardScreen(
                             },
                             label = { Text(dest.label, fontSize = 11.sp) },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onSurface,
-                                selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                indicatorColor = Color.Transparent,
+                                selectedIconColor = activeTabInk,
+                                selectedTextColor = activeTabInk,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         )
                     }
+                }
                 }
             }
         ) { innerPadding ->
@@ -561,19 +542,6 @@ fun DashboardScreen(
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
             ) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.system_identity_line),
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = stringResource(R.string.system_full_descriptor),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.sp
-                    )
-                }
                 LibraryViewOnlyBanner(
                     status = openStatus,
                     onViewSchedule = { dashboardNavController.openStackedRoute(DashboardRoute.LibrarySchedule.route) },
@@ -589,18 +557,18 @@ fun DashboardScreen(
                     composable(DashboardRoute.Overview.route) {
                         val nav = dashboardNavController
                         DashboardOverviewScreen(
-                            onNavigateToBookCatalog = { nav.navigate(DashboardRoute.BookCatalog.route) },
-                            onNavigateToResearchCatalog = { nav.navigate(DashboardRoute.ResearchCatalog.route) },
-                            onNavigateToBorrowingHistory = { nav.navigate(DashboardRoute.BorrowingHistory.route) },
-                            onNavigateToReserveBook = { nav.navigate(DashboardRoute.ReserveBook.route) },
-                            onNavigateToPrintingService = { nav.navigate(DashboardRoute.PrintingService.route) },
-                            onNavigateToAttendance = { nav.navigate(DashboardRoute.Attendance.route) },
+                            onNavigateToBookCatalog = { nav.navigateDashboardRoute(DashboardRoute.BookCatalog.route) },
+                            onNavigateToResearchCatalog = { nav.openStackedRoute(DashboardRoute.ResearchCatalog.route) },
+                            onNavigateToBorrowingHistory = { nav.navigateDashboardRoute(DashboardRoute.BorrowingHistory.route) },
+                            onNavigateToReserveBook = { nav.navigateDashboardRoute(DashboardRoute.ReserveBook.route) },
+                            onNavigateToPrintingService = { nav.openStackedRoute(DashboardRoute.PrintingService.route) },
+                            onNavigateToAttendance = { nav.openStackedRoute(DashboardRoute.Attendance.route) },
                             onNavigateToNotifications = { nav.openStackedRoute(DashboardRoute.Notifications.route) },
                             onNavigateToFloorPlan = { nav.openStackedRoute(DashboardRoute.FloorPlan.route) },
-                            onNavigateToCart = { nav.navigate(DashboardRoute.BookCart.route) },
-                            onNavigateToMyBooks = { nav.navigate(DashboardRoute.MyBooks.route) },
-                            onNavigateToFines = { nav.navigate(DashboardRoute.Fines.route) },
-                            onNavigateToClearance = { nav.navigate(DashboardRoute.Clearance.route) },
+                            onNavigateToCart = { nav.openStackedRoute(DashboardRoute.BookCart.route) },
+                            onNavigateToMyBooks = { nav.navigateDashboardRoute(DashboardRoute.BorrowingHistory.route) },
+                            onNavigateToFines = { nav.openStackedRoute(DashboardRoute.Fines.route) },
+                            onNavigateToClearance = { nav.openStackedRoute(DashboardRoute.Clearance.route) },
                             onNavigateToSchedule = { nav.openStackedRoute(DashboardRoute.LibrarySchedule.route) },
                             onNavigateToBookDetail = { nav.navigate(DashboardRoute.BookDetail.create(it)) },
                         )
@@ -651,8 +619,8 @@ fun DashboardScreen(
                             onViewDetails = { bookId ->
                                 dashboardNavController.navigate(DashboardRoute.BookDetail.create(bookId))
                             },
-                            onViewMyBooks = { dashboardNavController.navigate(DashboardRoute.MyBooks.route) },
-                            onViewFines = { dashboardNavController.navigate(DashboardRoute.Fines.route) },
+                            onViewMyBooks = { dashboardNavController.navigateDashboardRoute(DashboardRoute.BorrowingHistory.route) },
+                            onViewFines = { dashboardNavController.openStackedRoute(DashboardRoute.Fines.route) },
                         )
                     }
                     composable(DashboardRoute.BorrowProcess.route) {
@@ -773,9 +741,6 @@ fun DashboardScreen(
                     composable(DashboardRoute.Profile.route) {
                         ProfileScreen(onChangePassword = onChangePassword)
                     }
-                    composable(DashboardRoute.MyBooks.route) {
-                        MyBooksScreen()
-                    }
                     composable(DashboardRoute.FloorPlan.route) {
                         FloorPlanScreen()
                     }
@@ -802,7 +767,11 @@ private fun HeaderIconButton(
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(ShapeXl)
             .clickable(onClick = onClick, onClickLabel = contentDescription)
-            .padding(10.dp),
+            .semantics {
+                this.contentDescription = contentDescription
+                role = Role.Button
+            }
+            .padding(6.dp),
         contentAlignment = Alignment.Center
     ) {
         content()

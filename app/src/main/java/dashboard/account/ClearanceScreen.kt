@@ -54,8 +54,8 @@ import com.example.stismartlib.ui.components.StatCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.format.formatDateTimeOrDate
-import com.example.stismartlib.ui.theme.AccentYellow
-import com.example.stismartlib.ui.theme.SuccessGreen
+import com.example.stismartlib.ui.theme.StiYellow
+import com.example.stismartlib.ui.theme.semanticColors
 import kotlinx.coroutines.CancellationException
 import java.util.Locale
 
@@ -150,7 +150,7 @@ fun ClearanceScreen(
                             Icon(
                                 imageVector = Lucide.BadgeCheck,
                                 contentDescription = null,
-                                tint = AccentYellow,
+                                tint = StiYellow,
                                 modifier = Modifier.size(16.dp),
                             )
                             Text(
@@ -194,6 +194,35 @@ fun ClearanceScreen(
                     )
                 }
                 item {
+                    ElmsSectionCard(contentPadding = 14.dp) {
+                        Row(
+                            verticalAlignment = Alignment.Top,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                imageVector = Lucide.Clock3,
+                                contentDescription = null,
+                                tint = linkInk(),
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "How clearance is determined",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Return all books and settle unpaid fines or replacement charges. Overdue warnings show after the deadline; staff overrides are recorded above.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+                item {
                     StatCard(
                         label = "Unreturned books",
                         value = standing.activeLoans.toString(),
@@ -227,7 +256,7 @@ fun ClearanceScreen(
                                 Icon(
                                     imageVector = Lucide.BadgeCheck,
                                     contentDescription = null,
-                                    tint = SuccessGreen,
+                                    tint = MaterialTheme.semanticColors.success.icon,
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Column(modifier = Modifier.weight(1f)) {
@@ -520,35 +549,6 @@ fun ClearanceScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                        }
-                    }
-                }
-                item {
-                    ElmsSectionCard {
-                        Row(
-                            verticalAlignment = Alignment.Top,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(
-                                imageVector = Lucide.Clock3,
-                                contentDescription = null,
-                                tint = linkInk(),
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "How clearance is determined",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Return books and settle unpaid fines or confirmed replacement charges to complete your library requirements. The overdue clearance warning appears only after the scheduled deadline. Authorized staff may record a reasoned override, and its full history remains visible for audit.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
                         }
                     }
                 }

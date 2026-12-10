@@ -7,7 +7,7 @@ private val roleRoots = listOf("/student/", "/faculty/")
 private val routesBySegment = mapOf(
     "dashboard" to DashboardRoute.Overview.route,
     "borrowing" to DashboardRoute.BorrowingHistory.route,
-    "my-books" to DashboardRoute.MyBooks.route,
+    "my-books" to DashboardRoute.BorrowingHistory.route,
     "reservations" to DashboardRoute.ReserveBook.route,
     "printing" to DashboardRoute.PrintingService.route,
     "fines" to DashboardRoute.Fines.route,

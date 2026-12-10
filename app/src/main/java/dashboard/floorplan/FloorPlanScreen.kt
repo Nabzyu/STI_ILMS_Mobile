@@ -4,6 +4,7 @@ import com.composables.icons.lucide.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -27,6 +29,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,11 +51,14 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.example.stismartlib.data.bookLocation
@@ -65,6 +71,7 @@ import com.example.stismartlib.network.dto.FloorPlanImageDto
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsEmptyState
 import com.example.stismartlib.ui.components.ElmsLoadingBlock
+import com.example.stismartlib.ui.components.ElmsPullRefresh
 import com.example.stismartlib.ui.components.PageHeader
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
@@ -120,16 +127,20 @@ fun FloorPlanScreen(titleId: String? = null) {
     var error by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableIntStateOf(0) }
 
+    suspend fun loadFloorPlan() {
+        coroutineScope {
+            val nextImage = async { repository.floorPlanImage() }
+            val nextLocation = async { titleId?.let { repository.bookLocation(it) } }
+            image = nextImage.await()
+            location = nextLocation.await()
+        }
+        error = null
+    }
+
     LaunchedEffect(titleId, reloadKey) {
         loading = true
         try {
-            coroutineScope {
-                val nextImage = async { repository.floorPlanImage() }
-                val nextLocation = async { titleId?.let { repository.bookLocation(it) } }
-                image = nextImage.await()
-                location = nextLocation.await()
-            }
-            error = null
+            loadFloorPlan()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -139,14 +150,19 @@ fun FloorPlanScreen(titleId: String? = null) {
         }
     }
 
-    FloorPlanContent(
-        showLocation = titleId != null,
-        image = image,
-        location = location,
-        loading = loading,
-        error = error,
-        onRefresh = { if (!loading) reloadKey++ },
-    )
+    ElmsPullRefresh(
+        onRefresh = { loadFloorPlan() },
+        onRefreshError = { error = it },
+    ) {
+        FloorPlanContent(
+            showLocation = titleId != null,
+            image = image,
+            location = location,
+            loading = loading,
+            error = error,
+            onRefresh = { if (!loading) reloadKey++ },
+        )
+    }
 }
 
 @Composable
@@ -223,15 +239,6 @@ private fun FloorPlanTop(
             eyebrow = "Library guide",
             title = "Library floor plan",
             description = "View the library image and use the shelf label to find a book.",
-            action = {
-                PortalButton(
-                    text = "Refresh",
-                    onClick = onRefresh,
-                    variant = PortalButtonVariant.Secondary,
-                    enabled = !loading,
-                    leadingIcon = Lucide.RefreshCw,
-                )
-            }
         )
         if (showLocation) {
             Spacer(modifier = Modifier.height(16.dp))
@@ -297,7 +304,7 @@ private fun ColumnScope.FloorPlanImageArea(
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = listOfNotNull(
-                    "Pinch to zoom. Double-tap to reset.",
+                    "Tap the floor plan to view full screen and pinch to zoom.",
                     image.uploadedAt?.let { at ->
                         "Uploaded ${formatDateMedium(at.take(10))}" + image.uploadedBy?.let { " by $it" }.orEmpty()
                     },
@@ -323,25 +330,55 @@ private fun ColumnScope.FloorPlanImageArea(
 
 @Composable
 private fun ZoomableFloorPlan(imageUrl: String, modifier: Modifier = Modifier) {
+    var fullScreen by remember { mutableStateOf(false) }
+    // Dark theme only: a light backing keeps the plan readable; the image itself is never recolored.
+    val backing = if (isAppDarkTheme()) LightSurface else Color.Transparent
+    val context = LocalContext.current
+    val request = remember(imageUrl) { ImageRequest.Builder(context).data(imageUrl).size(MAX_DECODE_PX).build() }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(Shape2Xl)
+            .background(backing)
+            .border(1.dp, MaterialTheme.colorScheme.outline, Shape2Xl)
+            .clickable(
+                role = Role.Button,
+                onClickLabel = "Open floor plan in full screen",
+                onClick = { fullScreen = true },
+            ),
+    ) {
+        AsyncImage(
+            model = request,
+            contentDescription = "Current library floor plan. Tap to view full screen.",
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+
+    if (fullScreen) {
+        FullScreenFloorPlanDialog(
+            request = request,
+            backing = backing,
+            onDismiss = { fullScreen = false },
+        )
+    }
+}
+
+@Composable
+private fun FullScreenFloorPlanDialog(
+    request: ImageRequest,
+    backing: Color,
+    onDismiss: () -> Unit,
+) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(IntSize.Zero) }
-    // Dark theme only: a light backing keeps the plan readable; the image itself is never recolored.
-    val backing = if (isAppDarkTheme()) LightSurface else Color.Transparent
-    // The app has no Surface around this screen, so an uncoloured IconButton icon is black and vanishes in dark theme.
     val iconColors = IconButtonDefaults.iconButtonColors(
         contentColor = MaterialTheme.colorScheme.onSurface,
         disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
     )
-    val context = LocalContext.current
-    val request = remember(imageUrl) { ImageRequest.Builder(context).data(imageUrl).size(MAX_DECODE_PX).build() }
-    // Keep the zoomed image covering the frame: pan at most half the extra width/height.
     fun clamp(value: Offset, atScale: Float): Offset = clampedOffset(value, size, atScale)
-    fun zoomBy(factor: Float) {
-        val next = zoomedScale(scale, factor)
-        offset = zoomedOffset(offset, scale, next, size)
-        scale = next
-    }
     fun reset() {
         scale = 1f
         offset = Offset.Zero
@@ -350,63 +387,78 @@ private fun ZoomableFloorPlan(imageUrl: String, modifier: Modifier = Modifier) {
         scale = zoomedScale(scale, zoomChange)
         offset = clamp(offset + panChange, scale)
     }
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalAlignment = Alignment.CenterVertically,
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
         ) {
-            IconButton(
-                onClick = { zoomBy(ZOOM_STEP) },
-                enabled = canZoomIn(scale),
-                colors = iconColors,
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-            ) {
-                Icon(Lucide.Plus, contentDescription = "Zoom in")
-            }
-            IconButton(
-                onClick = { zoomBy(1f / ZOOM_STEP) },
-                enabled = canZoomOut(scale),
-                colors = iconColors,
-                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-            ) {
-                Icon(Lucide.Minus, contentDescription = "Zoom out")
-            }
-            PortalButton(
-                text = "Reset view",
-                onClick = { reset() },
-                variant = PortalButtonVariant.Secondary,
-                enabled = canZoomOut(scale),
-                leadingIcon = Lucide.RotateCcw,
-            )
-        }
-        Spacer(modifier = Modifier.height(8.dp))
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .clip(Shape2Xl)
-                .background(backing)
-                .border(1.dp, MaterialTheme.colorScheme.outline, Shape2Xl)
-                .onSizeChanged { size = it }
-                .pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = { reset() })
+            Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(
+                        onClick = onDismiss,
+                        colors = iconColors,
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                    ) {
+                        Icon(Lucide.ArrowLeft, contentDescription = "Exit full screen")
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "Floor plan",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
-                .transformable(transform)
-        ) {
-            AsyncImage(
-                model = request,
-                contentDescription = "Current library floor plan",
-                contentScale = ContentScale.Fit,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = offset.x
-                        translationY = offset.y
-                    },
-            )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .background(backing)
+                        .onSizeChanged { size = it }
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onDoubleTap = {
+                                    if (canZoomOut(scale)) {
+                                        reset()
+                                    } else {
+                                        val next = zoomedScale(scale, 2.5f)
+                                        offset = zoomedOffset(offset, scale, next, size)
+                                        scale = next
+                                    }
+                                },
+                            )
+                        }
+                        .transformable(transform),
+                ) {
+                    AsyncImage(
+                        model = request,
+                        contentDescription = "Full-screen library floor plan. Pinch to zoom.",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = offset.x
+                                translationY = offset.y
+                            },
+                    )
+                }
+            }
         }
     }
 }

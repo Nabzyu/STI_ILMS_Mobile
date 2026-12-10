@@ -108,7 +108,7 @@ data class Research(
     val abstract: String,
     val shelfLocation: String,
     val schoolName: String = "STI College",
-    val coverColor: Long = 0xFF2B8A3E,
+    val coverColor: Long = 0xFF0F766E,
     val adviser: String = "",
     /** The server's raw department; [category] falls back to "Research" when it is blank. */
     val department: String = "",

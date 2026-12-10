@@ -4,9 +4,12 @@ import com.composables.icons.lucide.*
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -203,8 +206,8 @@ private fun ClosuresCard(groups: List<ClosureGroup>) {
     val accent = if (groups.isEmpty()) semantic.success.ink else semantic.warning.ink
     SectionCard {
         ScheduleCardHeader(
-            "Schedule exceptions", "Upcoming closures & time windows",
-            "These dates and closure hours override the regular weekly hours.",
+            "Schedule exceptions", "Upcoming closures & adjusted hours",
+            "These dates override the regular weekly schedule.",
             Lucide.CalendarDays, accent,
         )
         if (groups.isEmpty()) {
@@ -214,39 +217,69 @@ private fun ClosuresCard(groups: List<ClosureGroup>) {
                     .clip(ShapeXl)
                     .background(semantic.success.soft)
                     .border(1.dp, semantic.success.ring, ShapeXl)
-                    .padding(16.dp),
+                    .padding(14.dp),
             ) {
                 Text("Regular weekly hours apply", color = semantic.success.ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Spacer(modifier = Modifier.height(2.dp))
                 Text("No upcoming closures are scheduled.", color = semantic.success.ink, fontSize = 12.sp)
             }
         } else {
-            groups.forEach { group ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp)
-                        .clip(ShapeXl)
-                        .background(semantic.error.soft)
-                        .border(1.dp, semantic.error.ring, ShapeXl)
-                        .padding(14.dp),
-                ) {
-                    Text(formatClosureRange(group), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    StatusBadge(
-                        if (group.startsAt != null && group.endsAt != null) {
-                            "${formatManilaTime12(group.startsAt)} – ${formatManilaTime12(group.endsAt)}"
-                        } else {
-                            "All day"
-                        },
-                        StatusTone.Error,
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        if (group.dates.size > 1) "Library closed for ${group.dates.size} days: ${group.reason}" else group.reason,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 14.sp,
-                        overflow = TextOverflow.Clip,
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                groups.forEach { group ->
+                    val dateHeadline = if (group.dates.size <= 1) {
+                        "${group.startDate.dayOfWeek.label()}, ${formatPhDate(group.startDate)}"
+                    } else {
+                        formatClosureRange(group)
+                    }
+                    val hoursText = if (group.startsAt != null && group.endsAt != null) {
+                        "Closed ${formatManilaTime12(group.startsAt)} – ${formatManilaTime12(group.endsAt)}"
+                    } else {
+                        "Closed all day"
+                    }
+                    val reasonText = group.reason.trim().ifBlank { "Scheduled library closure" }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min)
+                            .clip(ShapeXl)
+                            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                            .border(1.dp, MaterialTheme.colorScheme.outline, ShapeXl),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(4.dp)
+                                .fillMaxHeight()
+                                .background(semantic.error.icon),
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Text(
+                                text = dateHeadline,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                            )
+                            StatusBadge(hoursText, StatusTone.Error)
+                            Text(
+                                text = reasonText,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontSize = 14.sp,
+                                lineHeight = 20.sp,
+                                overflow = TextOverflow.Clip,
+                            )
+                            if (group.dates.size > 1) {
+                                Text(
+                                    text = "Applies for ${group.dates.size} consecutive days.",
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontSize = 12.sp,
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
