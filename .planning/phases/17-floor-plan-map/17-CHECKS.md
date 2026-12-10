@@ -1,6 +1,6 @@
 # Phase 17: Production checks (read-only)
 
-Date: 2026-12-10. Status: (a) done, (b) pending (no SQL tool was available to the executor), (c) filled by plan 17-03.
+Date: 2026-12-10. Status: (a) done, (b) done (stop rule fired, waiting on Ethan), (c) filled by plan 17-03.
 
 ## (a) Server source (origin/main)
 
@@ -16,7 +16,7 @@ Date: 2026-12-10. Status: (a) done, (b) pending (no SQL tool was available to th
 
 ## (b) Production database (SELECT-only)
 
-Not run. The Supabase tools are not connected to the executor agent, and no other route to production was used. Ethan runs the statements below in the Supabase SQL editor (one at a time, the editor shows only the last result) and pastes the results; the plan continues from there. Every statement is a SELECT over counts or schema metadata, so no path, file name, uploader id or URL is returned.
+Run 2026-12-10 by the orchestrator through the Supabase MCP `execute_sql` tool, SELECT-only (statements combined into two SELECTs; no write, no migration). Every statement is a SELECT over counts or schema metadata, so no path, file name, uploader id or URL is returned.
 
 ```sql
 -- 1. image rows and current rows
@@ -50,9 +50,18 @@ ORDER BY 1, 2;
 -- then, for each table_name returned: SELECT count(*) FROM <that table>;
 ```
 
-Results: pending.
+Results:
 
-D-03 stop rule fires if: published_objects above 0, versions above 0, any query 6 table has rows, or (a) shows a route that returns coordinates. From (a) alone, no mounted route returns coordinates, so that condition is clear. The other three conditions need the results above. The stop-rule line is added once they are recorded.
+- 1. image_rows 4, current_rows 1 (a current floor plan image exists).
+- 2. Tables present: floor_plan_events, floor_plan_images, floor_plan_shelves, floor_plan_state, floor_plan_versions.
+- 3. floor_plan_state: 1 row, revision 9, last updated 2026-09-23, has_published yes, published_objects 26, draft_objects 26.
+- 4. floor_plan_versions: 4 rows.
+- 5. floor_plan_shelves: 8 rows; columns id, label, column_count, row_count, created_at, updated_at (no coordinate column).
+- 6. No floor, shelf, layout or map table has a coordinate-like column (x, y, width, height, pos_x, pos_y, bbox, coordinates).
+
+D-03 stop rule fires if: published_objects above 0, versions above 0, any query 6 table has rows, or (a) shows a route that returns coordinates. Note: the published layout lives in floor_plan_state JSON, and (a) shows no mounted route that serves it today.
+
+D-03 stop rule: fired (published_objects 26 and floor_plan_versions 4; the layout data exists in production but no mounted route serves it to the app)
 
 ## (c) Emulator smoke test
 
