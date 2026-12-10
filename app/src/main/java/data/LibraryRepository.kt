@@ -15,6 +15,10 @@ import com.example.stismartlib.data.models.FineSummary
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.LoginOutcome
+import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.PaymentOptionsState
+import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.ProfileAvatar
 import com.example.stismartlib.data.models.Research
@@ -57,6 +61,7 @@ class LibraryRepository(
     internal val lists = DashboardListsRepository(auth)
     internal val catalog = CatalogRepository(auth, lists)
     internal val push: PushRepository = PushRepository(auth, pushClient, pushChoices, pushDebugAvailable, pushTray)
+    internal val payments = PaymentRepository(auth) { reloadAfterPaymentSucceeded() }
 
     var session: LibrarySession
         get() = auth.session
@@ -265,6 +270,54 @@ class LibraryRepository(
 
     suspend fun loadFineReceiptPdf(receiptId: String): ByteArray = lists.loadFineReceiptPdf(receiptId)
 
+    suspend fun loadServiceChargeReceiptPdf(receiptId: Long): ByteArray = lists.loadServiceChargeReceiptPdf(receiptId)
+
+    suspend fun loadServiceChargeReceiptPdf(receiptId: String): ByteArray = lists.loadServiceChargeReceiptPdf(receiptId)
+
+    val paymentOptionsByTarget: Map<PaymentTargetKey, PaymentOptionsState> get() = payments.optionsByTarget
+    val activePaymentResult: PaymentRecord? get() = payments.activeResult
+
+    /** Preview / demo seed; not used by production API flows. */
+    internal fun applyPreviewPayments(entries: Map<PaymentTargetKey, PaymentOptionsState>) =
+        payments.applyPreviewOptions(entries)
+
+    suspend fun loadPaymentOptions(kind: PaymentKind, targetId: Int) = payments.loadPaymentOptions(kind, targetId)
+
+    suspend fun syncPayments() = payments.syncPayments()
+
+    suspend fun quotePayment(kind: PaymentKind, targetId: Int, amount: String? = null): PaymentRecord =
+        payments.quotePayment(kind, targetId, amount)
+
+    suspend fun checkoutPayment(quoteId: String, requestKey: String): PaymentRecord =
+        payments.checkoutPayment(quoteId, requestKey)
+
+    suspend fun checkOrReadPayment(paymentId: String, allowFallbackRead: Boolean = true): PaymentRecord =
+        payments.checkOrReadPayment(paymentId, allowFallbackRead)
+
+    suspend fun resumePayment(paymentId: String): PaymentRecord = payments.resumePayment(paymentId)
+
+    suspend fun cancelPayment(paymentId: String): PaymentRecord = payments.cancelPayment(paymentId)
+
+    suspend fun loadPaymentRecordPdf(payment: PaymentRecord): ByteArray = payments.loadPaymentRecordPdf(payment)
+
+    /**
+     * Reloads every balance-dependent list in parallel after a payment reaches `Succeeded` (D-14, PAY-05).
+     * Each list is wrapped in [reloadAfterWrite] so a partial reload failure never turns a settled payment into an error.
+     */
+    suspend fun reloadAfterPaymentSucceeded() = withContext(Dispatchers.IO) {
+        if (!session.isAuthenticated) return@withContext
+        coroutineScope {
+            listOf<suspend () -> Unit>(
+                { reloadAfterWrite { lists.loadFines() } },
+                { reloadAfterWrite { lists.loadServiceCharges() } },
+                { reloadAfterWrite { lists.loadClearance() } },
+                { reloadAfterWrite { printing.loadPrintHistory() } },
+                { reloadAfterWrite { catalog.loadCartState() } },
+            ).map { task -> async { task() } }.awaitAll()
+        }
+        Unit
+    }
+
     suspend fun loadNotifications() = lists.loadNotifications()
 
     /** The push check started by the last [refreshStudentData]; it is not awaited there, so tests join it. */
@@ -447,5 +500,6 @@ class LibraryRepository(
         printing.clear()
         profileRepository.clear()
         push.clear()
+        payments.clear()
     }
 }

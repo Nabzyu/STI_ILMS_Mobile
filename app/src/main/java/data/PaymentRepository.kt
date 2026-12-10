@@ -1,0 +1,320 @@
+package com.example.stismartlib.data
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.PaymentMethod
+import com.example.stismartlib.data.models.PaymentOptions
+import com.example.stismartlib.data.models.PaymentOptionsState
+import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.data.models.PaymentTargetKey
+import com.example.stismartlib.network.ApiClient
+import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.network.SessionEndingCodes
+import com.example.stismartlib.network.dto.PaymentCheckoutRequest
+import com.example.stismartlib.network.dto.PaymentDto
+import com.example.stismartlib.network.dto.PaymentMethodDto
+import com.example.stismartlib.network.dto.PaymentOptionsDto
+import com.example.stismartlib.network.dto.PaymentQuoteRequest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * The signed-in account's online payment options cache, active payment result, and checkout/check/
+ * resume/cancel/sync operations. All session-scoped Compose state uses [MutableState] (never
+ * `SnapshotStateMap`) so `LogoutClearsStateTest` reflects over and verifies every field on sign-out.
+ */
+class PaymentRepository(
+    private val auth: AuthSessionRepository,
+    private val onPaymentSucceeded: suspend () -> Unit,
+) {
+    var optionsByTarget by mutableStateOf<Map<PaymentTargetKey, PaymentOptionsState>>(emptyMap())
+        private set
+    var activeResult by mutableStateOf<PaymentRecord?>(null)
+        private set
+    private var succeededReloadedIds by mutableStateOf<Set<String>>(emptySet())
+
+    suspend fun loadPaymentOptions(kind: PaymentKind, targetId: Int) = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated || targetId <= 0) return@withContext
+        val key = PaymentTargetKey(kind, targetId)
+        val accountId = auth.session.accountId
+        synchronized(auth.sessionWriteLock) {
+            if (!auth.session.isStillSignedInAs(accountId)) return@withContext
+            val existing = optionsByTarget[key]
+            optionsByTarget = optionsByTarget + (
+                key to PaymentOptionsState(
+                    options = existing?.options,
+                    loading = true,
+                    error = null,
+                )
+            )
+        }
+        try {
+            auth.tracked(
+                fetch = {
+                    ApiClient.unwrap(ApiClient.api.paymentOptions(kind.apiValue, targetId))
+                        .toPaymentOptions()
+                },
+                setError = { err ->
+                    if (err != null) {
+                        val existing = optionsByTarget[key]
+                        optionsByTarget = optionsByTarget + (
+                            key to PaymentOptionsState(
+                                options = existing?.options,
+                                loading = false,
+                                error = err,
+                            )
+                        )
+                    }
+                },
+                fallback = "Payment options could not be loaded.",
+            ) { opts ->
+                optionsByTarget = optionsByTarget + (
+                    key to PaymentOptionsState(
+                        options = opts,
+                        loading = false,
+                        error = null,
+                    )
+                )
+            }
+        } catch (cancelled: CancellationException) {
+            synchronized(auth.sessionWriteLock) {
+                if (auth.session.isStillSignedInAs(accountId)) {
+                    val existing = optionsByTarget[key]
+                    if (existing?.loading == true) {
+                        optionsByTarget = optionsByTarget + (key to existing.copy(loading = false))
+                    }
+                }
+            }
+            throw cancelled
+        }
+    }
+
+    /**
+     * Best-effort reconciliation of pending payments on Fines load/refresh (D-14).
+     * Short-circuits immediately when unauthenticated (PAY-07, D-00b, T-15-10) and ignores non-cancellation
+     * failures so rate limits or network blips never block loading fines.
+     */
+    suspend fun syncPayments() = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) return@withContext
+        try {
+            ApiClient.unwrap(ApiClient.api.syncPayments())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Swallowed on purpose: best-effort sync must never block FinesScreen.
+        }
+    }
+
+    suspend fun quotePayment(
+        kind: PaymentKind,
+        targetId: Int,
+        amount: String? = null,
+    ): PaymentRecord = withContext(Dispatchers.IO) {
+        if (targetId <= 0) {
+            throw ApiException("This bill or fine is unavailable.", "PAYMENT_TARGET_NOT_FOUND")
+        }
+        val normalizedAmount = amount?.trim()?.takeIf { it.isNotEmpty() }
+        ApiClient.unwrap(
+            ApiClient.api.quotePayment(
+                PaymentQuoteRequest(
+                    kind = kind.apiValue,
+                    targetId = targetId,
+                    channelCode = "GCASH",
+                    amount = normalizedAmount,
+                ),
+            ),
+        ).toPaymentRecord()
+    }
+
+    suspend fun checkoutPayment(
+        quoteId: String,
+        requestKey: String,
+    ): PaymentRecord = withContext(Dispatchers.IO) {
+        val accountId = auth.session.accountId
+        val record = ApiClient.unwrap(
+            ApiClient.api.checkoutPayment(
+                PaymentCheckoutRequest(
+                    quoteId = quoteId,
+                    requestKey = requestKey,
+                ),
+            ),
+        ).toPaymentRecord()
+        applyPaymentRecord(accountId, record)
+        triggerReloadOnceForSucceeded(accountId, record)
+        record
+    }
+
+    suspend fun checkOrReadPayment(
+        paymentId: String,
+        allowFallbackRead: Boolean = true,
+    ): PaymentRecord = withContext(Dispatchers.IO) {
+        if (!isValidPaymentUuid(paymentId)) {
+            throw ApiException("Choose a payment from your printing or fines page.")
+        }
+        val accountId = auth.session.accountId
+        val dto = try {
+            ApiClient.unwrap(ApiClient.api.checkPayment(paymentId))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            val apiError = error as? ApiException
+            val sessionEndedByError =
+                apiError != null && (apiError.code in SessionEndingCodes || apiError.httpStatus == 401)
+            if (allowFallbackRead && !sessionEndedByError && auth.session.isStillSignedInAs(accountId)) {
+                ApiClient.unwrap(ApiClient.api.readPayment(paymentId))
+            } else {
+                throw error
+            }
+        }
+        val record = dto.toPaymentRecord()
+        applyPaymentRecord(accountId, record)
+        triggerReloadOnceForSucceeded(accountId, record)
+        record
+    }
+
+    suspend fun resumePayment(paymentId: String): PaymentRecord = withContext(Dispatchers.IO) {
+        if (paymentId.isBlank()) {
+            throw ApiException("This payment record is unavailable.", "PAYMENT_NOT_FOUND")
+        }
+        val accountId = auth.session.accountId
+        val record = ApiClient.unwrap(ApiClient.api.resumePayment(paymentId)).toPaymentRecord()
+        applyPaymentRecord(accountId, record)
+        triggerReloadOnceForSucceeded(accountId, record)
+        record
+    }
+
+    suspend fun cancelPayment(paymentId: String): PaymentRecord = withContext(Dispatchers.IO) {
+        if (paymentId.isBlank()) {
+            throw ApiException("This payment record is unavailable.", "PAYMENT_NOT_FOUND")
+        }
+        val accountId = auth.session.accountId
+        val record = ApiClient.unwrap(ApiClient.api.cancelPayment(paymentId)).toPaymentRecord()
+        applyPaymentRecord(accountId, record)
+        triggerReloadOnceForSucceeded(accountId, record)
+        record
+    }
+
+    suspend fun loadPaymentRecordPdf(payment: PaymentRecord): ByteArray = withContext(Dispatchers.IO) {
+        val receiptId = payment.receiptId?.takeIf { it > 0L }
+            ?: throw ApiException("This payment record could not be downloaded.")
+        if (payment.kind == PaymentKind.Other) {
+            downloadPdf { ApiClient.api.serviceChargeReceiptPdf(receiptId) }
+        } else {
+            downloadPdf { ApiClient.api.fineReceiptPdf(receiptId) }
+        }
+    }
+
+    /** Preview / demo seed; not used by production API flows. */
+    internal fun applyPreviewOptions(entries: Map<PaymentTargetKey, PaymentOptionsState>) {
+        optionsByTarget = entries
+    }
+
+    /** Moved out of the facade's sign-out reset; the facade calls this from clearFeatureData(). */
+    internal fun clear() {
+        optionsByTarget = emptyMap()
+        activeResult = null
+        succeededReloadedIds = emptySet()
+    }
+
+    private fun applyPaymentRecord(accountId: Int, record: PaymentRecord) {
+        synchronized(auth.sessionWriteLock) {
+            if (!auth.session.isStillSignedInAs(accountId)) return
+            activeResult = record
+            val key = record.kind?.takeIf { record.targetId > 0 }?.let { PaymentTargetKey(it, record.targetId) }
+            if (key != null) {
+                val existing = optionsByTarget[key]
+                if (existing?.options != null) {
+                    optionsByTarget = optionsByTarget + (
+                        key to existing.copy(
+                            options = existing.options.copy(active = record),
+                            error = null,
+                        )
+                    )
+                }
+            } else if (record.paymentId.isNotBlank()) {
+                val match = optionsByTarget.entries.firstOrNull {
+                    it.value.options?.active?.paymentId == record.paymentId
+                }
+                if (match != null) {
+                    val existing = match.value
+                    val options = existing.options ?: return
+                    optionsByTarget = optionsByTarget + (
+                        match.key to existing.copy(
+                            options = options.copy(active = record),
+                            error = null,
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private suspend fun triggerReloadOnceForSucceeded(accountId: Int, record: PaymentRecord) {
+        if (record.state != "Succeeded" || record.paymentId.isBlank()) return
+        val shouldReload = synchronized(auth.sessionWriteLock) {
+            if (!auth.session.isStillSignedInAs(accountId) || record.paymentId in succeededReloadedIds) {
+                false
+            } else {
+                succeededReloadedIds = succeededReloadedIds + record.paymentId
+                true
+            }
+        }
+        if (shouldReload) {
+            onPaymentSucceeded()
+        }
+    }
+}
+
+internal fun PaymentMethodDto.toPaymentMethod(): PaymentMethod? {
+    val code = channelCode?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return PaymentMethod(
+        channelCode = code,
+        displayName = displayName?.takeIf { it.isNotBlank() } ?: formatPaymentChannelLabel(code),
+        minTotalCentavos = minTotalCentavos ?: 0L,
+        maxTotalCentavos = maxTotalCentavos ?: 0L,
+    )
+}
+
+internal fun PaymentDto.toPaymentRecord(): PaymentRecord = PaymentRecord(
+    paymentId = paymentId.orEmpty(),
+    kind = PaymentKind.fromApi(kind),
+    targetId = targetId ?: 0,
+    principalCentavos = principalCentavos ?: 0L,
+    feeCentavos = feeCentavos ?: 0L,
+    totalCentavos = totalCentavos ?: 0L,
+    remainingCentavos = remainingCentavos ?: 0L,
+    channelCode = channelCode?.takeIf { it.isNotBlank() } ?: "GCASH",
+    state = state.orEmpty(),
+    isSample = isSample == true,
+    localPreview = localPreview == true,
+    practiceCheckout = practiceCheckout == true,
+    demoWallet = demoWallet == true,
+    checkoutUrl = checkoutUrl?.takeIf { it.isNotBlank() },
+    cancellationPending = cancellationPending == true,
+    refundReview = refundReview == true,
+    receiptId = receiptId,
+    description = description?.takeIf { it.isNotBlank() },
+    payerName = payerName?.takeIf { it.isNotBlank() },
+    schoolId = schoolId?.takeIf { it.isNotBlank() },
+    createdAt = createdAt?.takeIf { it.isNotBlank() },
+    expiresAt = expiresAt?.takeIf { it.isNotBlank() },
+    reviewCode = reviewCode?.takeIf { it.isNotBlank() },
+    refundStatus = refundStatus?.takeIf { it.isNotBlank() },
+    refundedCentavos = refundedCentavos ?: 0L,
+    refundableCentavos = refundableCentavos,
+    refundEligible = refundEligible != false,
+)
+
+internal fun PaymentOptionsDto.toPaymentOptions(): PaymentOptions = PaymentOptions(
+    enabled = enabled == true,
+    isSample = isSample == true,
+    localPreview = localPreview == true,
+    demoWalletEnabled = demoWalletEnabled == true,
+    paymentAllowed = paymentAllowed != false,
+    balanceCentavos = balanceCentavos ?: 0L,
+    methods = methods.orEmpty().mapNotNull { it.toPaymentMethod() },
+    active = active?.takeIf { !it.paymentId.isNullOrBlank() || !it.state.isNullOrBlank() }?.toPaymentRecord(),
+)

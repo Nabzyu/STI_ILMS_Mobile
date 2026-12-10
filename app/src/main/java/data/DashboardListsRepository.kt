@@ -30,6 +30,7 @@ import com.example.stismartlib.data.models.RenewalBlocker
 import com.example.stismartlib.data.models.RenewalDecision
 import com.example.stismartlib.data.models.RenewalPreflight
 import com.example.stismartlib.data.models.ServiceCharge
+import com.example.stismartlib.data.models.ServiceChargeReceipt
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiConfig
 import com.example.stismartlib.network.ApiException
@@ -48,6 +49,7 @@ import com.example.stismartlib.network.dto.RenewalDecisionDto
 import com.example.stismartlib.network.dto.RenewalPreflightDto
 import com.example.stismartlib.network.dto.RenewalRequestDto
 import com.example.stismartlib.network.dto.ServiceChargeDto
+import com.example.stismartlib.network.dto.ServiceChargeReceiptDto
 import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.format.formatManilaDateTime
@@ -281,6 +283,17 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         val id = receiptId.toLongOrNull()
             ?: throw ApiException("This receipt could not be downloaded.")
         downloadPdf { ApiClient.api.fineReceiptPdf(id) }
+    }
+
+    suspend fun loadServiceChargeReceiptPdf(receiptId: Long): ByteArray = withContext(Dispatchers.IO) {
+        if (receiptId <= 0L) throw ApiException("This receipt could not be downloaded.")
+        downloadPdf { ApiClient.api.serviceChargeReceiptPdf(receiptId) }
+    }
+
+    suspend fun loadServiceChargeReceiptPdf(receiptId: String): ByteArray = withContext(Dispatchers.IO) {
+        val id = receiptId.toLongOrNull()?.takeIf { it > 0L }
+            ?: throw ApiException("This receipt could not be downloaded.")
+        downloadPdf { ApiClient.api.serviceChargeReceiptPdf(id) }
     }
 
     suspend fun loadNotifications() = withContext(Dispatchers.IO) {
@@ -564,6 +577,22 @@ internal fun FineObligationDto.toFineRecord(): FineRecord {
         typeLabel = typeLabel ?: type.orEmpty(),
         statusLabel = status.orEmpty(),
         occurredAt = occurredAt,
+        fineId = fineId,
+        lostBookReportId = lostBookReportId,
+        paymentAllowed = paymentAllowed == true,
+        localPaymentId = localPaymentId?.takeIf { it.isNotBlank() },
+    )
+}
+
+/** Null for a receipt without a positive service payment id; the PDF link needs one. */
+internal fun ServiceChargeReceiptDto.toServiceChargeReceipt(): ServiceChargeReceipt? {
+    val id = servicePaymentId?.takeIf { it > 0L } ?: return null
+    return ServiceChargeReceipt(
+        servicePaymentId = id,
+        receiptNumber = receiptNumber?.takeIf { it.isNotBlank() } ?: "Receipt $id",
+        amountPaid = amountPaid ?: 0.0,
+        status = status.orEmpty(),
+        receivedAt = receivedAt?.takeIf { it.isNotBlank() },
     )
 }
 
@@ -577,6 +606,7 @@ internal fun ServiceChargeDto.toServiceCharge(): ServiceCharge? {
         paid = paid ?: 0.0,
         balance = balance ?: 0.0,
         status = status.orEmpty(),
+        receipts = receipts.orEmpty().mapNotNull { it.toServiceChargeReceipt() },
     )
 }
 

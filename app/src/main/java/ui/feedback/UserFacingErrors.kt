@@ -65,6 +65,42 @@ fun userFacingMessage(
                 "Sign-in from the app is not available right now. Please use the library website."
             "RENEWAL_REQUEST_KEY_CONFLICT" ->
                 "This renewal could not be completed. Close this window and try again."
+            "PAYMENT_RATE_LIMIT" ->
+                "Wait a moment before reviewing another payment."
+            "GCASH_UNAVAILABLE" ->
+                "GCash payments are temporarily unavailable."
+            "ONLINE_PAYMENTS_UNAVAILABLE" ->
+                "Online payments are currently unavailable. You can pay at the library."
+            "ONLINE_CHECKOUT_PAUSED" ->
+                "New online payments are paused. Existing payments can still be checked."
+            "ONLINE_CHECKOUT_UNAVAILABLE" ->
+                "This service needs the connected payment checkout."
+            "PAYMENT_METHOD_UNAVAILABLE" ->
+                "Online payments are available through GCash only."
+            "PAYMENT_QUOTE_EXPIRED" ->
+                "Review the current amount and payment method again."
+            "PAYMENT_QUOTE_CHANGED" ->
+                "The balance or fee changed. Review the new total before continuing."
+            "PAYMENT_ALREADY_ACTIVE" ->
+                "A payment is already being prepared for this bill. Open its existing payment review."
+            "PAYMENT_RETRY_CONFLICT" ->
+                "This retry key belongs to another payment."
+            "PAYMENT_CHANNEL_LIMIT" ->
+                "This amount is outside the selected method’s limits. Choose another method or pay cash."
+            "FINE_STILL_ACCRUING" ->
+                "Return the overdue book before paying its changing fine."
+            "PAYMENT_NOT_FOUND" ->
+                "This payment record is unavailable."
+            "PAYMENT_TARGET_NOT_FOUND" ->
+                "This bill or fine is unavailable."
+            "ONLINE_REFUND_REQUIRED" ->
+                "This payment was captured. The library must review a provider refund."
+            "PAYMENT_CONFIRMATION_PENDING" ->
+                "Payment confirmation is still pending."
+            "PAYMENT_PROVIDER_UNAVAILABLE" ->
+                "Payment provider is temporarily unavailable."
+            "PAYMENT_EVIDENCE_MISMATCH" ->
+                "This payment needs library review."
             in SessionEndingCodes, SESSION_IDLE_CODE ->
                 sessionEndedMessage(error.code)
             "JWT_ROLE_FORBIDDEN" ->
