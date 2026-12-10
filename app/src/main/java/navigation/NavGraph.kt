@@ -15,6 +15,7 @@ import com.example.stismartlib.ui.auth.ForgotPasswordScreen
 import com.example.stismartlib.ui.auth.LoginScreen
 import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.dashboard.DashboardScreen
+import com.example.stismartlib.ui.dashboard.qr.AttendanceConfirmationPrompt
 
 /** True when the session has ended and the student is on a screen that needs one. */
 fun shouldReturnToSignIn(isAuthenticated: Boolean, route: String?): Boolean =
@@ -104,6 +105,11 @@ fun AppNavGraph(startDestination: String = Screen.Login.route) {
                     }
                 },
                 onChangePassword = { navController.navigate(Screen.ChangePassword.route) }
+            )
+            // Lets the user confirm a librarian's QR scan from the phone, like the web portal prompt.
+            AttendanceConfirmationPrompt(
+                accountKey = repository.session.accountId,
+                onConfirmed = { repository.loadAttendancePass() },
             )
         }
 

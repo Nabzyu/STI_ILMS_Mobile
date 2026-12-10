@@ -2,7 +2,10 @@ package com.example.stismartlib.network
 
 import com.example.stismartlib.network.dto.AcceptPriceBody
 import com.example.stismartlib.network.dto.ApiEnvelope
+import com.example.stismartlib.network.dto.AttendanceConfirmBody
+import com.example.stismartlib.network.dto.AttendanceConfirmationDto
 import com.example.stismartlib.network.dto.AttendancePassDto
+import com.example.stismartlib.network.dto.PendingAttendanceConfirmationDto
 import com.example.stismartlib.network.dto.TransactionsPageDto
 import com.example.stismartlib.network.dto.BookCatalogItemDto
 import com.example.stismartlib.network.dto.PublicTitleDto
@@ -573,4 +576,19 @@ interface LibraryApi {
 
     @GET("api/v1/attendance/pass.png")
     suspend fun attendancePassPng(): Response<ResponseBody>
+
+    @GET("api/v1/attendance/confirmations/pending")
+    suspend fun pendingAttendanceConfirmation(): Response<ApiEnvelope<PendingAttendanceConfirmationDto>>
+
+    @POST("api/v1/attendance/confirmations/{confirmationId}/confirm")
+    suspend fun confirmAttendance(
+        @Path("confirmationId") confirmationId: String,
+        @Body body: AttendanceConfirmBody,
+    ): Response<ApiEnvelope<AttendanceConfirmationDto>>
+
+    @POST("api/v1/attendance/confirmations/{confirmationId}/cancel")
+    suspend fun cancelAttendanceConfirmation(
+        @Path("confirmationId") confirmationId: String,
+        @Body body: Map<String, String> = emptyMap(),
+    ): Response<ApiEnvelope<AttendanceConfirmationDto>>
 }
