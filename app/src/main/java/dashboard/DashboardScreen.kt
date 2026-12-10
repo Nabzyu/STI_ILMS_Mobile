@@ -80,6 +80,7 @@ import com.example.stismartlib.ui.dashboard.history.BorrowingHistoryScreen
 import com.example.stismartlib.ui.dashboard.mybooks.MyBooksScreen
 import com.example.stismartlib.ui.dashboard.notifications.NotificationsScreen
 import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
+import com.example.stismartlib.ui.dashboard.payments.PaymentResultScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingHistoryScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingServiceScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
@@ -157,7 +158,8 @@ fun DashboardScreen(
         currentRoute == item.route ||
             (item.route == DashboardRoute.BookCatalog.route && currentRoute?.startsWith("book_detail") == true) ||
             (item.route == DashboardRoute.ResearchCatalog.route && currentRoute?.startsWith("research_detail") == true) ||
-            (item.route == DashboardRoute.PrintingService.route && currentRoute == DashboardRoute.PrintingHistory.route)
+            (item.route == DashboardRoute.PrintingService.route && currentRoute == DashboardRoute.PrintingHistory.route) ||
+            (item.route == DashboardRoute.Fines.route && currentRoute?.startsWith("payment_result") == true)
     }
     val unreadCount = repository.notifications.count { !it.isRead }
     val themeController = LocalThemeController.current
@@ -735,7 +737,26 @@ fun DashboardScreen(
                         PrintingHistoryScreen(onBack = { dashboardNavController.popBackStack() })
                     }
                     composable(DashboardRoute.Fines.route) {
-                        FinesScreen()
+                        FinesScreen(
+                            onOpenPaymentResult = { paymentId ->
+                                dashboardNavController.navigate(DashboardRoute.PaymentResult.create(paymentId)) {
+                                    launchSingleTop = true
+                                }
+                            },
+                        )
+                    }
+                    composable(
+                        route = DashboardRoute.PaymentResult.route,
+                        arguments = listOf(navArgument("paymentId") { type = NavType.StringType }),
+                    ) { entry ->
+                        PaymentResultScreen(
+                            paymentId = entry.arguments?.getString("paymentId").orEmpty(),
+                            onBackToFines = {
+                                if (!dashboardNavController.popBackStack(DashboardRoute.Fines.route, inclusive = false)) {
+                                    dashboardNavController.openStackedRoute(DashboardRoute.Fines.route)
+                                }
+                            },
+                        )
                     }
                     composable(DashboardRoute.Clearance.route) {
                         ClearanceScreen(

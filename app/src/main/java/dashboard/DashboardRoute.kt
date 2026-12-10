@@ -21,6 +21,9 @@ sealed class DashboardRoute(val route: String) {
     object PrintingService : DashboardRoute("printing_service")
     object PrintingHistory : DashboardRoute("printing_history")
     object Fines : DashboardRoute("fines")
+    object PaymentResult : DashboardRoute("payment_result/{paymentId}") {
+        fun create(paymentId: String) = "payment_result/$paymentId"
+    }
     object Clearance : DashboardRoute("clearance")
     object Profile : DashboardRoute("profile")
     object Search : DashboardRoute("search")
