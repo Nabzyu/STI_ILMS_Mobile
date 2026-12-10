@@ -404,14 +404,14 @@ Plans:
   3. Pay opens the web's checkout (GCash or the online gateway) in a Custom Tab, never in a WebView, and the app never asks for card or wallet details
   4. Back in the app, the student sees paid, pending, failed or expired as read from the server, never from the redirect alone. A completed payment updates fines and printing without a manual refresh, and tapping Pay again or retrying never creates a second payment for the same charge
   5. Every payment check runs against the fake server and the gateway's test mode only. The app work never opens a real payment against production; any real payment on production is Ethan's own call on a device
-**Plans**: 1/5 plans executed
+**Plans**: 2/5 plans executed
 
 Plans:
 **Wave 1**
 - [x] 15-01-PLAN.md — Payment foundation: `androidx.browser:browser:1.9.0`, payment DTOs/API/models, Fine & ServiceCharge extensions, pure `PaymentRules` (URL allowlist, centavo math, checkout branching, eligibility), Wave 0 unit tests (PAY-01, PAY-02, PAY-07)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 15-02-PLAN.md — `PaymentRepository` behind `LibraryRepository`, 5-list parallel `reloadAfterWrite`, 18 payment error codes, `DashboardListsRepository` mappers & receipt PDFs, `LogoutClearsStateTest` + `LibraryRepositoryFacadeTest` + `PaymentRepositoryContractTest` (PAY-01, PAY-02, PAY-03, PAY-05, PAY-07)
+- [x] 15-02-PLAN.md — `PaymentRepository` behind `LibraryRepository`, 5-list parallel `reloadAfterWrite`, 18 payment error codes, `DashboardListsRepository` mappers & receipt PDFs, `LogoutClearsStateTest` + `LibraryRepositoryFacadeTest` + `PaymentRepositoryContractTest` (PAY-01, PAY-02, PAY-03, PAY-05, PAY-07)
 
 **Wave 3** *(blocked on Wave 2 completion)*
 - [ ] 15-03-PLAN.md — Custom Tabs `<queries>` & `CheckoutTabLauncher`, `PaymentActionSection`, `PaymentStatusPanel`, `OnsitePaymentInfoDialog`, full-screen modal `PaymentReviewDialog` (`rememberSaveable` `requestKey` idempotency), and `FinesScreen` wiring across `Fine`, `LostBook`, and `Other` charges (PAY-01, PAY-02, PAY-05)

@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 15
 current_phase_name: Online Payments
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 15-01-PLAN.md
-last_updated: "2026-12-10T02:33:27.373Z"
+stopped_at: Completed 15-02-PLAN.md
+last_updated: "2026-12-10T02:48:00.000Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 15 execution started
-state_head: 1071c324d2ef798c04ecd40d8c700aea114a0804
+last_activity_desc: Completed 15-02-PLAN.md (PaymentRepository, facade wiring, 18 payment error codes, contract tests)
+state_head: 107c3a5e316a47e5ce32ff4f3d3c4e48dc1bff51
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 79
-  completed_plans: 70
+  completed_plans: 71
   percent: 35
 ---
 
@@ -28,12 +28,12 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 5
 Phase: 15 (Online Payments) — EXECUTING
-Plan: 2 of 5
+Plan: 3 of 5
 Status: Ready to execute
-Last activity: 2026-12-10 — Phase 15 execution started
+Last activity: 2026-12-10 — Completed 15-02-PLAN.md
 
 Progress: [████░░░░░░] 35%
 
@@ -118,6 +118,7 @@ Progress: [████░░░░░░] 35%
 | Phase 13 P07 | 50min | 3 tasks | 17 files |
 | Phase 13 P08 | 45min | 3 tasks | 7 files |
 | Phase 15 P01 | 6min | 2 tasks | 10 files |
+| Phase 15 P02 | 6min | 2 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -191,6 +192,7 @@ Recent decisions affecting current work:
 - [Phase 13]: 13-07: old dashboard summary path deleted; occupancyPercent stays in data/DashboardSummary.kt
 - [Phase 13]: 13-08: drawer lists the same items for students and faculty (D-11); order, labels and sections kept; Transactions waits for Phase 16
 - [Phase 15]: 15-01: pinned androidx.browser:browser:1.9.0 (pure Java, avoids Kotlin 2.1.20 metadata mismatch), omitted demoAccounts from PaymentOptionsDto, corrected service-charge receipt PDF route to api/v1/user/service-charges/receipts/{receiptId}/pdf, and hardened validateProviderCheckoutUrl against degenerate authority/fragment URIs
+- [Phase 15]: 15-02: PaymentRepository uses MutableState-only state (optionsByTarget, activeResult, succeededReloadedIds) behind LibraryRepository, short-circuits loadPaymentOptions/syncPayments when unauthenticated, guards check->GET fallback against both session end and 401/SessionEndingCodes, and deduplicates 5-list parallel reloadAfterWrite per Succeeded paymentId
 
 ### Roadmap Evolution
 
@@ -238,6 +240,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T02:33:25.579Z
-Stopped at: Completed 15-01-PLAN.md
+Last session: 2026-12-10T02:48:00.000Z
+Stopped at: Completed 15-02-PLAN.md
 Resume file: None
