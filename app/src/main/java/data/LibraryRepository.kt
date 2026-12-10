@@ -32,6 +32,7 @@ import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.data.models.TransactionSummary
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintRequest
+import com.example.stismartlib.data.models.PrintingRefund
 import com.example.stismartlib.data.models.ProfileAvatar
 import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.data.models.ServiceCharge
@@ -225,7 +226,8 @@ class LibraryRepository(
         paperSize: String,
         quote: PrintQuote,
         notes: String,
-    ) = printing.submitPrint(copies, printType, paperSize, quote, notes)
+        preferredPaymentMethod: String = "Online",
+    ) = printing.submitPrint(copies, printType, paperSize, quote, notes, preferredPaymentMethod)
 
     suspend fun loadPrintPricing() = printing.loadPrintPricing()
 
@@ -239,6 +241,23 @@ class LibraryRepository(
     }
 
     suspend fun acceptPrintPrice(request: PrintRequest) = printing.acceptPrice(request)
+
+    suspend fun requestPrintingRefund(
+        requestId: String,
+        refundMethod: String,
+        reason: String,
+        recipientGcashName: String? = null,
+        recipientGcashMobile: String? = null,
+        requestKey: String,
+    ): PrintingRefund = printing.requestPrintingRefund(
+        requestId, refundMethod, reason, recipientGcashName, recipientGcashMobile, requestKey,
+    )
+
+    suspend fun cancelPrintingRefund(refundId: String): PrintingRefund = printing.cancelPrintingRefund(refundId)
+
+    suspend fun loadPrintingRefundPdf(refundId: String): ByteArray = printing.loadPrintingRefundPdf(refundId)
+
+    suspend fun loadPrintingRefundProofPng(refundId: String): ByteArray = printing.loadPrintingRefundProofPng(refundId)
 
     val borrowingHistory get() = lists.borrowingHistory
     val historyError: String? get() = lists.historyError

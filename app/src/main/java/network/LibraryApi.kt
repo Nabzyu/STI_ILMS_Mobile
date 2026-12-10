@@ -60,6 +60,8 @@ import com.example.stismartlib.network.dto.PrintPricingDto
 import com.example.stismartlib.network.dto.PrintQuoteDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
 import com.example.stismartlib.network.dto.PrintRequestDto
+import com.example.stismartlib.network.dto.PrintingRefundDto
+import com.example.stismartlib.network.dto.PrintingRefundRequestBody
 import com.example.stismartlib.network.dto.PrintServiceStatusDto
 import com.example.stismartlib.network.dto.ProfileAvatarDto
 import com.example.stismartlib.network.dto.ProfileMeDto
@@ -516,6 +518,30 @@ interface LibraryApi {
         @Path("requestId") requestId: Int,
         @Body body: AcceptPriceBody,
     ): Response<ApiEnvelope<Any>>
+
+    @POST("api/v1/printing/requests/{requestId}/refund-request")
+    suspend fun requestPrintingRefund(
+        @Path("requestId") requestId: Int,
+        @Body body: PrintingRefundRequestBody,
+    ): Response<ApiEnvelope<PrintingRefundDto>>
+
+    @POST("api/v1/printing/refunds/{refundId}/cancel")
+    suspend fun cancelPrintingRefund(
+        @Path("refundId") refundId: String,
+        @Body body: Map<String, String> = emptyMap(),
+    ): Response<ApiEnvelope<PrintingRefundDto>>
+
+    @GET("api/v1/printing/refunds/{refundId}/pdf")
+    suspend fun printingRefundPdf(
+        @Path("refundId") refundId: String,
+        @Query("download") download: Int? = null,
+    ): Response<ResponseBody>
+
+    @GET("api/v1/printing/refunds/{refundId}/proof-image")
+    suspend fun printingRefundProofImage(
+        @Path("refundId") refundId: String,
+        @Query("download") download: Int? = null,
+    ): Response<ResponseBody>
 
     @GET("api/v1/clearance/me")
     suspend fun clearanceMe(): Response<ApiEnvelope<ClearanceRecordDto>>

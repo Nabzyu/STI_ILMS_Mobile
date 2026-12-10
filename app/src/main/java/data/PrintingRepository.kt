@@ -11,6 +11,7 @@ import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintReceipt
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
+import com.example.stismartlib.data.models.PrintingRefund
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.AcceptPriceBody
@@ -19,7 +20,10 @@ import com.example.stismartlib.network.dto.PrintPricingDto
 import com.example.stismartlib.network.dto.PrintQuotePricingDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
 import com.example.stismartlib.network.dto.PrintRequestDto
+import com.example.stismartlib.network.dto.PrintingRefundDto
+import com.example.stismartlib.network.dto.PrintingRefundRequestBody
 import com.example.stismartlib.network.dto.isTruthy
+import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import java.math.BigDecimal
 import java.util.UUID
 import com.example.stismartlib.ui.feedback.userFacingMessage
@@ -57,6 +61,7 @@ internal fun printSubmitFields(
     paperSize: String,
     quote: PrintQuote,
     notes: String,
+    preferredPaymentMethod: String = "Online",
 ): Map<String, String> = linkedMapOf(
     "service_kind" to PRINT_SERVICE_KIND,
     "number_of_copies" to copies.toString(),
@@ -73,6 +78,7 @@ internal fun printSubmitFields(
     "quoted_mono_rate" to quote.monoRate,
     "quoted_color_rate" to quote.colorRate,
     "optional_notes" to notes.trim(),
+    "preferred_payment_method" to normalizePreferredPaymentMethod(preferredPaymentMethod),
 )
 
 /** The signed-in account's print requests, receipts and the print service status. */
@@ -199,6 +205,7 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
         paperSize: String,
         quote: PrintQuote,
         notes: String,
+        preferredPaymentMethod: String = "Online",
     ) = withContext(Dispatchers.IO) {
         isPrintSubmitting = true
         printActionError = null
@@ -211,7 +218,7 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             }
             ApiClient.unwrap(
                 ApiClient.api.submitPrintRequest(
-                    printSubmitFields(copies, printType, paperSize, quote, notes)
+                    printSubmitFields(copies, printType, paperSize, quote, notes, preferredPaymentMethod)
                         .mapValues { (_, value) -> value.toFormBody() },
                 ),
             )
@@ -248,6 +255,58 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             )
         } finally {
             reloadAfterWrite { loadPrintHistory() }
+        }
+    }
+
+    /** Submits a record-only printing refund request (`POST api/v1/printing/requests/{id}/refund-request`). */
+    suspend fun requestPrintingRefund(
+        requestId: String,
+        refundMethod: String,
+        reason: String,
+        recipientGcashName: String? = null,
+        recipientGcashMobile: String? = null,
+        requestKey: String,
+    ): PrintingRefund = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) throw ApiException("Sign-in is required.", httpStatus = 401)
+        val id = requestId.toIntOrNull()?.takeIf { it > 0 }
+            ?: throw ApiException("This print request is unavailable.")
+        if (!isValidPaymentUuid(requestKey)) throw ApiException("Refresh and try requesting your refund again.")
+        val normalizedMethod = refundMethod.trim()
+        val cleanName = recipientGcashName?.trim().orEmpty()
+        val cleanMobile = normalizePhMobile(recipientGcashMobile.orEmpty())
+        validatePrintingRefundInput(normalizedMethod, reason, cleanName, cleanMobile)?.let { throw ApiException(it) }
+        val body = PrintingRefundRequestBody(
+            refundMethod = normalizedMethod,
+            reason = reason.trim(),
+            recipientGcashName = if (normalizedMethod == "GCash") cleanName else null,
+            recipientGcashMobile = if (normalizedMethod == "GCash") cleanMobile else null,
+            requestKey = requestKey,
+        )
+        val saved = ApiClient.unwrap(ApiClient.api.requestPrintingRefund(id, body)).toPrintingRefund()
+        reloadAfterWrite { loadPrintHistory() }
+        saved
+    }
+
+    /** Cancels a borrower's open printing refund request while Requested (`POST api/v1/printing/refunds/{refundId}/cancel`). */
+    suspend fun cancelPrintingRefund(refundId: String): PrintingRefund = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) throw ApiException("Sign-in is required.", httpStatus = 401)
+        if (!isValidPaymentUuid(refundId)) throw ApiException("Choose a valid refund request.")
+        val cancelled = ApiClient.unwrap(ApiClient.api.cancelPrintingRefund(refundId)).toPrintingRefund()
+        reloadAfterWrite { loadPrintHistory() }
+        cancelled
+    }
+
+    suspend fun loadPrintingRefundPdf(refundId: String): ByteArray = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) throw ApiException("Sign-in is required.", httpStatus = 401)
+        if (!isValidPaymentUuid(refundId)) throw ApiException("Choose a valid refund record.")
+        downloadPdf { ApiClient.api.printingRefundPdf(refundId, download = 1) }
+    }
+
+    suspend fun loadPrintingRefundProofPng(refundId: String): ByteArray = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) throw ApiException("Sign-in is required.", httpStatus = 401)
+        if (!isValidPaymentUuid(refundId)) throw ApiException("Choose a valid refund record.")
+        downloadBinaryImage("Could not download the GCash refund proof image.") {
+            ApiClient.api.printingRefundProofImage(refundId, download = 1)
         }
     }
 
@@ -321,12 +380,40 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             pageFindings = pageFindings.orEmpty().mapNotNull { it.toPageFinding() },
             balance = balance,
             preferredPaymentMethod = preferredPaymentMethod?.takeIf { it.isNotBlank() } ?: "Online",
+            pendingGcashSubmissionId = pendingGcashSubmissionId?.takeIf { it.isNotBlank() },
+            openRefundId = openRefundId?.takeIf { it.isNotBlank() },
+            openRefundStatus = openRefundStatus?.takeIf { it.isNotBlank() },
+            latestRefundId = latestRefundId?.takeIf { it.isNotBlank() },
+            latestRefundStatus = latestRefundStatus?.takeIf { it.isNotBlank() },
+            latestRefundNumber = latestRefundNumber?.takeIf { it.isNotBlank() },
+            latestRefundMethod = latestRefundMethod?.takeIf { it.isNotBlank() },
+            latestRefundHasProof = latestRefundHasProof == true,
+            refundedAmount = refundedAmount,
             localPaymentId = localPaymentId?.takeIf { it.isNotBlank() },
             printReceiptId = printReceiptId,
             receiptNumber = receiptNumber?.takeIf { it.isNotBlank() },
             documentsExpiredAt = documentsExpiredAt?.takeIf { it.isNotBlank() },
         )
     }
+
+    private fun PrintingRefundDto.toPrintingRefund(): PrintingRefund = PrintingRefund(
+        refundId = refundId.orEmpty(),
+        refundNumber = refundNumber?.takeIf { it.isNotBlank() },
+        requestId = requestId ?: 0,
+        refundMethod = refundMethod.orEmpty(),
+        refundAmountPhp = refundAmountPhp ?: 0.0,
+        reason = sanitizeApiMessage(reason).orEmpty(),
+        recipientGcashName = recipientGcashName?.takeIf { it.isNotBlank() },
+        recipientGcashMobileMasked = recipientGcashMobileMasked?.takeIf { it.isNotBlank() },
+        refundStatus = refundStatus.orEmpty(),
+        reviewNote = sanitizeApiMessage(reviewNote),
+        completionNote = sanitizeApiMessage(completionNote),
+        gcashRefundReference = gcashRefundReference?.takeIf { it.isNotBlank() },
+        hasProofImage = hasProofImage == true,
+        version = version ?: 1,
+        createdAt = createdAt?.takeIf { it.isNotBlank() },
+        updatedAt = updatedAt?.takeIf { it.isNotBlank() },
+    )
 
     private fun PrintQuotePricingDto.toPrintBill(): PrintBill? {
         val total = totalCentavos ?: return null

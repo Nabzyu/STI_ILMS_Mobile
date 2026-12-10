@@ -83,6 +83,9 @@ internal fun printCopiesError(copies: String): String? =
     if (copies.isBlank() || copies.toIntOrNull() in 1..MAX_PRINT_COPIES) null
     else "Enter a whole number from 1 to 100 copies."
 internal val PRINT_TYPES = listOf("Monochrome", "Colored")
+private const val PAY_GCASH_LABEL = "Pay with GCash"
+private const val PAY_CASH_LABEL = "Pay at library counter (cash)"
+private val PRINT_PAYMENT_CHOICES = listOf(PAY_GCASH_LABEL, PAY_CASH_LABEL)
 private const val DEFAULT_PAPER_SIZE = "A4"
 
 private fun peso(amount: Double) = "₱${"%.2f".format(amount)}"
@@ -101,6 +104,7 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
     var copies by remember { mutableStateOf("1") }
     var printType by remember { mutableStateOf(PRINT_TYPES.first()) }
     var paperSize by remember { mutableStateOf(DEFAULT_PAPER_SIZE) }
+    var paymentChoice by remember { mutableStateOf(PAY_GCASH_LABEL) }
     var notes by remember { mutableStateOf("") }
     var quote by remember { mutableStateOf<PrintQuote?>(null) }
     // The server's analysis of the chosen file, keyed by paper size, so re-quotes skip the upload.
@@ -304,6 +308,13 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                     onSelect = { paperSize = it },
                 )
                 Spacer(modifier = Modifier.height(12.dp))
+                OptionChips(
+                    label = "How will you pay?",
+                    options = PRINT_PAYMENT_CHOICES,
+                    selected = paymentChoice,
+                    onSelect = { paymentChoice = it },
+                )
+                Spacer(modifier = Modifier.height(12.dp))
                 PortalField(
                     label = "Notes (optional)",
                     value = notes,
@@ -379,12 +390,14 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                         successMessage = null
                         scope.launch {
                             try {
+                                val preferredMethod = if (paymentChoice == PAY_CASH_LABEL) "Cash" else "Online"
                                 repository.submitPrint(
                                     copies = copyCount,
                                     printType = printType,
                                     paperSize = paperSize,
                                     quote = activeQuote,
                                     notes = notes,
+                                    preferredPaymentMethod = preferredMethod,
                                 )
                                 selectedUri = null
                                 selectedName = null
@@ -393,10 +406,13 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                                 cachedAnalysis = null
                                 notes = ""
                                 copies = "1"
-                                successMessage = if (activeQuote.needsReview) {
-                                    "Request submitted for page review. The final price will appear in your requests."
-                                } else {
-                                    "Request submitted. Payment options are available in your requests."
+                                successMessage = when {
+                                    activeQuote.needsReview ->
+                                        "Request submitted for page review. The final price will appear in your requests."
+                                    preferredMethod == "Cash" ->
+                                        "Request submitted. Pay cash at the library counter to proceed."
+                                    else ->
+                                        "Request submitted. Payment options are available in your requests."
                                 }
                             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                                 throw cancelled

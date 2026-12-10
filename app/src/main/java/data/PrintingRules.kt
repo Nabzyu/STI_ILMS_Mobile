@@ -48,6 +48,45 @@ fun printReviewHeading(request: PrintRequest): String? {
 fun printShowsCashNotice(request: PrintRequest): Boolean =
     printPayEligible(request) && request.preferredPaymentMethod.equals("Cash", ignoreCase = true)
 
+fun normalizePreferredPaymentMethod(raw: String): String =
+    if (raw.trim().equals("Cash", ignoreCase = true)) "Cash" else "Online"
+
+/** Web `StudentPrintingPage` rule: borrowers can request a refund only while Pending, paid > 0, and no open refund. */
+fun printCanRequestRefund(request: PrintRequest): Boolean {
+    val hasPaid = request.amountPaid > 0.0 ||
+        request.paymentStatus.equals("Paid", ignoreCase = true) ||
+        request.paymentStatus.equals("Partially Paid", ignoreCase = true)
+    return request.status == PrintStatus.PENDING &&
+        hasPaid &&
+        request.openRefundId == null &&
+        !request.paymentStatus.equals("Refunded", ignoreCase = true)
+}
+
+/** Validates borrower printing refund inputs (matching web `PrintRefundRequestDialog`); returns null when valid. */
+fun validatePrintingRefundInput(
+    method: String,
+    reason: String,
+    gcashName: String = "",
+    gcashMobile: String = "",
+): String? {
+    val normalizedMethod = method.trim()
+    if (normalizedMethod != "Cash" && normalizedMethod != "GCash") {
+        return "Choose Cash or GCash for your refund."
+    }
+    val trimmedReason = reason.trim()
+    if (trimmedReason.length < 10) return "Explain why you are requesting a refund (at least 10 characters)."
+    if (trimmedReason.length > 1000) return "Keep your refund reason under 1,000 characters."
+    if (normalizedMethod == "GCash") {
+        val trimmedName = gcashName.trim()
+        if (trimmedName.isEmpty() || trimmedName.length > 120) return "Enter the GCash account name."
+        val cleanMobile = normalizePhMobile(gcashMobile)
+        if (!isValidPhMobile(cleanMobile)) {
+            return "Enter an 11-digit mobile number starting with 09 (e.g., 09171234567)."
+        }
+    }
+    return null
+}
+
 /** The payment target id for a row; ids that are not positive integers (previews) cannot be paid. */
 fun printPayTargetId(request: PrintRequest): Int? = request.id.toIntOrNull()?.takeIf { it > 0 }
 

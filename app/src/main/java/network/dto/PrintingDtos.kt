@@ -152,6 +152,24 @@ data class PrintRequestDto(
     val balance: Double? = null,
     @SerializedName(value = "preferred_payment_method", alternate = ["preferredPaymentMethod"])
     val preferredPaymentMethod: String? = null,
+    @SerializedName(value = "pending_gcash_submission_id", alternate = ["pendingGcashSubmissionId"])
+    val pendingGcashSubmissionId: String? = null,
+    @SerializedName(value = "open_refund_id", alternate = ["openRefundId"])
+    val openRefundId: String? = null,
+    @SerializedName(value = "open_refund_status", alternate = ["openRefundStatus"])
+    val openRefundStatus: String? = null,
+    @SerializedName(value = "latest_refund_id", alternate = ["latestRefundId"])
+    val latestRefundId: String? = null,
+    @SerializedName(value = "latest_refund_status", alternate = ["latestRefundStatus"])
+    val latestRefundStatus: String? = null,
+    @SerializedName(value = "latest_refund_number", alternate = ["latestRefundNumber"])
+    val latestRefundNumber: String? = null,
+    @SerializedName(value = "latest_refund_method", alternate = ["latestRefundMethod"])
+    val latestRefundMethod: String? = null,
+    @SerializedName(value = "latest_refund_has_proof", alternate = ["latestRefundHasProof"])
+    val latestRefundHasProof: Boolean? = null,
+    @SerializedName(value = "refunded_amount", alternate = ["refundedAmount"])
+    val refundedAmount: Double? = null,
     // The server sends this one in camelCase.
     @SerializedName(value = "localPaymentId", alternate = ["local_payment_id"])
     val localPaymentId: String? = null,
@@ -165,3 +183,32 @@ data class PrintRequestDto(
 
 /** Non-null members only: Gson omits null members but always writes these, so the body has exactly these keys. */
 data class AcceptPriceBody(val version: Int, val amount: String)
+
+/** Request body for `POST api/v1/printing/requests/{requestId}/refund-request`. */
+data class PrintingRefundRequestBody(
+    val refundMethod: String,
+    val reason: String,
+    val recipientGcashName: String? = null,
+    val recipientGcashMobile: String? = null,
+    val requestKey: String,
+)
+
+/** Response data for printing refund request/cancel endpoints (`main` migration 093). */
+data class PrintingRefundDto(
+    val refundId: String? = null,
+    val refundNumber: String? = null,
+    val requestId: Int? = null,
+    val refundMethod: String? = null,
+    val refundAmountPhp: Double? = null,
+    val reason: String? = null,
+    val recipientGcashName: String? = null,
+    val recipientGcashMobileMasked: String? = null,
+    val refundStatus: String? = null,
+    val reviewNote: String? = null,
+    val completionNote: String? = null,
+    val gcashRefundReference: String? = null,
+    val hasProofImage: Boolean? = null,
+    val version: Int? = null,
+    val createdAt: String? = null,
+    val updatedAt: String? = null,
+)

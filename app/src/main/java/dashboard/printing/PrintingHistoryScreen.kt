@@ -36,7 +36,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowRight
+import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.RotateCcw
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.RetainedDialogItem
 import com.example.stismartlib.data.models.PaymentKind
@@ -44,6 +46,7 @@ import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PrintReceipt
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.orNullOnFailure
+import com.example.stismartlib.data.printCanRequestRefund
 import com.example.stismartlib.data.printPayTarget
 import com.example.stismartlib.data.retainSelectedDialogItem
 import com.example.stismartlib.ui.dashboard.account.loadUnpaidPaymentOptions
@@ -59,7 +62,10 @@ import com.example.stismartlib.ui.components.PageHeader
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.feedback.userFacingMessage
+import com.example.stismartlib.ui.files.shareImagePng
 import com.example.stismartlib.ui.files.sharePdf
+import com.example.stismartlib.ui.format.formatPeso
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -79,6 +85,8 @@ fun PrintingHistoryScreen(
     var selectedReceipt by remember { mutableStateOf<PrintReceipt?>(null) }
     var refreshError by remember { mutableStateOf<String?>(null) }
     var reviewingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var refundingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var refundActionBusy by remember { mutableStateOf(false) }
     var acceptedMessage by remember { mutableStateOf<String?>(null) }
     val loading = repository.isLoading && history.isEmpty() && receipts.isEmpty()
     // printHistoryError is written only by loadPrintHistory, and receipts imply requests, so empty history is what a failed load looks like.
@@ -114,6 +122,28 @@ fun PrintingHistoryScreen(
             onAccepted = { message ->
                 acceptedMessage = message
                 reviewingId = null
+            },
+        )
+    }
+
+    val currentRefundRequest by remember(history, refundingId) {
+        derivedStateOf { refundingId?.let { id -> history.firstOrNull { it.id == id } } }
+    }
+    val retainedRefundRequest = remember { RetainedDialogItem<PrintRequest>() }
+    val activeRefundRequest = retainSelectedDialogItem(
+        selectedId = refundingId,
+        current = currentRefundRequest,
+        previous = retainedRefundRequest.value,
+        idOf = PrintRequest::id,
+    )
+    retainedRefundRequest.value = activeRefundRequest
+    activeRefundRequest?.let { request ->
+        PrintRefundRequestDialog(
+            request = request,
+            onDismiss = { refundingId = null },
+            onSubmitted = { message ->
+                acceptedMessage = message
+                refundingId = null
             },
         )
     }
@@ -281,6 +311,113 @@ fun PrintingHistoryScreen(
                                     }
                                 },
                             )
+                            if (printCanRequestRefund(request)) {
+                                PortalButton(
+                                    text = "Request refund",
+                                    onClick = { refundingId = request.id },
+                                    variant = PortalButtonVariant.Secondary,
+                                    leadingIcon = Lucide.RotateCcw,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            request.openRefundId?.let { openId ->
+                                val holdMsg = if (request.openRefundStatus.equals("Approved", ignoreCase = true)) {
+                                    "Refund approved — awaiting payout. Your print job remains paused."
+                                } else {
+                                    "Refund requested — your print job is paused while the Librarian reviews your request."
+                                }
+                                ElmsBanner(
+                                    message = holdMsg,
+                                    tone = ElmsBannerTone.Warning,
+                                    actionLabel = if (request.openRefundStatus.equals("Requested", ignoreCase = true) && !refundActionBusy) {
+                                        "Cancel refund request"
+                                    } else {
+                                        null
+                                    },
+                                    onAction = if (request.openRefundStatus.equals("Requested", ignoreCase = true) && !refundActionBusy) {
+                                        {
+                                            refundActionBusy = true
+                                            actionError = null
+                                            scope.launch {
+                                                try {
+                                                    repository.cancelPrintingRefund(openId)
+                                                    acceptedMessage = "Refund request cancelled. Your print job can now proceed."
+                                                } catch (cancelled: CancellationException) {
+                                                    throw cancelled
+                                                } catch (error: Exception) {
+                                                    actionError = userFacingMessage(error, "Unable to cancel refund request.")
+                                                } finally {
+                                                    refundActionBusy = false
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                )
+                            }
+                            if (request.latestRefundStatus.equals("Completed", ignoreCase = true) && request.latestRefundId != null) {
+                                val refundId = request.latestRefundId
+                                val refNum = request.latestRefundNumber?.let { " ($it)" }.orEmpty()
+                                val refundedAmt = formatPeso(request.refundedAmount ?: request.totalCost)
+                                val methodLabel = request.latestRefundMethod ?: "library counter"
+                                ElmsBanner(
+                                    message = "Refund completed$refNum · $refundedAmt returned via $methodLabel.",
+                                    tone = ElmsBannerTone.Success,
+                                )
+                                val refundPdfKey = "refund-pdf-$refundId"
+                                PortalButton(
+                                    text = if (downloadingId == refundPdfKey) "Preparing PDF…" else "Download refund record (PDF)",
+                                    variant = PortalButtonVariant.Secondary,
+                                    leadingIcon = Lucide.Download,
+                                    enabled = downloadingId == null,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        downloadingId = refundPdfKey
+                                        actionError = null
+                                        scope.launch {
+                                            try {
+                                                val bytes = repository.loadPrintingRefundPdf(refundId)
+                                                val name = (request.latestRefundNumber ?: "printing-refund").replace(Regex("[^A-Za-z0-9-]+"), "-") + ".pdf"
+                                                sharePdf(context, bytes, name, "Share refund record PDF")
+                                            } catch (cancelled: CancellationException) {
+                                                throw cancelled
+                                            } catch (error: Exception) {
+                                                actionError = userFacingMessage(error, "Unable to download refund record PDF.")
+                                            } finally {
+                                                downloadingId = null
+                                            }
+                                        }
+                                    },
+                                )
+                                if (request.latestRefundHasProof) {
+                                    val refundProofKey = "refund-proof-$refundId"
+                                    PortalButton(
+                                        text = if (downloadingId == refundProofKey) "Preparing PNG…" else "Download GCash refund proof",
+                                        variant = PortalButtonVariant.Secondary,
+                                        leadingIcon = Lucide.Download,
+                                        enabled = downloadingId == null,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = {
+                                            downloadingId = refundProofKey
+                                            actionError = null
+                                            scope.launch {
+                                                try {
+                                                    val bytes = repository.loadPrintingRefundProofPng(refundId)
+                                                    val name = (request.latestRefundNumber ?: "printing-refund").replace(Regex("[^A-Za-z0-9-]+"), "-") + "-proof.png"
+                                                    shareImagePng(context, bytes, name, "Share GCash refund proof")
+                                                } catch (cancelled: CancellationException) {
+                                                    throw cancelled
+                                                } catch (error: Exception) {
+                                                    actionError = userFacingMessage(error, "Unable to download GCash refund proof.")
+                                                } finally {
+                                                    downloadingId = null
+                                                }
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                             if (request.canCancel) {
                                 PortalButton(
                                     text = if (cancellingId == request.id) "Cancelling…" else "Cancel request",

@@ -9,7 +9,10 @@ import com.example.stismartlib.data.models.PageFinding
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.data.pageListText
+import com.example.stismartlib.data.normalizePreferredPaymentMethod
+import com.example.stismartlib.data.printCanRequestRefund
 import com.example.stismartlib.data.printCostCentavos
+import com.example.stismartlib.data.validatePrintingRefundInput
 import com.example.stismartlib.data.printDueAmount
 import com.example.stismartlib.data.printPayEligible
 import com.example.stismartlib.data.printPayTarget
@@ -138,5 +141,23 @@ class PrintingPaymentRulesTest {
     @Test
     fun reviewNoteUsesCurlyApostrophe() {
         assertEquals("Staff will verify the pages. You\u2019ll review and accept the final price before paying.", PRINT_REVIEW_NOTE)
+    }
+
+    @Test
+    fun printRefundEligibilityAndValidationMatchWeb() {
+        assertEquals("Cash", normalizePreferredPaymentMethod("cash"))
+        assertEquals("Online", normalizePreferredPaymentMethod("GCash"))
+
+        assertTrue(printCanRequestRefund(row(payment = "Paid", job = PrintStatus.PENDING).copy(amountPaid = 10.0)))
+        assertFalse(printCanRequestRefund(row(payment = "Unpaid", job = PrintStatus.PENDING)))
+        assertFalse(printCanRequestRefund(row(payment = "Paid", job = PrintStatus.PRINTING).copy(amountPaid = 10.0)))
+        assertFalse(printCanRequestRefund(row(payment = "Paid", job = PrintStatus.PENDING).copy(amountPaid = 10.0, openRefundId = "ref-1")))
+        assertFalse(printCanRequestRefund(row(payment = "Refunded", job = PrintStatus.PENDING).copy(amountPaid = 10.0)))
+
+        assertNull(validatePrintingRefundInput("Cash", "Uploaded the wrong document version"))
+        assertTrue(validatePrintingRefundInput("Cash", "too short") != null)
+        assertTrue(validatePrintingRefundInput("GCash", "Uploaded the wrong document version", "", "09171234567") != null)
+        assertTrue(validatePrintingRefundInput("GCash", "Uploaded the wrong document version", "Juan", "12345") != null)
+        assertNull(validatePrintingRefundInput("GCash", "Uploaded the wrong document version", "Juan", "+63 917 123 4567"))
     }
 }

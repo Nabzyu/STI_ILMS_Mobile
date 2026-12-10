@@ -383,6 +383,15 @@ data class PrintRequest(
     val pageFindings: List<PageFinding> = emptyList(),
     val balance: Double? = null,
     val preferredPaymentMethod: String = "Online",
+    val pendingGcashSubmissionId: String? = null,
+    val openRefundId: String? = null,
+    val openRefundStatus: String? = null,
+    val latestRefundId: String? = null,
+    val latestRefundStatus: String? = null,
+    val latestRefundNumber: String? = null,
+    val latestRefundMethod: String? = null,
+    val latestRefundHasProof: Boolean = false,
+    val refundedAmount: Double? = null,
     val localPaymentId: String? = null,
     val printReceiptId: Int? = null,
     val receiptNumber: String? = null,
@@ -392,6 +401,26 @@ data class PrintRequest(
         get() = status == PrintStatus.PENDING &&
             paymentStatus.equals("Unpaid", ignoreCase = true)
 }
+
+/** Borrower-visible printing refund record (`print_payment_refunds`, `main` migration 093). */
+data class PrintingRefund(
+    val refundId: String,
+    val refundNumber: String?,
+    val requestId: Int,
+    val refundMethod: String,
+    val refundAmountPhp: Double,
+    val reason: String,
+    val recipientGcashName: String?,
+    val recipientGcashMobileMasked: String?,
+    val refundStatus: String,
+    val reviewNote: String?,
+    val completionNote: String?,
+    val gcashRefundReference: String?,
+    val hasProofImage: Boolean,
+    val version: Int,
+    val createdAt: String?,
+    val updatedAt: String?,
+)
 
 data class PrintQuote(
     val pageCount: Int,

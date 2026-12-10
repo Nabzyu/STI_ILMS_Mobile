@@ -269,4 +269,57 @@ class PrintingPaymentContractTest {
         assertFalse("Concurrent reader or snapshot observer saw an empty printHistory list during refresh", observedEmpty.get())
         assertEquals(listOf("42"), repository.printHistory.map { it.id })
     }
+
+    @Test
+    fun printingRefundRequestCancelPdfAndProofFollowMainContract() = runBlocking {
+        val refundId = "77777777-8888-4999-8aaa-bbbbbbbbbbbb"
+        val requestKey = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+        override = { request ->
+            when (request.url.encodedPath) {
+                "/api/v1/printing/requests/42/refund-request" -> 201 to """{
+                    "success":true,
+                    "data":{"refundId":"$refundId","requestId":42,"refundMethod":"GCash","refundAmountPhp":12.5,
+                            "reason":"Uploaded wrong version of file","recipientGcashName":"Juan Dela Cruz",
+                            "recipientGcashMobileMasked":"0917 ••• 6315","refundStatus":"Requested","version":1}
+                }"""
+                "/api/v1/printing/refunds/$refundId/cancel" -> 200 to """{
+                    "success":true,
+                    "data":{"refundId":"$refundId","requestId":42,"refundMethod":"GCash","refundAmountPhp":12.5,
+                            "reason":"Uploaded wrong version of file","refundStatus":"Cancelled","version":2}
+                }"""
+                "/api/v1/printing/refunds/$refundId/pdf" -> 200 to "%PDF-1.4"
+                "/api/v1/printing/refunds/$refundId/proof-image" -> 200 to "PNGPROOF"
+                else -> null
+            }
+        }
+
+        // Validation guards make zero HTTP requests.
+        assertTrue(
+            runCatching {
+                repository.requestPrintingRefund("42", "Cash", "short", null, null, requestKey)
+            }.exceptionOrNull() is ApiException,
+        )
+        assertTrue(requests.isEmpty())
+
+        val created = repository.requestPrintingRefund(
+            requestId = "42",
+            refundMethod = "GCash",
+            reason = "Uploaded wrong version of file",
+            recipientGcashName = "Juan Dela Cruz",
+            recipientGcashMobile = "+63 917 123 6315",
+            requestKey = requestKey,
+        )
+        assertEquals(refundId, created.refundId)
+        assertEquals("Requested", created.refundStatus)
+        val body = onlyPostBody("/api/v1/printing/requests/42/refund-request")
+        assertEquals("GCash", body["refundMethod"].asString)
+        assertEquals("09171236315", body["recipientGcashMobile"].asString)
+        assertEquals(requestKey, body["requestKey"].asString)
+
+        val cancelled = repository.cancelPrintingRefund(refundId)
+        assertEquals("Cancelled", cancelled.refundStatus)
+
+        assertEquals("%PDF-1.4", String(repository.loadPrintingRefundPdf(refundId)))
+        assertEquals("PNGPROOF", String(repository.loadPrintingRefundProofPng(refundId)))
+    }
 }

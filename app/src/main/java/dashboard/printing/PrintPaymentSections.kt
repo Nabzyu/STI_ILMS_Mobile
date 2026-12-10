@@ -28,29 +28,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
+import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Smartphone
+import com.composables.icons.lucide.User
 import com.example.stismartlib.data.PRINT_REVIEW_NOTE
 import com.example.stismartlib.data.models.PageFinding
 import com.example.stismartlib.data.models.PrintBill
 import com.example.stismartlib.data.models.PrintRequest
+import com.example.stismartlib.data.normalizePhMobile
 import com.example.stismartlib.data.pageListText
 import com.example.stismartlib.data.printBillRows
 import com.example.stismartlib.data.printReviewHeading
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.data.validatePrintingRefundInput
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
+import com.example.stismartlib.ui.components.ElmsPillTab
 import com.example.stismartlib.ui.components.PortalButton
+import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.format.formatPeso
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 private const val ACCEPTED_MESSAGE = "Price accepted. Payment options are now available."
 
@@ -176,6 +186,115 @@ fun ConfirmFinalPriceDialog(request: PrintRequest, onDismiss: () -> Unit, onAcce
                 colors = ButtonDefaults.textButtonColors(contentColor = linkInk()),
                 onClick = onDismiss,
             ) { Text("Close") }
+        },
+    )
+}
+
+/** Borrower record-only printing refund dialog matching web `PrintRefundRequestDialog`. */
+@Composable
+fun PrintRefundRequestDialog(
+    request: PrintRequest,
+    onDismiss: () -> Unit,
+    onSubmitted: (String) -> Unit,
+) {
+    val repository = rememberLibraryRepository()
+    val scope = rememberCoroutineScope()
+    val requestKey = rememberSaveable(request.id) { UUID.randomUUID().toString() }
+
+    var method by rememberSaveable(request.id) { mutableStateOf("Cash") }
+    var gcashName by rememberSaveable(request.id) { mutableStateOf(repository.session.userName) }
+    var gcashMobile by rememberSaveable(request.id) { mutableStateOf("") }
+    var reason by rememberSaveable(request.id) { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    val refundable = if (request.amountPaid > 0.0) request.amountPaid else request.totalCost
+    val validationError = validatePrintingRefundInput(method, reason, gcashName, gcashMobile)
+
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text("Request a printing refund") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Text("Print request #${request.id} · ${request.fileName}", fontWeight = FontWeight.SemiBold)
+                Text("Refundable amount: ${formatPeso(refundable)}", fontWeight = FontWeight.Bold)
+                Text(
+                    "Your print job will pause immediately while the Librarian reviews your refund request.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                )
+                error?.let { ElmsBanner(message = it, tone = ElmsBannerTone.Error) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ElmsPillTab("Cash at counter", method == "Cash", { if (!busy) method = "Cash" })
+                    ElmsPillTab("GCash refund", method == "GCash", { if (!busy) method = "GCash" })
+                }
+                if (method == "GCash") {
+                    PortalField(
+                        label = "Recipient GCash name",
+                        value = gcashName,
+                        onValueChange = { gcashName = it.take(120); error = null },
+                        placeholder = "Name registered on your GCash account",
+                        leadingIcon = Lucide.User,
+                    )
+                    PortalField(
+                        label = "Recipient GCash mobile",
+                        value = gcashMobile,
+                        onValueChange = { gcashMobile = normalizePhMobile(it); error = null },
+                        placeholder = "09171234567",
+                        leadingIcon = Lucide.Smartphone,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    )
+                }
+                PortalField(
+                    label = "Reason for refund (min. 10 characters)",
+                    value = reason,
+                    onValueChange = { reason = it.take(1000); error = null },
+                    placeholder = "Explain why you are requesting a refund",
+                    leadingIcon = Lucide.FileText,
+                    singleLine = false,
+                    minLines = 3,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !busy && validationError == null,
+                colors = ButtonDefaults.textButtonColors(contentColor = linkInk()),
+                onClick = {
+                    if (busy || validationError != null) return@TextButton
+                    busy = true
+                    error = null
+                    scope.launch {
+                        try {
+                            repository.requestPrintingRefund(
+                                requestId = request.id,
+                                refundMethod = method,
+                                reason = reason,
+                                recipientGcashName = if (method == "GCash") gcashName else null,
+                                recipientGcashMobile = if (method == "GCash") gcashMobile else null,
+                                requestKey = requestKey,
+                            )
+                            onSubmitted("Refund request submitted. Your print job is paused until reviewed.")
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            error = userFacingMessage(failure, "Your refund request could not be submitted.")
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+            ) { Text(if (busy) "Submitting…" else "Submit refund request") }
+        },
+        dismissButton = {
+            TextButton(
+                enabled = !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = linkInk()),
+                onClick = onDismiss,
+            ) { Text("Cancel") }
         },
     )
 }

@@ -123,9 +123,22 @@ class PrintingContractTest {
                 "quoted_mono_rate" to "200",
                 "quoted_color_rate" to "500",
                 "optional_notes" to "staple please",
+                "preferred_payment_method" to "Online",
             ),
             fields,
         )
+    }
+
+    @Test
+    fun submitCanChoosePayAtCounterCash() {
+        val quote = quote()
+        sent.clear()
+
+        runBlocking { repository.submitPrint(1, "Monochrome", "A4", quote, "", preferredPaymentMethod = "Cash") }
+
+        val (path, fields) = sent.first()
+        assertEquals("/api/v1/printing/requests", path)
+        assertEquals("Cash", fields["preferred_payment_method"])
     }
 
     @Test
