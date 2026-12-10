@@ -189,7 +189,7 @@ class WebParitySmallGapsTest {
     }
 
     @Test
-    fun fineRowKeepsAssessedPaidPlusAdjustedAndBalance() {
+    fun fineRowKeepsAssessedPaidAdjustedAndBalance() {
         val json = """{"items":[{"id":"OVD-1","type":"Overdue","title":"Book A","reason":"2 days late",
             "assessed":50,"paid":20,"adjusted":5,"balance":25,"status":"Unpaid","occurredAt":"2026-11-01T08:00:00Z"}]}"""
 
@@ -197,7 +197,8 @@ class WebParitySmallGapsTest {
 
         assertEquals("Overdue", fine.type)
         assertEquals(50.0, fine.assessed, 0.001)
-        assertEquals(25.0, fine.paid, 0.001)
+        assertEquals(20.0, fine.paid, 0.001)
+        assertEquals(5.0, fine.adjusted, 0.001)
         assertEquals(25.0, fine.amount, 0.001)
         assertEquals(FineStatus.UNPAID, fine.paymentStatus)
         assertEquals("Book A", fine.bookTitle)

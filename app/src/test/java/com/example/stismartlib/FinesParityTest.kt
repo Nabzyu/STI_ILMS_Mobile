@@ -101,6 +101,7 @@ class FinesParityTest {
 
         val first = repository.fines.first()
         assertEquals("Overdue fine", first.typeLabel)
+        assertEquals(40.0, first.paid, 0.0)
         assertEquals(10.0, first.adjusted, 0.0)
         assertEquals("Partially Paid", first.statusLabel)
         assertEquals("2026-11-20T02:26:00.000Z", first.occurredAt)

@@ -194,7 +194,7 @@ data class FineRecord(
     val paymentDate: String?,
     val type: String = "",
     val assessed: Double = amount,
-    /** Paid plus adjusted, as the web Paid column. */
+    /** The server's payments only, as the web "Payments applied" column; waivers are in [adjusted]. */
     val paid: Double = 0.0,
     val adjusted: Double = 0.0,
     val balance: Double = 0.0,

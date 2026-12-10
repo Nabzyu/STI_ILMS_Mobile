@@ -580,7 +580,7 @@ internal fun FineObligationDto.toFineRecord(): FineRecord {
         paymentDate = null,
         type = type.orEmpty(),
         assessed = assessed ?: balance ?: 0.0,
-        paid = (paid ?: 0.0) + (adjusted ?: 0.0),
+        paid = paid ?: 0.0,
         adjusted = adjusted ?: 0.0,
         balance = balance ?: 0.0,
         typeLabel = typeLabel ?: type.orEmpty(),
