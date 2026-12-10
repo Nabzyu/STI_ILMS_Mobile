@@ -3,6 +3,7 @@ package com.example.stismartlib
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
@@ -16,6 +17,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 
 /** PAY-04: the Transactions list contract against the fake server; no real network calls. */
@@ -37,7 +42,7 @@ class TransactionsContractTest {
         override = { null }
         ApiClient.apiOverride = routedLibraryApi(
             onRequest = { requests.add("${it.method} ${it.url.encodedPath}${it.url.encodedQuery?.let { q -> "?$q" }.orEmpty()}") },
-            reply = { override(it) ?: (200 to page(1, 2, listOf(onlineRow("t-1"), onsiteRow("t-2")))) },
+            reply = { override(it) ?: defaultReply(it) },
         )
     }
 
@@ -59,6 +64,14 @@ class TransactionsContractTest {
          "method":"Cash","status":"Issued","date":null,"amountCentavos":5000,
          "principalCentavos":5000,"feeCentavos":0,"receiptId":42,"payment":null}
     """.trimIndent()
+
+    private fun defaultReply(request: Request): Pair<Int, String> = when (request.url.encodedPath) {
+        "/api/v1/user/payments/sync" -> 200 to """{"success":true,"data":{"checked":0,"failed":0}}"""
+        else -> when (request.url.queryParameter("page")) {
+            "2" -> 200 to page(2, 12, listOf(onsiteRow("t-2"), onsiteRow("t-3")))
+            else -> 200 to page(1, 12, listOf(onlineRow("t-1"), onsiteRow("t-2")))
+        }
+    }
 
     private fun page(page: Int, limit: Int, rows: List<String>, total: Int = 13) =
         """{"success":true,"data":{"items":[${rows.joinToString(",")}],"pagination":{"page":$page,"limit":$limit,"total":$total}}}"""
@@ -105,5 +118,118 @@ class TransactionsContractTest {
         assertEquals(0, repository.transactionsTotal)
         assertEquals("all|", repository.transactionsFilter.key)
         assertNull(repository.transactionsError)
+    }
+
+    @Test
+    fun loadMoreAppendsDropsRepeatedIdsAndStopsOnTheLastPage() = runBlocking {
+        repository.loadTransactions()
+        assertTrue(repository.transactionsCursor.hasMore)
+
+        repository.loadMoreTransactions()
+
+        assertEquals(listOf("t-1", "t-2", "t-3"), repository.transactions.map { it.id })
+        assertFalse(repository.transactionsCursor.hasMore)
+        assertEquals(2, repository.transactionsCursor.page)
+        requests.clear()
+        repository.loadMoreTransactions()
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun changingTheFilterReplacesTheListFromPageOne() = runBlocking {
+        repository.loadTransactions()
+        repository.loadMoreTransactions()
+        requests.clear()
+
+        repository.loadTransactions(TransactionFilter("Online", "OR-1"))
+
+        assertEquals(
+            listOf("GET /api/v1/user/payments/transactions?channel=Online&search=OR-1&page=1"),
+            requests.toList(),
+        )
+        assertEquals(listOf("t-1", "t-2"), repository.transactions.map { it.id })
+        assertEquals("Online|OR-1", repository.transactionsCursor.query)
+        assertEquals("Online|OR-1", repository.transactionsFilter.key)
+    }
+
+    @Test
+    fun loadMoreIsIgnoredWhileTheFilterDiffersFromTheLoadedOne() = runBlocking {
+        repository.loadTransactions()
+        repository.setTransactionsFilter(TransactionFilter("Onsite", ""))
+        requests.clear()
+
+        repository.loadMoreTransactions()
+
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun syncRunsBeforeTheListOnlyWhenAsked() = runBlocking {
+        repository.loadTransactions(syncFirst = true)
+        assertEquals(
+            listOf(
+                "POST /api/v1/user/payments/sync",
+                "GET /api/v1/user/payments/transactions?channel=all&search=&page=1",
+            ),
+            requests.toList(),
+        )
+
+        requests.clear()
+        repository.loadTransactions()
+        repository.loadMoreTransactions()
+        repository.loadTransactions(TransactionFilter("Online", ""))
+        assertTrue(requests.toString(), requests.none { it.startsWith("POST ") })
+    }
+
+    @Test
+    fun aSlowerOlderLoadNeverOverwritesANewerOne() {
+        val aStarted = CountDownLatch(1)
+        val aRelease = CountDownLatch(1)
+        override = { request ->
+            if (request.url.queryParameter("search") == "old") {
+                aStarted.countDown()
+                aRelease.await(10, TimeUnit.SECONDS)
+                200 to page(1, 12, listOf(onlineRow("old-1")), total = 1)
+            } else {
+                null
+            }
+        }
+        runBlocking {
+            val a = launch(Dispatchers.Default) {
+                runCatching { repository.loadTransactions(TransactionFilter("all", "old")) }
+            }
+            assertTrue(aStarted.await(10, TimeUnit.SECONDS))
+            repository.loadTransactions(TransactionFilter("all", "new"))
+            aRelease.countDown()
+            a.join()
+        }
+
+        assertEquals(listOf("t-1", "t-2"), repository.transactions.map { it.id })
+        assertEquals("all|new", repository.transactionsCursor.query)
+    }
+
+    @Test
+    fun aLateReplyAfterLogoutLeavesTheListEmpty() {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        override = { request ->
+            if (request.url.encodedPath.endsWith("/transactions")) {
+                started.countDown()
+                release.await(10, TimeUnit.SECONDS)
+                200 to page(1, 12, listOf(onlineRow("late-1")))
+            } else {
+                null
+            }
+        }
+        runBlocking {
+            val job = launch(Dispatchers.Default) { runCatching { repository.loadTransactions() } }
+            assertTrue(started.await(10, TimeUnit.SECONDS))
+            repository.logout()
+            release.countDown()
+            job.join()
+        }
+
+        assertTrue(repository.transactions.isEmpty())
+        assertEquals(0, repository.transactionsCursor.page)
     }
 }

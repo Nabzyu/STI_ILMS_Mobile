@@ -3,6 +3,7 @@ package com.example.stismartlib.data
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentOptions
 import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.ui.format.formatPeso
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -204,3 +205,20 @@ suspend fun runPaymentAutoChecks(
         }
     }
 }
+
+private const val DEFAULT_TRANSACTIONS_LIMIT = 12
+private const val MAX_TRANSACTIONS_SEARCH = 120
+private val TRANSACTION_CHANNELS = setOf("all", "Online", "Onsite")
+
+/** Page count for the Transactions list; at least 1, Long arithmetic, limit falls back to the server's 12. */
+fun transactionPageCount(total: Int?, limit: Int?): Int {
+    val size = (limit?.takeIf { it > 0 } ?: DEFAULT_TRANSACTIONS_LIMIT).toLong()
+    val rows = (total ?: 0).coerceAtLeast(0).toLong()
+    return maxOf(1L, (rows + size - 1L) / size).toInt()
+}
+
+/** Unknown channel becomes "all"; search is cut to the web's 120-character limit and not trimmed. */
+fun normalizedTransactionFilter(filter: TransactionFilter): TransactionFilter = TransactionFilter(
+    channel = filter.channel.takeIf { it in TRANSACTION_CHANNELS } ?: "all",
+    search = filter.search.take(MAX_TRANSACTIONS_SEARCH),
+)

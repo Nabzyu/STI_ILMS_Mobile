@@ -118,6 +118,9 @@ class LogoutClearsStateTest {
             "optionsByTarget\$delegate",
             "activeResult\$delegate",
             "succeededReloadedIds\$delegate",
+            "transactions",
+            "transactionsCursor\$delegate",
+            "transactionsFilter\$delegate",
         ).forEach { assertTrue("guard did not find $it", it in names) }
     }
 

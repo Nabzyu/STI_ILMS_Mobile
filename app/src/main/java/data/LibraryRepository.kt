@@ -307,6 +307,10 @@ class LibraryRepository(
         syncFirst: Boolean = false,
     ) = payments.loadTransactions(filter, pages, syncFirst)
 
+    fun setTransactionsFilter(filter: TransactionFilter) = payments.setTransactionsFilter(filter)
+
+    suspend fun loadMoreTransactions() = payments.loadMoreTransactions()
+
     /** Preview / demo seed; not used by production API flows. */
     internal fun applyPreviewTransactions(
         rows: List<PaymentTransaction>,

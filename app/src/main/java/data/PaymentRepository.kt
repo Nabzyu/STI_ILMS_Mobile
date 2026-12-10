@@ -24,8 +24,6 @@ import com.example.stismartlib.network.dto.TransactionDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlin.math.ceil
-import kotlin.math.max
 
 /**
  * The signed-in account's online payment options cache, active payment result, and checkout/check/
@@ -48,6 +46,7 @@ class PaymentRepository(
     var transactionsTotal by mutableStateOf(0)
         private set
     var transactionsFilter by mutableStateOf(TransactionFilter())
+        @JvmName("assignTransactionsFilter")
         private set
     var transactionsError by mutableStateOf<String?>(null)
         private set
@@ -138,7 +137,7 @@ class PaymentRepository(
         syncFirst: Boolean = false,
     ) = withContext(Dispatchers.IO) {
         if (!auth.session.isAuthenticated) return@withContext
-        val wanted = filter
+        val wanted = normalizedTransactionFilter(filter)
         val generation = synchronized(auth.sessionWriteLock) {
             transactionsFilter = wanted
             ++transactionsGeneration
@@ -151,7 +150,7 @@ class PaymentRepository(
                     val data = ApiClient.unwrap(ApiClient.api.paymentTransactions(wanted.channel, wanted.search, page))
                     total = data.pagination?.total ?: 0
                     val rows = data.items.orEmpty().mapNotNull { it.toPaymentTransaction() }
-                    rows to max(1, ceil(total / 12.0).toInt())
+                    rows to transactionPageCount(total, data.pagination?.limit)
                 }
                 paged to total
             },
@@ -164,6 +163,33 @@ class PaymentRepository(
             transactions.addAll(rows)
             transactionsCursor = cursor.copy(query = wanted.key)
             transactionsTotal = total
+        }
+    }
+
+    /** Stores the normalized filter; it does not load by itself (the screen decides when). */
+    fun setTransactionsFilter(filter: TransactionFilter) {
+        synchronized(auth.sessionWriteLock) { transactionsFilter = normalizedTransactionFilter(filter) }
+    }
+
+    /** Appends the next Transactions page for the current filter; no-op on the last page. Never syncs. */
+    suspend fun loadMoreTransactions() = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) return@withContext
+        val from = transactionsCursor
+        val filter = transactionsFilter
+        if (!from.hasMore || from.query != filter.key) return@withContext
+        val next = from.next()
+        val generation = transactionsGeneration
+        auth.tracked(
+            fetch = { ApiClient.unwrap(ApiClient.api.paymentTransactions(filter.channel, filter.search, next.page)) },
+            setError = { if (generation == transactionsGeneration) transactionsError = it },
+            fallback = "Transactions could not load. Try again.",
+        ) { data ->
+            if (generation != transactionsGeneration || transactionsCursor != from) return@tracked
+            val rows = data.items.orEmpty().mapNotNull { it.toPaymentTransaction() }
+            transactions.addAll(newItems(transactions, rows) { it.id })
+            val total = data.pagination?.total ?: transactionsTotal
+            transactionsTotal = total
+            transactionsCursor = next.copy(totalPages = transactionPageCount(total, data.pagination?.limit))
         }
     }
 
