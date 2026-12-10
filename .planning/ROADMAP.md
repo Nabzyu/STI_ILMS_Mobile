@@ -204,7 +204,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 13. Screen Content and Live Status Parity | 9/9 | Complete    | 2026-12-10 |
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
 | 15. Online Payments | 5/5 | In Progress | - |
-| 16. Printing Payment, Transactions and Refunds | 5/8 | In Progress | - |
+| 16. Printing Payment, Transactions and Refunds | 6/8 | In Progress | - |
 | 17. Floor Plan Map | 3/3 | In Progress | - |
 
 ### Phase 7: Mobile Session Refresh Token
@@ -450,7 +450,7 @@ Plans:
   3. A Transactions screen lists the student's payments with amount, status, date and receipt, like the web's `UserPaymentsPage`
   4. A student can request a refund for an eligible payment and sees each refund request's status, like `RefundRequestDialog` and `RefundRequestsNotice`
   5. Read-only checks confirm production mounts the transactions and refund-request routes before they are wired. Print submits, payments and refund requests are verified against the fake server and the gateway's test mode only, never on production
-**Plans**: 5/8 plans executed
+**Plans**: 6/8 plans executed
 
 Plans:
 **Wave 1**
@@ -469,7 +469,7 @@ Plans:
 - [x] 16-05-PLAN.md — Transactions screen, drawer item after Fines, PaymentResult back links, Fines link, previews and Pixel_5 captures (PAY-04)
 
 **Wave 6**
-- [ ] 16-06-PLAN.md — Refund dialog (not dismissible while busy, one single-flight lock), refund request list with withdraw, refund history, previews and Pixel_5 captures (PAY-06)
+- [x] 16-06-PLAN.md — Refund dialog (not dismissible while busy, one single-flight lock), refund request list with withdraw, refund history, previews and Pixel_5 captures (PAY-06)
 
 **Wave 7**
 - [ ] 16-07-PLAN.md — Printing history Pay, View payment and View transaction, final-price confirmation, pay-later notice, web print form wording, previews and Pixel_5 captures (PRT-01, PRT-02)
