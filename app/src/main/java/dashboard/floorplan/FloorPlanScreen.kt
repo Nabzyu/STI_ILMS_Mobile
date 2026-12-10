@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -252,6 +253,11 @@ private fun ZoomableFloorPlan(imageUrl: String, modifier: Modifier = Modifier) {
     var size by remember { mutableStateOf(IntSize.Zero) }
     // Dark theme only: a light backing keeps the plan readable; the image itself is never recolored.
     val backing = if (isAppDarkTheme()) LightSurface else Color.Transparent
+    // The app has no Surface around this screen, so an uncoloured IconButton icon is black and vanishes in dark theme.
+    val iconColors = IconButtonDefaults.iconButtonColors(
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+    )
     val context = LocalContext.current
     val request = remember(imageUrl) { ImageRequest.Builder(context).data(imageUrl).size(MAX_DECODE_PX).build() }
     // Keep the zoomed image covering the frame: pan at most half the extra width/height.
@@ -281,6 +287,7 @@ private fun ZoomableFloorPlan(imageUrl: String, modifier: Modifier = Modifier) {
             IconButton(
                 onClick = { zoomBy(ZOOM_STEP) },
                 enabled = canZoomIn(scale),
+                colors = iconColors,
                 modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
             ) {
                 Icon(Lucide.Plus, contentDescription = "Zoom in")
@@ -288,6 +295,7 @@ private fun ZoomableFloorPlan(imageUrl: String, modifier: Modifier = Modifier) {
             IconButton(
                 onClick = { zoomBy(1f / ZOOM_STEP) },
                 enabled = canZoomOut(scale),
+                colors = iconColors,
                 modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
             ) {
                 Icon(Lucide.Minus, contentDescription = "Zoom out")
