@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 current_phase: 17
 current_phase_name: Floor Plan Map
 current_plan: 3
-status: executing
-stopped_at: Completed 17-02-PLAN.md
-last_updated: "2026-12-10T03:38:05.065Z"
+status: verifying
+stopped_at: Completed 17-03-PLAN.md
+last_updated: "2026-12-10T03:54:32.216Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 17 execution started
-state_head: 6798a326ddca7dc607a860ea95d11b22174aa2ef
+state_head: 5b84b631c070ebe570563aa51735b48d915cd082
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 79
-  completed_plans: 76
+  completed_plans: 77
   percent: 35
 ---
 
@@ -32,7 +32,7 @@ Current Plan: 3
 Total Plans in Phase: 3
 Phase: 17 (Floor Plan Map) — EXECUTING
 Plan: 3 of 3
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-10 — Phase 17 execution started
 
 Progress: [████░░░░░░] 35%
@@ -124,6 +124,7 @@ Progress: [████░░░░░░] 35%
 | Phase 15 P05 | ~36min | 2 tasks | 3 files |
 | Phase 17 P01 | 15min | 2 tasks | 3 files |
 | Phase 17 P02 | 2 sessions | 2 tasks | 2 files |
+| Phase 17 P03 | 2 sessions | 3 tasks | 3 files |
 
 ## Accumulated Context
 
@@ -203,6 +204,8 @@ Recent decisions affecting current work:
 - [Phase 15]: 15-05: offline PreviewScaffold payment fixtures + 10 Light/Dark payment previews; Pixel_5 PreviewActivity Light/Dark/1.3x verification (16 required + 6 scrolled PNGs, zero production writes, clean teardown); 15-VALIDATION.md signed off (nyquist_compliant: true). Phase 15 plans 5/5 executed, awaiting verify-work
 - [Phase 17]: ZOOM_STEP 1.5x with snap zoom; LightSurface backing in dark theme only; Coil decode bounded at 2048 px
 - [Phase 17]: D-03 fired (26 published layout objects, 4 versions, no mounted route serves them); Ethan chose to continue; John note asks for a read-only Student/Faculty route for shelf coordinates
+- [Phase 17]: Zoom IconButtons use explicit onSurface content colors (screen has no Surface, default icon is black in dark theme)
+- [Phase 17]: Pinch, two-finger pan and double-tap not exercisable via adb; left as a human check for Ethan
 
 ### Roadmap Evolution
 
@@ -250,6 +253,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T03:38:01.970Z
-Stopped at: Completed 17-02-PLAN.md
+Last session: 2026-12-10T03:54:28.391Z
+Stopped at: Completed 17-03-PLAN.md
 Resume file: None

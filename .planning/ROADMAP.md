@@ -205,7 +205,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
 | 15. Online Payments | 5/5 | In Progress | - |
 | 16. Printing Payment, Transactions and Refunds | 0/TBD | Not started | - |
-| 17. Floor Plan Map | 2/3 | In Progress | - |
+| 17. Floor Plan Map | 3/3 | In Progress | - |
 
 ### Phase 7: Mobile Session Refresh Token
 
@@ -445,7 +445,7 @@ Plans:
   2. The floor plan screen shows the same floor image as the web, readable on a phone in light and dark theme
   3. "View location" on a book opens the floor plan with that book's shelf highlighted, as the web's `ViewLocationButton` does
   4. A book with no coordinates falls back to today's text location, with no empty or broken map
-**Plans**: 2/3 plans executed
+**Plans**: 3/3 plans executed
 
 Plans:
 **Wave 1**
@@ -453,5 +453,5 @@ Plans:
 - [x] 17-02-PLAN.md — Read-only checks D-03 (a) server source and (b) SELECT-only SQL in `17-CHECKS.md` with the stop rule, and the untracked FOR-JOHN coordinates note (MAP-01, MAP-02)
 
 **Wave 2** *(blocked on Wave 1 completion)*
-- [ ] 17-03-PLAN.md — PreviewActivity renders in light, dark, 1.3x and API 26, Ethan signs in, production smoke test D-03 (c), teardown, validation sign-off (MAP-01, MAP-02)
+- [x] 17-03-PLAN.md — PreviewActivity renders in light, dark, 1.3x and API 26, Ethan signs in, production smoke test D-03 (c), teardown, validation sign-off (MAP-01, MAP-02)
 **UI hint**: yes
