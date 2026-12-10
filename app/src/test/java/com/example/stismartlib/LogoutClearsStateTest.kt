@@ -4,6 +4,10 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
+import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.PaymentOptions
+import com.example.stismartlib.data.models.PaymentOptionsState
+import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
@@ -28,7 +32,8 @@ class LogoutClearsStateTest {
     private fun repository() = LibraryRepository(FakeSessionStore(), clock = { 0L })
 
     /** Every object that declares session-scoped Compose state; add each new feature repository here. */
-    private fun owners(repo: LibraryRepository): List<Any> = listOf(repo, repo.auth, repo.profileRepository, repo.printing, repo.lists, repo.catalog, repo.push)
+    private fun owners(repo: LibraryRepository): List<Any> =
+        listOf(repo, repo.auth, repo.profileRepository, repo.printing, repo.lists, repo.catalog, repo.push, repo.payments)
 
     /** A Compose state field; [get] reads it from the one owner whose class declares it. */
     private inner class StateField(val reflected: Field) {
@@ -103,8 +108,17 @@ class LogoutClearsStateTest {
     fun guardFindsTheRepositoryState() {
         val names = stateFields().map { it.name }
         assertTrue("found only ${names.size} state fields", names.size >= 30)
-        listOf("cart", "books", "notifications", "reservations", "isLoading\$delegate", "catalogViewer\$delegate")
-            .forEach { assertTrue("guard did not find $it", it in names) }
+        listOf(
+            "cart",
+            "books",
+            "notifications",
+            "reservations",
+            "isLoading\$delegate",
+            "catalogViewer\$delegate",
+            "optionsByTarget\$delegate",
+            "activeResult\$delegate",
+            "succeededReloadedIds\$delegate",
+        ).forEach { assertTrue("guard did not find $it", it in names) }
     }
 
     @Test
@@ -175,6 +189,71 @@ class LogoutClearsStateTest {
             assertNull(store.refreshToken())
             assertNull(store.accessExpiresAt())
             assertEquals(cookie, store.deviceCookie())
+        } finally {
+            ApiClient.apiOverride = null
+        }
+    }
+
+    @Test
+    fun sessionEndClearsPopulatedPaymentState() {
+        val paymentId = "11111111-2222-3333-4444-555555555555"
+        val key = PaymentTargetKey(PaymentKind.Fine, 12)
+        val previewOptions = PaymentOptions(
+            enabled = true,
+            isSample = true,
+            localPreview = true,
+            demoWalletEnabled = false,
+            paymentAllowed = true,
+            balanceCentavos = 10_000L,
+            methods = emptyList(),
+            active = null,
+        )
+
+        @Suppress("UNCHECKED_CAST")
+        fun succeededIds(repo: LibraryRepository): Set<String> {
+            val delegate = repo.payments.javaClass.getDeclaredField("succeededReloadedIds\$delegate")
+                .apply { isAccessible = true }
+                .get(repo.payments) as MutableState<Set<String>>
+            return delegate.value
+        }
+
+        fun populate(repo: LibraryRepository) {
+            repo.session = LibrarySession(isAuthenticated = true, accountId = 1, schoolId = "TEST0001")
+            repo.applyPreviewPayments(mapOf(key to PaymentOptionsState(options = previewOptions)))
+            runBlocking { repo.checkOrReadPayment(paymentId) }
+            assertEquals(1, repo.paymentOptionsByTarget.size)
+            assertEquals(paymentId, repo.activePaymentResult?.paymentId)
+            assertEquals(setOf(paymentId), succeededIds(repo))
+        }
+
+        val store = FakeSessionStore(signedInSession("token-a"))
+        ApiClient.initialize(store)
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            when (request.url.encodedPath) {
+                "/api/v1/user/payments/$paymentId/check" ->
+                    200 to """{"success":true,"data":{"paymentId":"$paymentId","kind":"Fine","targetId":12,"state":"Succeeded","remainingCentavos":0}}"""
+                "/api/v1/fines/me" -> 200 to """{"success":true,"data":{"items":[]}}"""
+                "/api/v1/fines/receipts", "/api/v1/user/service-charges", "/api/v1/printing/requests" ->
+                    200 to """{"success":true,"data":[]}"""
+                "/api/v1/clearance/me" -> 200 to """{"success":true,"data":{"status":"Cleared"}}"""
+                "/api/v1/borrow/cart-state" -> 200 to """{"success":true,"data":{"outstandingBalance":0}}"""
+                else -> 200 to """{"success":true,"data":{}}"""
+            }
+        }
+        try {
+            val viaLogout = LibraryRepository(FakeSessionStore(signedInSession("token-a")), clock = { 0L })
+            populate(viaLogout)
+            viaLogout.logout()
+            assertTrue(viaLogout.paymentOptionsByTarget.isEmpty())
+            assertNull(viaLogout.activePaymentResult)
+            assertTrue(succeededIds(viaLogout).isEmpty())
+
+            val viaServerEnd = LibraryRepository(FakeSessionStore(signedInSession("token-a")), clock = { 0L })
+            populate(viaServerEnd)
+            viaServerEnd.onServerSessionEnded("JWT_INVALID")
+            assertTrue(viaServerEnd.paymentOptionsByTarget.isEmpty())
+            assertNull(viaServerEnd.activePaymentResult)
+            assertTrue(succeededIds(viaServerEnd).isEmpty())
         } finally {
             ApiClient.apiOverride = null
         }

@@ -11,6 +11,10 @@ import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.PageCursor
 import com.example.stismartlib.data.models.ClearanceStanding
 import com.example.stismartlib.data.models.LibrarySession
+import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.PaymentOptions
+import com.example.stismartlib.data.models.PaymentOptionsState
+import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.support.FakeSessionStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -72,10 +76,25 @@ class LibraryRepositoryFacadeTest {
             recentHistory = emptyList(), recommendations = emptyList(),
         )
 
+        val paymentKey = PaymentTargetKey(PaymentKind.Fine, 12)
+        val paymentState = PaymentOptionsState(
+            options = PaymentOptions(
+                enabled = true,
+                isSample = true,
+                localPreview = true,
+                demoWalletEnabled = false,
+                paymentAllowed = true,
+                balanceCentavos = 5_000L,
+                methods = emptyList(),
+                active = null,
+            ),
+        )
+
         repository.applyPreviewPaging()
         repository.applyPreviewSchedule(schedule)
         repository.applyPreviewClearance(standing)
         repository.applyPreviewDashboard(dashboard)
+        repository.applyPreviewPayments(mapOf(paymentKey to paymentState))
 
         assertEquals(PageCursor(1, 2), repository.booksCursor)
         assertEquals(PageCursor(1, 2), repository.researchCursor)
@@ -83,6 +102,7 @@ class LibraryRepositoryFacadeTest {
         assertSame(schedule, repository.librarySchedule)
         assertSame(standing, repository.clearance)
         assertSame(dashboard, repository.dashboard)
+        assertEquals(paymentState, repository.paymentOptionsByTarget[paymentKey])
     }
 
     @Test
@@ -101,12 +121,14 @@ class LibraryRepositoryFacadeTest {
                 repository.dashboard
                 repository.clearance
                 repository.booksCursor
+                repository.paymentOptionsByTarget
+                repository.activePaymentResult
             }
         } finally {
             snapshot.dispose()
         }
 
-        assertTrue("saw ${seen.size} state objects", seen.size >= 10)
+        assertTrue("saw ${seen.size} state objects", seen.size >= 12)
     }
 
     private fun declaresComposeState(type: Class<*>) = type.declaredFields.any {
@@ -123,11 +145,11 @@ class LibraryRepositoryFacadeTest {
         fun field(owner: Any, name: String) =
             owner.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(owner)
 
-        listOf(repository.catalog, repository.lists, repository.printing, repository.profileRepository).forEach {
+        listOf(repository.catalog, repository.lists, repository.printing, repository.profileRepository, repository.payments).forEach {
             assertSame("${it.javaClass.simpleName} auth", repository.auth, field(it, "auth"))
         }
         assertSame(repository.lists, field(repository.catalog, "lists"))
-        listOf(repository.auth, repository.catalog, repository.lists, repository.printing, repository.profileRepository)
+        listOf(repository.auth, repository.catalog, repository.lists, repository.printing, repository.profileRepository, repository.payments)
             .forEach { assertTrue("${it.javaClass.simpleName} owns Compose state", declaresComposeState(it.javaClass)) }
     }
 }
