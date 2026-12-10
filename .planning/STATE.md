@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 15
 current_phase_name: Online Payments
-current_plan: 4
+current_plan: 5
 status: executing
-stopped_at: Completed 15-03-PLAN.md
-last_updated: "2026-12-10T02:57:13.201Z"
+stopped_at: Completed 15-04-PLAN.md
+last_updated: "2026-12-10T03:03:11.508Z"
 last_activity: 2026-12-10
 last_activity_desc: Completed 15-02-PLAN.md (PaymentRepository, facade wiring, 18 payment error codes, contract tests)
-state_head: a5705bf6575f67f7454803c9c08a8514c9f601b5
+state_head: fdb699e617b5e314cae3516b707563d5df3d597d
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 79
-  completed_plans: 72
+  completed_plans: 73
   percent: 35
 ---
 
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 4
+Current Plan: 5
 Total Plans in Phase: 5
 Phase: 15 (Online Payments) — EXECUTING
-Plan: 4 of 5
+Plan: 5 of 5
 Status: Ready to execute
 Last activity: 2026-12-10 — Completed 15-02-PLAN.md
 
@@ -120,6 +120,7 @@ Progress: [████░░░░░░] 35%
 | Phase 15 P01 | 6min | 2 tasks | 10 files |
 | Phase 15 P02 | 6min | 2 tasks | 7 files |
 | Phase 15 P03 | 6min | 2 tasks | 6 files |
+| Phase 15 P04 | 4min | 2 tasks | 4 files |
 
 ## Accumulated Context
 
@@ -195,6 +196,7 @@ Recent decisions affecting current work:
 - [Phase 15]: 15-01: pinned androidx.browser:browser:1.9.0 (pure Java, avoids Kotlin 2.1.20 metadata mismatch), omitted demoAccounts from PaymentOptionsDto, corrected service-charge receipt PDF route to api/v1/user/service-charges/receipts/{receiptId}/pdf, and hardened validateProviderCheckoutUrl against degenerate authority/fragment URIs
 - [Phase 15]: 15-02: PaymentRepository uses MutableState-only state (optionsByTarget, activeResult, succeededReloadedIds) behind LibraryRepository, short-circuits loadPaymentOptions/syncPayments when unauthenticated, guards check->GET fallback against both session end and 401/SessionEndingCodes, and deduplicates 5-list parallel reloadAfterWrite per Succeeded paymentId
 - [Phase 15]: 15-03: CheckoutTabLauncher validates URLs before CustomTabsIntent/ACTION_VIEW fallback (zero WebView); PaymentReviewDialog and PaymentStatusPanel check launchError before dismissing/navigating; FinesScreen guards reload, LiveRefresh, and Semaphore(4) options loader on isAuthenticated
+- [Phase 15]: 15-04: PaymentResultScreen tracks ON_STOP->ON_RESUME for Custom Tab return checks without initial double-fire, caps repeatOnLifecycle(STARTED) polling at 4x15s under a single-flight lock, passes a no-op onOpenPaymentResult to embedded PaymentStatusPanel, and relies on PaymentRepository.succeededReloadedIds for single-shot 5-list reloads
 
 ### Roadmap Evolution
 
@@ -242,6 +244,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T02:57:09.990Z
-Stopped at: Completed 15-03-PLAN.md
+Last session: 2026-12-10T03:03:09.801Z
+Stopped at: Completed 15-04-PLAN.md
 Resume file: None
