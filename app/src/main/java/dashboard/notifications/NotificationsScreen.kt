@@ -84,7 +84,12 @@ fun NotificationsScreen(onBack: () -> Unit, onOpen: (String) -> Unit = {}) {
         orNullOnFailure { repository.loadLibrarySchedule() }
         repository.loadNotifications()
     }
-    LiveRefresh(accountId = repository.session.accountId, everyMs = 30_000L, load = reload)
+    LiveRefresh(
+        accountId = repository.session.accountId,
+        everyMs = 30_000L,
+        enabled = repository.session.isAuthenticated,
+        load = reload,
+    )
 
     pendingDelete?.let { target ->
         AlertDialog(

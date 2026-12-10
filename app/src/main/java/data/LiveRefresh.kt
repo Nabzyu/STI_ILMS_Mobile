@@ -20,13 +20,16 @@ internal fun nextPollDelayMs(failures: Int, everyMs: Long): Long =
 
 /**
  * Runs [load], then waits, forever. A failed load keeps the last state (loaders write only on
- * success) and retries sooner with the web's backoff; cancellation always ends the loop.
+ * success) and retries sooner with the web's backoff; cancellation always ends the loop. With
+ * [enabled] false it returns before the first load, so nothing is sent while signed out.
  */
 internal suspend fun pollForever(
     everyMs: Long,
     load: suspend () -> Unit,
     pause: suspend (Long) -> Unit = { delay(it) },
+    enabled: Boolean = true,
 ) {
+    if (!enabled) return
     var failures = 0
     while (true) {
         failures = try {
@@ -44,14 +47,15 @@ internal suspend fun pollForever(
  * Polls while the screen is at least STARTED (foreground), restarting on resume and stopping on
  * background, account change or leaving composition (D-04). The first load runs at once. Pass
  * repository loaders, which go through auth.tracked, so a late reply after sign-out is dropped (D-06).
+ * With [enabled] false (signed out) it sends nothing, and a change of [enabled] restarts it (D-06).
  */
 @Composable
-fun LiveRefresh(accountId: Int, everyMs: Long, load: suspend () -> Unit) {
+fun LiveRefresh(accountId: Int, everyMs: Long, enabled: Boolean = true, load: suspend () -> Unit) {
     val latest by rememberUpdatedState(load)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(accountId, everyMs) {
+    LaunchedEffect(accountId, everyMs, enabled) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            pollForever(everyMs, { latest() })
+            pollForever(everyMs, { latest() }, enabled = enabled)
         }
     }
 }

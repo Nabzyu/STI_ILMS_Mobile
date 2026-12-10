@@ -22,7 +22,7 @@ import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** VER-03 / D-06: the poll cadence follows the web's useLiveQuery, and a late reply never lands. */
+/** VER-03 / D-06: the poll cadence follows the web's useLiveQuery, polls stop when signed out, and a late reply never lands. */
 class LiveRefreshTest {
     private lateinit var store: FakeSessionStore
     private lateinit var repository: LibraryRepository
@@ -94,6 +94,15 @@ class LiveRefreshTest {
         }
         assertTrue(thrown is CancellationException)
         assertTrue("no pause after a cancellation", pauses.delays.isEmpty())
+    }
+
+    @Test
+    fun disabledPollNeverLoads() = runBlocking {
+        val pauses = StopAfter(0)
+        var loads = 0
+        pollForever(30_000L, load = { loads++ }, pause = pauses::pause, enabled = false)
+        assertEquals(0, loads)
+        assertTrue("no pause when disabled", pauses.delays.isEmpty())
     }
 
     @Test

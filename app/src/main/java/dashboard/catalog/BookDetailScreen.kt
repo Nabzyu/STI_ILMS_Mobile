@@ -95,7 +95,11 @@ fun BookDetailScreen(
     var overview by remember(bookId) { mutableStateOf<Book?>(null) }
     var loadState by remember(bookId) { mutableStateOf<DetailLoad<Nothing>>(DetailLoad.Loading) }
     if (previewBook == null) {
-        LiveRefresh(accountId = repository.session.accountId, everyMs = OVERVIEW_REFRESH_MS) {
+        LiveRefresh(
+            accountId = repository.session.accountId,
+            everyMs = OVERVIEW_REFRESH_MS,
+            enabled = repository.session.isAuthenticated,
+        ) {
             try {
                 val fresh = repository.fetchBookOverview(bookId)
                 if (fresh != null) overview = fresh else loadState = DetailLoad.NotFound
