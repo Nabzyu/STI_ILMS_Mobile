@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -469,8 +470,8 @@ fun PaymentActionSection(
     val closed = activePayment != null && isClosedPaymentState(activePayment.state)
     val canStart = canStartNewPayment(allowNew, options, activePayment)
 
-    var showReview by remember(kind, targetId) { mutableStateOf(false) }
-    var showOnsite by remember(kind, targetId) { mutableStateOf(false) }
+    var showReview by rememberSaveable(kind, targetId) { mutableStateOf(false) }
+    var showOnsite by rememberSaveable(kind, targetId) { mutableStateOf(false) }
     var reloadingOptions by remember(kind, targetId) { mutableStateOf(false) }
 
     val reloadOptions: () -> Unit = {

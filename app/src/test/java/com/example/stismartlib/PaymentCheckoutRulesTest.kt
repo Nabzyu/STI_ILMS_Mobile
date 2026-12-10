@@ -1,5 +1,6 @@
 package com.example.stismartlib
 
+import androidx.compose.runtime.saveable.SaverScope
 import com.example.stismartlib.data.CheckoutNavigationAction
 import com.example.stismartlib.data.UNVERIFIED_CHECKOUT_URL_MESSAGE
 import com.example.stismartlib.data.balanceAfterPaymentCentavos
@@ -17,6 +18,8 @@ import com.example.stismartlib.data.validateProviderCheckoutUrl
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.network.dto.PaymentQuoteRequest
+import com.example.stismartlib.ui.dashboard.payments.PaymentRecordSaver
+import com.example.stismartlib.ui.dashboard.payments.buildPaymentQuoteSignature
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import kotlinx.coroutines.CancellationException
@@ -258,5 +261,54 @@ class PaymentCheckoutRulesTest {
             cancelled = true
         }
         assertTrue("CancellationException must not be swallowed", cancelled)
+    }
+
+    @Test
+    fun paymentRecordSaverAndQuoteSignaturePreserveQuoteAcrossRotation() {
+        val scope = SaverScope { value ->
+            value is String || value is Int || value is Long || value is Boolean || value is List<*>
+        }
+        val quote = PaymentRecord(
+            paymentId = "11111111-2222-3333-4444-555555555555",
+            kind = PaymentKind.Fine,
+            targetId = 12,
+            principalCentavos = 4050L,
+            feeCentavos = 150L,
+            totalCentavos = 4200L,
+            remainingCentavos = 10_000L,
+            channelCode = "GCASH",
+            state = "Quoted",
+            isSample = true,
+            localPreview = false,
+            practiceCheckout = true,
+            demoWallet = false,
+            checkoutUrl = null,
+            cancellationPending = false,
+            refundReview = false,
+            receiptId = null,
+            description = "Clean Code",
+            payerName = "Ana Santos",
+            schoolId = "02000123456",
+            createdAt = "2026-12-10T02:00:00.000Z",
+            expiresAt = "2026-12-10T02:15:00.000Z",
+            reviewCode = null,
+            refundStatus = null,
+            refundedCentavos = 0L,
+            refundableCentavos = 4050L,
+            refundEligible = true,
+        )
+
+        val saved = with(PaymentRecordSaver) { scope.save(quote) }!!
+        assertEquals(quote, PaymentRecordSaver.restore(saved))
+        assertNull(with(PaymentRecordSaver) { scope.save(null) })
+        assertNull(PaymentRecordSaver.restore(listOf("partial")))
+
+        val sigA = buildPaymentQuoteSignature(PaymentKind.Fine, 12, false, 4050L, 10_000L, 0)
+        val sigB = buildPaymentQuoteSignature(PaymentKind.Fine, 12, false, 4050L, 10_000L, 0)
+        val sigDiffBalance = buildPaymentQuoteSignature(PaymentKind.Fine, 12, false, 4050L, 6_000L, 0)
+        val sigRetry = buildPaymentQuoteSignature(PaymentKind.Fine, 12, false, 4050L, 10_000L, 1)
+        assertEquals(sigA, sigB)
+        assertFalse(sigA == sigDiffBalance)
+        assertFalse(sigA == sigRetry)
     }
 }

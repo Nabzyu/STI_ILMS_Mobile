@@ -27,6 +27,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -116,20 +117,24 @@ fun PaymentReviewDialog(
 
     var payFull by rememberSaveable(kind, targetId) { mutableStateOf(true) }
     var partialInput by rememberSaveable(kind, targetId) { mutableStateOf("") }
-    var retryNonce by remember { mutableIntStateOf(0) }
-    var quote by remember { mutableStateOf<PaymentRecord?>(null) }
+    var retryNonce by rememberSaveable(kind, targetId) { mutableIntStateOf(0) }
+    var quote by rememberSaveable(kind, targetId, stateSaver = PaymentRecordSaver) {
+        mutableStateOf<PaymentRecord?>(null)
+    }
+    var quotedSignature by rememberSaveable(kind, targetId) { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var showOnsiteDetails by remember { mutableStateOf(false) }
-    var showLimitsDetails by remember { mutableStateOf(false) }
+    var showOnsiteDetails by rememberSaveable(kind, targetId) { mutableStateOf(false) }
+    var showLimitsDetails by rememberSaveable(kind, targetId) { mutableStateOf(false) }
 
     // Persist one requestKey UUID per quote.paymentId across retries and configuration changes (D-08).
     var savedRequestQuoteId by rememberSaveable(kind, targetId) { mutableStateOf<String?>(null) }
     var savedRequestKey by rememberSaveable(kind, targetId) { mutableStateOf<String?>(null) }
 
     fun requestKeyFor(quoteId: String): String {
-        if (savedRequestQuoteId == quoteId && !savedRequestKey.isNullOrBlank()) {
-            return savedRequestKey!!
+        val existing = savedRequestKey
+        if (savedRequestQuoteId == quoteId && !existing.isNullOrBlank()) {
+            return existing
         }
         val fresh = UUID.randomUUID().toString()
         savedRequestQuoteId = quoteId
@@ -150,8 +155,7 @@ fun PaymentReviewDialog(
         showLimitsDetails = showLimitsDetails,
     )
 
-    LaunchedEffect(kind, targetId, payFull, partialInput, retryNonce) {
-        quote = null
+    LaunchedEffect(kind, targetId, payFull, partialInput, options.balanceCentavos, retryNonce) {
         error = null
         val effectiveFull = payFull || kind == PaymentKind.LostBook
         val trimmed = partialInput.trim()
@@ -160,17 +164,37 @@ fun PaymentReviewDialog(
         } else {
             parsePartialAmountCentavos(trimmed, options.balanceCentavos)
         }
-        if (parsed == null) return@LaunchedEffect
+        if (parsed == null) {
+            quote = null
+            quotedSignature = null
+            return@LaunchedEffect
+        }
+        val signature = buildPaymentQuoteSignature(
+            kind = kind,
+            targetId = targetId,
+            effectiveFull = effectiveFull,
+            centavos = parsed,
+            balanceCentavos = options.balanceCentavos,
+            retryNonce = retryNonce,
+        )
+        if (quote != null && quotedSignature == signature) {
+            return@LaunchedEffect
+        }
+        quote = null
+        quotedSignature = null
 
         delay(250L)
         try {
             val amountParam = if (effectiveFull) null else trimmed
-            quote = repository.quotePayment(kind = kind, targetId = targetId, amount = amountParam)
+            val fetched = repository.quotePayment(kind = kind, targetId = targetId, amount = amountParam)
+            quote = fetched
+            quotedSignature = signature
             error = null
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {
             quote = null
+            quotedSignature = null
             error = userFacingMessage(e, "Unable to calculate your payment.")
         }
     }
@@ -545,3 +569,86 @@ private fun DisclosureBlock(
         }
     }
 }
+
+internal fun buildPaymentQuoteSignature(
+    kind: PaymentKind,
+    targetId: Int,
+    effectiveFull: Boolean,
+    centavos: Long,
+    balanceCentavos: Long,
+    retryNonce: Int,
+): String = "${kind.apiValue}|$targetId|$effectiveFull|$centavos|$balanceCentavos|$retryNonce"
+
+/** Persists the active quote across configuration changes without storing non-Bundle objects (WR-01, D-08). */
+internal val PaymentRecordSaver = listSaver<PaymentRecord?, Any?>(
+    save = { record ->
+        if (record == null) {
+            emptyList()
+        } else {
+            listOf(
+                record.paymentId,
+                record.kind?.apiValue,
+                record.targetId,
+                record.principalCentavos,
+                record.feeCentavos,
+                record.totalCentavos,
+                record.remainingCentavos,
+                record.channelCode,
+                record.state,
+                record.isSample,
+                record.localPreview,
+                record.practiceCheckout,
+                record.demoWallet,
+                record.checkoutUrl,
+                record.cancellationPending,
+                record.refundReview,
+                record.receiptId,
+                record.description,
+                record.payerName,
+                record.schoolId,
+                record.createdAt,
+                record.expiresAt,
+                record.reviewCode,
+                record.refundStatus,
+                record.refundedCentavos,
+                record.refundableCentavos,
+                record.refundEligible,
+            )
+        }
+    },
+    restore = { saved ->
+        if (saved.size != 27) {
+            null
+        } else {
+            PaymentRecord(
+                paymentId = saved[0] as String,
+                kind = PaymentKind.fromApi(saved[1] as String?),
+                targetId = saved[2] as Int,
+                principalCentavos = saved[3] as Long,
+                feeCentavos = saved[4] as Long,
+                totalCentavos = saved[5] as Long,
+                remainingCentavos = saved[6] as Long,
+                channelCode = saved[7] as String,
+                state = saved[8] as String,
+                isSample = saved[9] as Boolean,
+                localPreview = saved[10] as Boolean,
+                practiceCheckout = saved[11] as Boolean,
+                demoWallet = saved[12] as Boolean,
+                checkoutUrl = saved[13] as String?,
+                cancellationPending = saved[14] as Boolean,
+                refundReview = saved[15] as Boolean,
+                receiptId = saved[16] as Long?,
+                description = saved[17] as String?,
+                payerName = saved[18] as String?,
+                schoolId = saved[19] as String?,
+                createdAt = saved[20] as String?,
+                expiresAt = saved[21] as String?,
+                reviewCode = saved[22] as String?,
+                refundStatus = saved[23] as String?,
+                refundedCentavos = saved[24] as Long,
+                refundableCentavos = saved[25] as Long?,
+                refundEligible = saved[26] as Boolean,
+            )
+        }
+    },
+)

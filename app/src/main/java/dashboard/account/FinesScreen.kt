@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -333,12 +334,14 @@ private fun ServiceChargesSection(
             charges.isEmpty() && error == null -> Text("No other service charges.", color = muted, fontSize = 14.sp)
             else -> charges.forEachIndexed { index, charge ->
                 if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline)
-                ServiceChargeRow(
-                    charge = charge,
-                    downloadingServiceReceiptId = downloadingServiceReceiptId,
-                    onShareServiceReceiptPdf = onShareServiceReceiptPdf,
-                    onOpenPaymentResult = onOpenPaymentResult,
-                )
+                key(charge.id) {
+                    ServiceChargeRow(
+                        charge = charge,
+                        downloadingServiceReceiptId = downloadingServiceReceiptId,
+                        onShareServiceReceiptPdf = onShareServiceReceiptPdf,
+                        onOpenPaymentResult = onOpenPaymentResult,
+                    )
+                }
             }
         }
         if (serviceReceiptError != null) {
