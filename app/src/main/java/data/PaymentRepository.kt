@@ -171,8 +171,7 @@ class PaymentRepository(
         ) { (paged, total) ->
             if (generation != transactionsGeneration) return@tracked
             val (rows, cursor) = paged
-            transactions.clear()
-            transactions.addAll(rows)
+            transactions.replaceAllAtomically(rows)
             transactionsCursor = cursor.copy(query = wanted.key)
             transactionsTotal = total
         }

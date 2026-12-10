@@ -109,8 +109,7 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             setError = { printHistoryError = it },
             fallback = "Your print requests could not be loaded.",
         ) { rows ->
-            printHistory.clear()
-            printHistory.addAll(rows)
+            printHistory.replaceAllAtomically(rows)
         }
     }
 

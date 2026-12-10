@@ -1,5 +1,6 @@
 package com.example.stismartlib
 
+import androidx.compose.runtime.snapshots.Snapshot
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.payLaterNoticeVisible
@@ -25,6 +26,7 @@ import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** PRT-01, PRT-02: print payment writes and history refresh against [routedLibraryApi], zero production calls. */
 class PrintingPaymentContractTest {
@@ -274,5 +276,46 @@ class PrintingPaymentContractTest {
 
         assertEquals("Waiting on allowance", repository.printHistory.first { it.id == "1" }.deferredReason)
         assertNull(repository.printHistory.first { it.id == "2" }.deferredReason)
+    }
+
+    @Test
+    fun loadPrintHistoryReplacesListAtomicallyWithoutExposingEmptyState() = runBlocking {
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/printing/requests") {
+                200 to """{"success":true,"data":[{"request_id":42,"file_name":"a.pdf","number_of_copies":1,
+                    "print_type":"Monochrome","paper_size":"A4","page_count":1,"calculated_cost":2,
+                    "payment_status":"Unpaid","job_status":"Pending","created_at":"2026-12-01"}]}"""
+            } else {
+                null
+            }
+        }
+        repository.loadPrintHistory()
+        assertEquals(listOf("42"), repository.printHistory.map { it.id })
+
+        val observedEmpty = AtomicBoolean(false)
+        val running = AtomicBoolean(true)
+        val observerHandle = Snapshot.registerApplyObserver { applied, _ ->
+            if (repository.printHistory in applied && repository.printHistory.isEmpty()) {
+                observedEmpty.set(true)
+            }
+        }
+        val reader = Thread {
+            while (running.get()) {
+                if (repository.printHistory.isEmpty()) observedEmpty.set(true)
+            }
+        }
+        reader.start()
+        try {
+            repeat(30) {
+                repository.loadPrintHistory()
+            }
+        } finally {
+            running.set(false)
+            reader.join(5_000)
+            observerHandle.dispose()
+        }
+
+        assertFalse("Concurrent reader or snapshot observer saw an empty printHistory list during refresh", observedEmpty.get())
+        assertEquals(listOf("42"), repository.printHistory.map { it.id })
     }
 }

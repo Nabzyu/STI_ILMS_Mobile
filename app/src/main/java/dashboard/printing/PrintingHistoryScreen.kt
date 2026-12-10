@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,11 +38,14 @@ import androidx.compose.ui.unit.sp
 import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Lucide
 import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.RetainedDialogItem
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PrintReceipt
+import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.orNullOnFailure
 import com.example.stismartlib.data.printPayTarget
+import com.example.stismartlib.data.retainSelectedDialogItem
 import com.example.stismartlib.ui.dashboard.account.loadUnpaidPaymentOptions
 import com.example.stismartlib.ui.dashboard.payments.PaymentActionSection
 import com.example.stismartlib.data.rememberLibraryRepository
@@ -92,7 +96,18 @@ fun PrintingHistoryScreen(
         loadUnpaidPaymentOptions(repository, payTargetIds.map { PaymentTargetKey(PaymentKind.Printing, it) })
     }
 
-    history.firstOrNull { it.id == reviewingId }?.let { request ->
+    val currentReviewRequest by remember(history, reviewingId) {
+        derivedStateOf { reviewingId?.let { id -> history.firstOrNull { it.id == id } } }
+    }
+    val retainedReviewRequest = remember { RetainedDialogItem<PrintRequest>() }
+    val activeReviewRequest = retainSelectedDialogItem(
+        selectedId = reviewingId,
+        current = currentReviewRequest,
+        previous = retainedReviewRequest.value,
+        idOf = PrintRequest::id,
+    )
+    retainedReviewRequest.value = activeReviewRequest
+    activeReviewRequest?.let { request ->
         ConfirmFinalPriceDialog(
             request = request,
             onDismiss = { reviewingId = null },

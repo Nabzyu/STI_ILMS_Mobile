@@ -1,5 +1,6 @@
 package com.example.stismartlib
 
+import androidx.compose.runtime.snapshots.Snapshot
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.PaymentKind
@@ -19,6 +20,7 @@ import org.junit.Test
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -284,5 +286,37 @@ class TransactionsContractTest {
 
         assertEquals(TransactionFilter(), repository.transactionsFilter)
         assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun loadTransactionsReplacesListAtomicallyWithoutExposingEmptyState() = runBlocking {
+        repository.loadTransactions()
+        assertEquals(listOf("t-1", "t-2"), repository.transactions.map { it.id })
+
+        val observedEmpty = AtomicBoolean(false)
+        val running = AtomicBoolean(true)
+        val observerHandle = Snapshot.registerApplyObserver { applied, _ ->
+            if (repository.transactions in applied && repository.transactions.isEmpty()) {
+                observedEmpty.set(true)
+            }
+        }
+        val reader = Thread {
+            while (running.get()) {
+                if (repository.transactions.isEmpty()) observedEmpty.set(true)
+            }
+        }
+        reader.start()
+        try {
+            repeat(30) {
+                repository.loadTransactions()
+            }
+        } finally {
+            running.set(false)
+            reader.join(5_000)
+            observerHandle.dispose()
+        }
+
+        assertFalse("Concurrent reader or snapshot observer saw an empty transactions list during refresh", observedEmpty.get())
+        assertEquals(listOf("t-1", "t-2"), repository.transactions.map { it.id })
     }
 }

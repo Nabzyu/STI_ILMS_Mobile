@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,6 +50,7 @@ import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.ArrowRight
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.LiveRefresh
+import com.example.stismartlib.data.RetainedDialogItem
 import com.example.stismartlib.data.StatusTone
 import com.example.stismartlib.data.formatCentavos
 import com.example.stismartlib.data.formatPaymentChannelLabel
@@ -57,6 +59,7 @@ import com.example.stismartlib.data.models.PaymentTransaction
 import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.data.refundReasonNoteVisible
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.data.retainSelectedDialogItem
 import com.example.stismartlib.data.transactionFeeNote
 import com.example.stismartlib.data.transactionReceiptTarget
 import com.example.stismartlib.data.transactionStatusIsSuccess
@@ -274,8 +277,19 @@ fun TransactionsScreen(
             }
         }
     }
-    rows.firstOrNull { it.id == refundForId }?.let { row ->
-        row.payment?.let { RefundRequestDialog(it, row.description, onDismiss = { refundForId = null }) }
+    val currentRefundRow by remember(rows, refundForId) {
+        derivedStateOf { refundForId?.let { id -> rows.firstOrNull { it.id == id } } }
+    }
+    val retainedRefundRow = remember { RetainedDialogItem<PaymentTransaction>() }
+    val activeRefundRow = retainSelectedDialogItem(
+        selectedId = refundForId,
+        current = currentRefundRow,
+        previous = retainedRefundRow.value,
+        idOf = PaymentTransaction::id,
+    )
+    retainedRefundRow.value = activeRefundRow
+    activeRefundRow?.payment?.let { payment ->
+        RefundRequestDialog(payment, activeRefundRow.description, onDismiss = { refundForId = null })
     }
 }
 
