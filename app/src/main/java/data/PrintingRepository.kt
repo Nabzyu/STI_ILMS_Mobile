@@ -78,7 +78,7 @@ internal fun printSubmitFields(
     "quoted_mono_rate" to quote.monoRate,
     "quoted_color_rate" to quote.colorRate,
     "optional_notes" to notes.trim(),
-    "preferred_payment_method" to normalizePreferredPaymentMethod(preferredPaymentMethod),
+    "payment_method" to normalizePreferredPaymentMethod(preferredPaymentMethod),
 )
 
 /** The signed-in account's print requests, receipts and the print service status. */
