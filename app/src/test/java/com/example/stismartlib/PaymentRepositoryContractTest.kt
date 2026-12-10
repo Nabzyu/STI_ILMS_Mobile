@@ -1,6 +1,7 @@
 package com.example.stismartlib
 
 import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.canStartNewPayment
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentRecord
@@ -694,5 +695,49 @@ class PaymentRepositoryContractTest {
         job.join()
         assertTrue(caughtCancellation)
         assertFalse(repository.paymentOptionsByTarget[PaymentTargetKey(PaymentKind.Fine, 12)]?.loading == true)
+    }
+
+    @Test
+    fun partialAndFullSucceededUpdatesOptionsBalanceCentavosImmediately() = runBlocking {
+        repository.loadPaymentOptions(PaymentKind.Fine, 12)
+        assertEquals(10_000L, repository.paymentOptionsByTarget[PaymentTargetKey(PaymentKind.Fine, 12)]?.options?.balanceCentavos)
+
+        // Active attempt must not overwrite balanceCentavos
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/user/payments/$samplePaymentId/check") {
+                ok(paymentJson(paymentId = samplePaymentId, state = "Active", remainingCentavos = 0L))
+            } else {
+                null
+            }
+        }
+        repository.checkOrReadPayment(samplePaymentId)
+        assertEquals(10_000L, repository.paymentOptionsByTarget[PaymentTargetKey(PaymentKind.Fine, 12)]?.options?.balanceCentavos)
+
+        // Partial Succeeded updates cached balanceCentavos to remainingCentavos (4000L) and keeps Pay enabled
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/user/payments/$samplePaymentId/check") {
+                ok(paymentJson(paymentId = samplePaymentId, state = "Succeeded", remainingCentavos = 4_000L, receiptId = 78L))
+            } else {
+                null
+            }
+        }
+        repository.checkOrReadPayment(samplePaymentId)
+        val afterPartial = repository.paymentOptionsByTarget[PaymentTargetKey(PaymentKind.Fine, 12)]?.options!!
+        assertEquals(4_000L, afterPartial.balanceCentavos)
+        assertTrue(canStartNewPayment(allowNew = true, options = afterPartial, payment = afterPartial.active))
+
+        // Full Succeeded (remainingCentavos = 0) updates balanceCentavos to 0L and disables Pay
+        val secondId = "33333333-4444-4555-8666-777777777777"
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/user/payments/$secondId/check") {
+                ok(paymentJson(paymentId = secondId, state = "Succeeded", remainingCentavos = 0L, receiptId = 79L))
+            } else {
+                null
+            }
+        }
+        repository.checkOrReadPayment(secondId)
+        val afterFull = repository.paymentOptionsByTarget[PaymentTargetKey(PaymentKind.Fine, 12)]?.options!!
+        assertEquals(0L, afterFull.balanceCentavos)
+        assertFalse(canStartNewPayment(allowNew = true, options = afterFull, payment = afterFull.active))
     }
 }

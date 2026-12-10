@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.LiveRefresh
 import com.example.stismartlib.data.StatusTone
 import com.example.stismartlib.data.models.FineReceipt
@@ -59,6 +60,7 @@ import com.example.stismartlib.ui.components.StatCard
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.dashboard.payments.PaymentActionSection
+import com.example.stismartlib.ui.dashboard.payments.reloadPaymentOptionsSafely
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.files.sharePdf
 import com.example.stismartlib.ui.format.formatDateMedium
@@ -88,6 +90,9 @@ fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}) {
     val outstanding = summary?.outstanding ?: 0.0
 
     var chargesLoaded by remember { mutableStateOf(!repository.session.isAuthenticated) }
+    var lastReloadedOptionSnapshots by remember {
+        mutableStateOf<List<Pair<PaymentTargetKey, Double>>?>(null)
+    }
     // Guarded on isAuthenticated so unauthenticated PreviewActivity renders never issue network calls (PAY-07, D-00b).
     // Service charges and best-effort payment sync fail on their own so they never block fines (D-14).
     val reload: suspend () -> Unit = {
@@ -96,6 +101,9 @@ fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}) {
             orNullOnFailure { repository.loadServiceCharges() }
             chargesLoaded = true
             repository.loadFines()
+            val snapshots = unpaidPaymentTargetSnapshots(repository.fines, repository.serviceCharges)
+            lastReloadedOptionSnapshots = snapshots
+            loadUnpaidPaymentOptions(repository, snapshots.map { it.first }.distinct())
         }
     }
 
@@ -104,46 +112,14 @@ fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}) {
         LiveRefresh(accountId = repository.session.accountId, everyMs = 30_000L, load = reload)
     }
 
-    val unpaidTargets = remember(fines.toList(), repository.serviceCharges.toList()) {
-        buildList {
-            fines.forEach { fine ->
-                if (fine.balance > 0) {
-                    val kind = if (fine.fineId != null) PaymentKind.Fine else PaymentKind.LostBook
-                    val targetId = fine.fineId ?: fine.lostBookReportId
-                    if (targetId != null && targetId > 0) {
-                        add(PaymentTargetKey(kind, targetId))
-                    }
-                }
-            }
-            repository.serviceCharges.forEach { charge ->
-                if (charge.balance > 0 && !charge.status.equals("Cancelled", ignoreCase = true)) {
-                    val targetId = charge.id.toIntOrNull()
-                    if (targetId != null && targetId > 0) {
-                        add(PaymentTargetKey(PaymentKind.Other, targetId))
-                    }
-                }
-            }
-        }.distinct()
+    val unpaidTargetSnapshots = remember(fines.toList(), repository.serviceCharges.toList()) {
+        unpaidPaymentTargetSnapshots(fines.toList(), repository.serviceCharges.toList())
     }
 
-    LaunchedEffect(repository.session.accountId, repository.session.isAuthenticated, unpaidTargets) {
-        if (!repository.session.isAuthenticated || unpaidTargets.isEmpty()) return@LaunchedEffect
-        val semaphore = Semaphore(4)
-        coroutineScope {
-            unpaidTargets.map { target ->
-                async {
-                    semaphore.withPermit {
-                        try {
-                            repository.loadPaymentOptions(target.kind, target.targetId)
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            // loadPaymentOptions records per-target error in paymentOptionsByTarget.
-                        }
-                    }
-                }
-            }.awaitAll()
-        }
+    LaunchedEffect(repository.session.accountId, repository.session.isAuthenticated, unpaidTargetSnapshots) {
+        if (!repository.session.isAuthenticated || unpaidTargetSnapshots.isEmpty()) return@LaunchedEffect
+        if (unpaidTargetSnapshots == lastReloadedOptionSnapshots) return@LaunchedEffect
+        loadUnpaidPaymentOptions(repository, unpaidTargetSnapshots.map { it.first }.distinct())
     }
 
     ElmsPullRefresh(
@@ -494,5 +470,45 @@ private fun FineReceiptsSection(
             Spacer(modifier = Modifier.height(8.dp))
             ElmsBanner(message = actionError, tone = ElmsBannerTone.Error)
         }
+    }
+}
+
+internal fun unpaidPaymentTargetSnapshots(
+    fines: List<FineRecord>,
+    serviceCharges: List<ServiceCharge>,
+): List<Pair<PaymentTargetKey, Double>> = buildList {
+    fines.forEach { fine ->
+        if (fine.balance > 0) {
+            val kind = if (fine.fineId != null) PaymentKind.Fine else PaymentKind.LostBook
+            val targetId = fine.fineId ?: fine.lostBookReportId
+            if (targetId != null && targetId > 0) {
+                add(PaymentTargetKey(kind, targetId) to fine.balance)
+            }
+        }
+    }
+    serviceCharges.forEach { charge ->
+        if (charge.balance > 0 && !charge.status.equals("Cancelled", ignoreCase = true)) {
+            val targetId = charge.id.toIntOrNull()
+            if (targetId != null && targetId > 0) {
+                add(PaymentTargetKey(PaymentKind.Other, targetId) to charge.balance)
+            }
+        }
+    }
+}.distinct()
+
+private suspend fun loadUnpaidPaymentOptions(
+    repository: LibraryRepository,
+    targets: List<PaymentTargetKey>,
+) {
+    if (!repository.session.isAuthenticated || targets.isEmpty()) return
+    val semaphore = Semaphore(4)
+    coroutineScope {
+        targets.map { target ->
+            async {
+                semaphore.withPermit {
+                    reloadPaymentOptionsSafely(repository, target.kind, target.targetId)
+                }
+            }
+        }.awaitAll()
     }
 }

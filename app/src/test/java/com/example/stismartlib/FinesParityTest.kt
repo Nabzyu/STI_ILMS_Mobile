@@ -1,14 +1,19 @@
 package com.example.stismartlib
 
 import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.models.FineRecord
+import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.FineSummary
 import com.example.stismartlib.data.models.LibrarySession
+import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.ServiceCharge
 import com.example.stismartlib.data.models.ServiceChargeReceipt
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
+import com.example.stismartlib.ui.dashboard.account.unpaidPaymentTargetSnapshots
 import com.example.stismartlib.ui.format.formatManilaDateTime
 import com.example.stismartlib.ui.format.formatPeso
 import kotlinx.coroutines.Dispatchers
@@ -311,5 +316,63 @@ class FinesParityTest {
 
         assertArrayEquals(pdfBytes, downloaded)
         assertEquals(listOf("GET /api/v1/user/service-charges/receipts/101/pdf"), paths.toList())
+    }
+
+    @Test
+    fun unpaidPaymentTargetSnapshotsTrackBalanceChangesForOptionsRefresh() {
+        val initialFines = listOf(
+            FineRecord(
+                id = "fine-12",
+                bookTitle = "Clean Code",
+                amount = 100.0,
+                reason = "Overdue",
+                dateIssued = "2026-12-01",
+                paymentStatus = FineStatus.UNPAID,
+                paymentDate = null,
+                assessed = 100.0,
+                paid = 0.0,
+                balance = 100.0,
+                fineId = 12,
+                paymentAllowed = true,
+            ),
+        )
+        val initialCharges = listOf(
+            ServiceCharge(
+                id = "19",
+                description = "ID lace",
+                assessed = 80.0,
+                paid = 0.0,
+                balance = 80.0,
+                status = "Unpaid",
+            ),
+            ServiceCharge(
+                id = "20",
+                description = "Cancelled charge",
+                assessed = 50.0,
+                paid = 0.0,
+                balance = 50.0,
+                status = "Cancelled",
+            ),
+        )
+
+        val beforePartial = unpaidPaymentTargetSnapshots(initialFines, initialCharges)
+        assertEquals(
+            listOf(
+                PaymentTargetKey(PaymentKind.Fine, 12) to 100.0,
+                PaymentTargetKey(PaymentKind.Other, 19) to 80.0,
+            ),
+            beforePartial,
+        )
+
+        val afterPartialFines = listOf(initialFines[0].copy(paid = 60.0, balance = 40.0, statusLabel = "Partially Paid"))
+        val afterPartial = unpaidPaymentTargetSnapshots(afterPartialFines, initialCharges)
+        assertFalse("Balance drop must change snapshot key so FinesScreen refreshes options", beforePartial == afterPartial)
+        assertEquals(
+            listOf(
+                PaymentTargetKey(PaymentKind.Fine, 12) to 40.0,
+                PaymentTargetKey(PaymentKind.Other, 19) to 80.0,
+            ),
+            afterPartial,
+        )
     }
 }

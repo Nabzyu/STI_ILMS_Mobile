@@ -229,7 +229,7 @@ class PaymentRepository(
                 if (existing?.options != null) {
                     optionsByTarget = optionsByTarget + (
                         key to existing.copy(
-                            options = existing.options.copy(active = record),
+                            options = updatedOptionsWithRecord(existing.options, record),
                             error = null,
                         )
                     )
@@ -243,7 +243,7 @@ class PaymentRepository(
                     val options = existing.options ?: return
                     optionsByTarget = optionsByTarget + (
                         match.key to existing.copy(
-                            options = options.copy(active = record),
+                            options = updatedOptionsWithRecord(options, record),
                             error = null,
                         )
                     )
@@ -251,6 +251,16 @@ class PaymentRepository(
             }
         }
     }
+
+    private fun updatedOptionsWithRecord(options: PaymentOptions, record: PaymentRecord): PaymentOptions =
+        options.copy(
+            active = record,
+            balanceCentavos = if (record.state == "Succeeded") {
+                record.remainingCentavos.coerceAtLeast(0L)
+            } else {
+                options.balanceCentavos
+            },
+        )
 
     private suspend fun triggerReloadOnceForSucceeded(accountId: Int, record: PaymentRecord) {
         if (record.state != "Succeeded" || record.paymentId.isBlank()) return
