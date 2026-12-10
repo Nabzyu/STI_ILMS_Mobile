@@ -11,6 +11,8 @@ import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.network.dto.AcceptPriceBody
+import com.example.stismartlib.network.dto.AcknowledgePayLaterBody
 import com.example.stismartlib.network.dto.PrintPricingDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
 import com.example.stismartlib.network.dto.PrintRequestDto
@@ -233,6 +235,38 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
         }
     }
 
+    /** Confirm final price (D-03): version and amount come from the server row; reloads even when refused, like the web. */
+    suspend fun acceptPrice(request: PrintRequest) = withContext(Dispatchers.IO) {
+        val (id, version) = writeTarget(request, request.rowVersion)
+        try {
+            ApiClient.unwrap(
+                ApiClient.api.acceptPrintPrice(id, AcceptPriceBody(version, acceptPriceAmountParam(request))),
+            )
+        } finally {
+            reloadAfterWrite { loadPrintHistory() }
+        }
+    }
+
+    /** Acknowledge a staff-approved pay-later agreement (D-02); the student never starts pay later. */
+    suspend fun acknowledgePayLater(request: PrintRequest) = withContext(Dispatchers.IO) {
+        val (id, version) = writeTarget(request, request.deferredVersion)
+        try {
+            ApiClient.unwrap(ApiClient.api.acknowledgePayLater(id, AcknowledgePayLaterBody(version)))
+        } finally {
+            reloadAfterWrite { loadPrintHistory() }
+        }
+    }
+
+    /** Fails before any HTTP call when signed out or when the row lacks the id or version the write needs (D-00a, D-00b). */
+    private fun writeTarget(request: PrintRequest, version: Int?): Pair<Int, Int> {
+        if (!auth.session.isAuthenticated) throw ApiException("Sign-in is required.", httpStatus = 401)
+        val id = request.id.toIntOrNull()
+        if (id == null || version == null) {
+            throw ApiException("This print request changed. Refresh and try again.")
+        }
+        return id to version
+    }
+
     /** Moved out of the facade's sign-out reset; the facade calls this from clearFeatureData(). */
     internal fun clear() {
         printHistory.clear()
@@ -285,6 +319,9 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             dateSubmitted = formatDate(createdAt) ?: "—",
             paymentStatus = paymentStatus.orEmpty(),
             pageCount = pageCount ?: 0,
+            rowVersion = rowVersion,
+            pricingReviewState = pricingReviewState,
+            deferredVersion = deferredVersion,
         )
     }
 

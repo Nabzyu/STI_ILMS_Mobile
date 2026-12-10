@@ -1,5 +1,7 @@
 package com.example.stismartlib.network
 
+import com.example.stismartlib.network.dto.AcceptPriceBody
+import com.example.stismartlib.network.dto.AcknowledgePayLaterBody
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.AttendancePassDto
 import com.example.stismartlib.network.dto.BookCatalogItemDto
@@ -401,6 +403,18 @@ interface LibraryApi {
     @PUT("api/v1/printing/requests/{requestId}/cancel")
     suspend fun cancelPrintRequest(
         @Path("requestId") requestId: Int,
+    ): Response<ApiEnvelope<Any>>
+
+    @POST("api/v1/printing/requests/{requestId}/accept-price")
+    suspend fun acceptPrintPrice(
+        @Path("requestId") requestId: Int,
+        @Body body: AcceptPriceBody,
+    ): Response<ApiEnvelope<Any>>
+
+    @POST("api/v1/printing/requests/{requestId}/pay-later/acknowledge")
+    suspend fun acknowledgePayLater(
+        @Path("requestId") requestId: Int,
+        @Body body: AcknowledgePayLaterBody,
     ): Response<ApiEnvelope<Any>>
 
     @GET("api/v1/clearance/me")

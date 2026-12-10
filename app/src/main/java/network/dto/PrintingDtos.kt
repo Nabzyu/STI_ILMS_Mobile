@@ -95,3 +95,37 @@ data class PrintReceiptDto(
     @SerializedName(value = "received_at", alternate = ["receivedAt"])
     val receivedAt: String? = null,
 )
+
+data class PrintRequestDto(
+    @SerializedName(value = "request_id", alternate = ["requestId"])
+    val requestId: Int? = null,
+    @SerializedName(value = "file_name", alternate = ["fileName"])
+    val fileName: String? = null,
+    @SerializedName(value = "number_of_copies", alternate = ["numberOfCopies"])
+    val numberOfCopies: Int? = null,
+    @SerializedName(value = "print_type", alternate = ["printType"])
+    val printType: String? = null,
+    @SerializedName(value = "paper_size", alternate = ["paperSize"])
+    val paperSize: String? = null,
+    @SerializedName(value = "page_count", alternate = ["pageCount"])
+    val pageCount: Int? = null,
+    @SerializedName(value = "calculated_cost", alternate = ["calculatedCost"])
+    val calculatedCost: Double? = null,
+    @SerializedName(value = "payment_status", alternate = ["paymentStatus"])
+    val paymentStatus: String? = null,
+    @SerializedName(value = "job_status", alternate = ["jobStatus"])
+    val jobStatus: String? = null,
+    @SerializedName(value = "created_at", alternate = ["createdAt"])
+    val createdAt: String? = null,
+    @SerializedName(value = "row_version", alternate = ["rowVersion"])
+    val rowVersion: Int? = null,
+    @SerializedName(value = "pricing_review_state", alternate = ["pricingReviewState"])
+    val pricingReviewState: String? = null,
+    @SerializedName(value = "deferred_version", alternate = ["deferredVersion"])
+    val deferredVersion: Int? = null,
+)
+
+/** Non-null members only: Gson omits null members but always writes these, so the body has exactly these keys. */
+data class AcceptPriceBody(val version: Int, val amount: String)
+
+data class AcknowledgePayLaterBody(val version: Int, val accepted: Boolean = true)

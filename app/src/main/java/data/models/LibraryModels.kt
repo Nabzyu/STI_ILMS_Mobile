@@ -375,6 +375,9 @@ data class PrintRequest(
     val dateSubmitted: String,
     val paymentStatus: String = "",
     val pageCount: Int = 0,
+    val rowVersion: Int? = null,
+    val pricingReviewState: String? = null,
+    val deferredVersion: Int? = null,
 ) {
     val canCancel: Boolean
         get() = status == PrintStatus.PENDING &&

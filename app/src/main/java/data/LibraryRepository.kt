@@ -20,6 +20,7 @@ import com.example.stismartlib.data.models.PaymentOptionsState
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PrintQuote
+import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.ProfileAvatar
 import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.data.models.ServiceCharge
@@ -218,6 +219,10 @@ class LibraryRepository(
     suspend fun loadPrintPricing() = printing.loadPrintPricing()
 
     suspend fun cancelPrint(requestId: String) = printing.cancelPrint(requestId)
+
+    suspend fun acceptPrintPrice(request: PrintRequest) = printing.acceptPrice(request)
+
+    suspend fun acknowledgePayLater(request: PrintRequest) = printing.acknowledgePayLater(request)
 
     val borrowingHistory get() = lists.borrowingHistory
     val historyError: String? get() = lists.historyError

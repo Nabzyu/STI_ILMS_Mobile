@@ -414,29 +414,6 @@ data class NotificationItemDto(
     val actionPath: String? = null,
 )
 
-data class PrintRequestDto(
-    @SerializedName(value = "request_id", alternate = ["requestId"])
-    val requestId: Int? = null,
-    @SerializedName(value = "file_name", alternate = ["fileName"])
-    val fileName: String? = null,
-    @SerializedName(value = "number_of_copies", alternate = ["numberOfCopies"])
-    val numberOfCopies: Int? = null,
-    @SerializedName(value = "print_type", alternate = ["printType"])
-    val printType: String? = null,
-    @SerializedName(value = "paper_size", alternate = ["paperSize"])
-    val paperSize: String? = null,
-    @SerializedName(value = "page_count", alternate = ["pageCount"])
-    val pageCount: Int? = null,
-    @SerializedName(value = "calculated_cost", alternate = ["calculatedCost"])
-    val calculatedCost: Double? = null,
-    @SerializedName(value = "payment_status", alternate = ["paymentStatus"])
-    val paymentStatus: String? = null,
-    @SerializedName(value = "job_status", alternate = ["jobStatus"])
-    val jobStatus: String? = null,
-    @SerializedName(value = "created_at", alternate = ["createdAt"])
-    val createdAt: String? = null,
-)
-
 data class BorrowSubmitRequest(
     @SerializedName("title_ids") val titleIds: List<Int>,
     val requestId: String? = null,
