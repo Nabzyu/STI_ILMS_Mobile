@@ -201,7 +201,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 9. Offline Attendance QR | 0/TBD | Not started | - |
 | 10. Push Notifications (FCM) | 11/11 | Complete    | 2026-11-29 |
 | 12. Account and Sign-in Parity | 3/4 | In Progress | - |
-| 13. Screen Content and Live Status Parity | 8/8 | In Progress | - |
+| 13. Screen Content and Live Status Parity | 9/9 | In Progress | - |
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
 | 15. Online Payments | 5/5 | In Progress | - |
 | 16. Printing Payment, Transactions and Refunds | 0/TBD | Not started | - |
@@ -349,12 +349,12 @@ Plans:
   3. Notifications use the labels, grouping and wording of `notification-display.ts`, and a research item lets the student copy the citation that the web's `research-citation.ts` builds
   4. Status chips, colours and empty, loading and error states use the web's tokens and wording, and cart-policy messages read the same as `catalog-cart-policy.ts`. Checked on the emulator in light and dark theme, not only in previews
   5. A faculty account sees every faculty-only item and the faculty wording the web shows on its faculty routes, and the drawer and bottom bar stay as they are
-**Plans**: 8/9 plans executed (sequential, waves 1 to 8; run after Phase 14; 13-09 closes the verification gaps)
+**Plans**: 9/9 plans executed (sequential, waves 1 to 8; run after Phase 14; 13-09 closes the verification gaps)
 
 Plans:
 **Wave 1**
 - [x] 13-01-PLAN.md — Web status tones, palette re-map and shared state components (UIX-06)
-- [ ] 13-09-PLAN.md — Gap closure: fine row shows raw payments; LiveRefresh enabled guard on all six call sites (UIX-03, VER-03)
+- [x] 13-09-PLAN.md — Gap closure: fine row shows raw payments; LiveRefresh enabled guard on all six call sites (UIX-03, VER-03)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [x] 13-02-PLAN.md — Live library open status, view-only banner, schedule screen and live attendance pass (VER-03, UIX-06)

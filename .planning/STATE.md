@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 13
 current_phase_name: Screen Content and Live Status Parity
-current_plan: 3
-status: executing
-stopped_at: Completed 17-03-PLAN.md
-last_updated: "2026-12-10T11:07:15.105Z"
+current_plan: 9
+status: verifying
+stopped_at: Completed 13-09-PLAN.md
+last_updated: "2026-12-10T12:57:26.352Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 17 execution started
-state_head: e6e71fedd9fe89808b0bb0cd06cfcc86a0f2feea
+last_activity_desc: Phase 13 execution started
+state_head: 1e1097b9cbdd80e9cc5273950172060fcff17654
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 80
-  completed_plans: 77
+  completed_plans: 78
   percent: 35
 ---
 
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A student can sign in, see their own library data and borrow books reliably, with one account's data never leaking to another and the session token never left unprotected.
-**Current focus:** Phase 17 — Floor Plan Map
+**Current focus:** Phase 13 — Screen Content and Live Status Parity
 
 ## Current Position
 
-Current Plan: 3
+Current Plan: 9
 Total Plans in Phase: 9
-Phase: 13 (Screen Content and Live Status Parity) — READY TO EXECUTE
-Plan: 3 of 3
-Status: Ready to execute
-Last activity: 2026-12-10 — Phase 17 execution started
+Phase: 13 (Screen Content and Live Status Parity) — EXECUTING
+Plan: 9 of 9
+Status: Phase complete — ready for verification
+Last activity: 2026-12-10 — Phase 13 execution started
 
 Progress: [████░░░░░░] 35%
 
@@ -125,6 +125,7 @@ Progress: [████░░░░░░] 35%
 | Phase 17 P01 | 15min | 2 tasks | 3 files |
 | Phase 17 P02 | 2 sessions | 2 tasks | 2 files |
 | Phase 17 P03 | 2 sessions | 3 tasks | 3 files |
+| Phase 13 P09 | 20min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -206,6 +207,8 @@ Recent decisions affecting current work:
 - [Phase 17]: D-03 fired (26 published layout objects, 4 versions, no mounted route serves them); Ethan chose to continue; John note asks for a read-only Student/Faculty route for shelf coordinates
 - [Phase 17]: Zoom IconButtons use explicit onSurface content colors (screen has no Surface, default icon is black in dark theme)
 - [Phase 17]: Pinch, two-finger pan and double-tap not exercisable via adb; left as a human check for Ethan
+- [Phase 13]: 13-09: LiveRefresh enabled guard lives in pollForever so a unit test can prove no load runs when signed out; the composable only keys its effect on enabled
+- [Phase 13]: 13-09: FineRecord.paid is the server's raw payments only (web item.paid); waivers stay in adjusted
 
 ### Roadmap Evolution
 
@@ -253,6 +256,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T03:54:28.391Z
-Stopped at: Completed 17-03-PLAN.md
+Last session: 2026-12-10T12:57:22.102Z
+Stopped at: Completed 13-09-PLAN.md
 Resume file: None
