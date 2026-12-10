@@ -30,7 +30,7 @@ private const val NEUTRAL_MESSAGE =
     "If an active account matches, a password-reset link will be sent to its saved school email. " +
         "Check your inbox and junk folder. The link expires in 15 minutes. If it does not arrive, " +
         "wait one minute and try again or contact the library."
-private const val VALIDATION_TEXT = "Enter your School ID or registered school email."
+private const val VALIDATION_TEXT = "Enter your Student or Employee ID or registered school email."
 
 /** ACC-02 / D-01 / D-03: Forgot password asks the server for the web's emailed reset link; no code reset. */
 class PasswordResetLinkTest {

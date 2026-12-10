@@ -146,7 +146,20 @@ interface LibraryApi {
     @POST("api/v1/auth/change-password")
     suspend fun changePassword(@Body body: ChangePasswordRequest): Response<ApiEnvelope<ChangePasswordData>>
 
-    /** Student account activation against the semester roster (replaces the retired `/auth/register`). */
+    /** Unified Student & Faculty account activation with automatic role detection (`main` Dec 9). */
+    @GET("api/v1/auth/account-activation")
+    suspend fun accountActivationStatus(): Response<ApiEnvelope<RosterStatusData>>
+
+    @POST("api/v1/auth/account-activation/begin")
+    suspend fun accountActivationBegin(@Body body: RosterBeginRequest): Response<ApiEnvelope<RosterChallengeData>>
+
+    @POST("api/v1/auth/account-activation/verify")
+    suspend fun accountActivationVerify(@Body body: RosterVerifyRequest): Response<ApiEnvelope<RosterGrantData>>
+
+    @POST("api/v1/auth/account-activation/complete")
+    suspend fun accountActivationComplete(@Body body: RosterCompleteRequest): Response<ApiEnvelope<RosterCompleteData>>
+
+    /** Legacy Student-only roster activation kept as fallback for servers predating `/auth/account-activation`. */
     @GET("api/v1/auth/roster-registration")
     suspend fun rosterStatus(): Response<ApiEnvelope<RosterStatusData>>
 

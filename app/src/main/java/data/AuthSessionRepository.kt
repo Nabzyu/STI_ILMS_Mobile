@@ -347,37 +347,55 @@ class AuthSessionRepository(
         lastError = null
     }
 
-    /** Whether Student account activation is open this semester. */
+    /** Whether Student/Faculty account activation is open this semester (auto-detect route with legacy fallback). */
     suspend fun activationAvailability(): ActivationAvailability = withContext(Dispatchers.IO) {
-        val data = ApiClient.unwrap(ApiClient.api.rosterStatus())
+        val data = try {
+            ApiClient.unwrap(ApiClient.api.accountActivationStatus())
+        } catch (error: ApiException) {
+            if (error.httpStatus == 404) ApiClient.unwrap(ApiClient.api.rosterStatus()) else throw error
+        }
         activationAvailability(data.enabled, data.open)
     }
 
     /**
-     * Step 1 of activation: the server emails a code to the roster's school email when the Student ID is
-     * eligible. It answers the same either way, so the app can't tell whether an email was sent.
+     * Step 1 of activation: resolves Student or Faculty role from the active rosters and emails a code
+     * to the school email on file. Falls back to `/auth/roster-registration/begin` on older servers.
      */
     suspend fun beginActivation(schoolId: String): String = withContext(Dispatchers.IO) {
-        ApiClient.unwrap(ApiClient.api.rosterBegin(RosterBeginRequest(normalizeSchoolId(schoolId))))
-            .challengeId?.takeIf { it.isNotBlank() }
+        val body = RosterBeginRequest(normalizeSchoolId(schoolId))
+        val data = try {
+            ApiClient.unwrap(ApiClient.api.accountActivationBegin(body))
+        } catch (error: ApiException) {
+            if (error.httpStatus == 404) ApiClient.unwrap(ApiClient.api.rosterBegin(body)) else throw error
+        }
+        data.challengeId?.takeIf { it.isNotBlank() }
             ?: throw ApiException("Account activation is unavailable right now. Please try again.", "INVALID_ROSTER_RESPONSE")
     }
 
     /** Step 2: exchange the emailed code for a short-lived grant (kept in memory only). */
     suspend fun verifyActivationCode(challengeId: String, code: String): String = withContext(Dispatchers.IO) {
-        val grant = ApiClient.unwrap(ApiClient.api.rosterVerify(RosterVerifyRequest(challengeId, code.trim())))
-            .grant?.takeIf { it.isNotBlank() }
+        val body = RosterVerifyRequest(challengeId, code.trim())
+        val data = try {
+            ApiClient.unwrap(ApiClient.api.accountActivationVerify(body))
+        } catch (error: ApiException) {
+            if (error.httpStatus == 404) ApiClient.unwrap(ApiClient.api.rosterVerify(body)) else throw error
+        }
+        val grant = data.grant?.takeIf { it.isNotBlank() }
             ?: throw ApiException("Account activation is unavailable right now. Please try again.", "INVALID_ROSTER_RESPONSE")
         pendingActivationGrant = grant
         grant
     }
 
-    /** Step 3: set the password. The account is created and active; returns its school ID for sign-in. */
+    /** Step 3: set the password. The account is created and active; returns its User ID for sign-in. */
     suspend fun completeActivation(challengeId: String, grant: String, password: String, confirmation: String): String? =
         withContext(Dispatchers.IO) {
-            val activated = ApiClient.unwrap(
-                ApiClient.api.rosterComplete(RosterCompleteRequest(challengeId, grant, password, confirmation)),
-            ).schoolId?.takeIf { it.isNotBlank() }
+            val body = RosterCompleteRequest(challengeId, grant, password, confirmation)
+            val data = try {
+                ApiClient.unwrap(ApiClient.api.accountActivationComplete(body))
+            } catch (error: ApiException) {
+                if (error.httpStatus == 404) ApiClient.unwrap(ApiClient.api.rosterComplete(body)) else throw error
+            }
+            val activated = data.schoolId?.takeIf { it.isNotBlank() }
             pendingActivationGrant = null
             activated
         }

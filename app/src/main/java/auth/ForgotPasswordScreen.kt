@@ -105,7 +105,7 @@ fun ForgotPasswordScreen(navController: NavHostController) {
         Spacer(modifier = Modifier.height(28.dp))
 
         PortalField(
-            label = "School ID or registered school email",
+            label = "Student or Employee ID or registered school email",
             value = identifier,
             onValueChange = {
                 identifier = it.take(254)

@@ -55,8 +55,28 @@ fun userFacingMessage(
                 "The code is incorrect, expired or already used. Request a new code or contact the library."
             "ROSTER_REGISTRATION_CLOSED" ->
                 "Account activation is paused until the next semester starts."
+            "ROSTER_NOT_FOUND" ->
+                "This User ID is not on the active Student or Faculty roster. Contact the library or registrar."
+            "ROSTER_ROLE_AMBIGUOUS" ->
+                "This User ID appears on more than one active roster. Please contact the library to activate your account."
+            "ACCOUNT_ALREADY_EXISTS" ->
+                "An account for this User ID already exists. Sign in instead."
             "STUDENT_ID_INVALID" ->
                 "Enter a valid Student ID."
+            "TITLE_BORROW_LIMIT_REACHED" ->
+                "You have reached the maximum borrowable copies allowed for this book."
+            "SERVICE_CHARGES_RETIRED" ->
+                "Service charges are no longer created in the library system."
+            "PRINT_REFUND_HOLD" ->
+                "This print job is paused while a refund request is active."
+            "PRINT_REFUND_RATE_LIMIT" ->
+                "Please wait a moment before sending another refund request."
+            "MOCK_GCASH_RATE_LIMIT" ->
+                "Please wait a moment before trying another practice GCash payment."
+            "PAYMENT_PROOF_INVALID" ->
+                "Choose a PNG or JPEG image."
+            "PAYMENT_PROOF_TOO_LARGE" ->
+                "The image must not exceed 3 MB."
             "ROSTER_PASSWORD_INVALID" ->
                 "Use a password of at least 8 characters and enter it twice."
             "DEVICE_SWITCH_EXPIRED" ->

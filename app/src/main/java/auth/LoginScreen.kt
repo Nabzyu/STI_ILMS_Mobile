@@ -268,7 +268,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
             )
         } else {
         PortalField(
-            label = "Student ID / Employee ID",
+            label = "User ID",
             value = schoolId,
             onValueChange = { value ->
                 schoolId = value.filter { it.isLetterOrDigit() || it in "._-" }.take(50)

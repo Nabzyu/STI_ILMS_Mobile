@@ -154,7 +154,7 @@ fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}, onOpenTransactions: 
                 ElmsBanner(
                     tone = ElmsBannerTone.Info,
                     title = "How to pay",
-                    message = "Select Pay beside an eligible charge, or bring your school ID to pay in cash at the library counter. Confirmed payments appear in Transactions.",
+                    message = "Select Pay beside an eligible charge, or bring your Student or Employee ID to pay in cash at the library counter. Confirmed payments appear in Transactions.",
                     actionLabel = "Transactions",
                     onAction = onOpenTransactions,
                 )

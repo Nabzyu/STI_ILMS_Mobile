@@ -17,9 +17,9 @@ fun resetLinkButtonLabel(isBusy: Boolean, isWaiting: Boolean): String = when {
     else -> "Send reset link"
 }
 
-/** Blank check only, School ID or email (D-03); the text is the server's. */
+/** Blank check only, Student/Employee ID or email (D-03); the text is the server's. */
 fun resetLinkIdentifierError(identifier: String): String? =
-    if (identifier.isBlank()) "Enter your School ID or registered school email." else null
+    if (identifier.isBlank()) "Enter your Student or Employee ID or registered school email." else null
 
 /**
  * Error copy shared by the Forgot password and Change password forms. The web shows the server's own

@@ -19,6 +19,7 @@ fun isAuthHandshakePath(encodedPath: String): Boolean =
         encodedPath.endsWith("/auth/login/resend") ||
         encodedPath.endsWith("/auth/device/switch") ||
         encodedPath.endsWith("/auth/register") ||
+        encodedPath.contains("/auth/account-activation") ||
         encodedPath.contains("/auth/roster-registration") ||
         encodedPath.contains("/auth/password-recovery/")
 

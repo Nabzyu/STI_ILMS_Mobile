@@ -215,7 +215,7 @@ internal fun OnsitePaymentInfoDialogContent(onDismiss: () -> Unit) {
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "Online checkout is not available for this charge. Bring your school ID and ask library staff to review the bill.",
+            text = "Online checkout is not available for this charge. Bring your Student or Employee ID and ask library staff to review the bill.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

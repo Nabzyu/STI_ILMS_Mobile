@@ -40,6 +40,7 @@ import coil.request.ImageRequest
 import com.example.stismartlib.data.models.AvatarApprovalStatus
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.data.models.UserType
+import com.example.stismartlib.ui.auth.idLabel
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.ElmsLoadingBlock
@@ -327,11 +328,12 @@ fun ProfileScreen(onChangePassword: () -> Unit = {}) {
                             fontWeight = FontWeight.Bold,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
+                        val accountIdLabel = idLabel(roleLabel)
                         PortalField(
-                            label = "School ID",
+                            label = accountIdLabel,
                             value = profile?.schoolId ?: repository.session.schoolId,
                             onValueChange = {},
-                            placeholder = "School ID",
+                            placeholder = accountIdLabel,
                             leadingIcon = Lucide.IdCard,
                             enabled = false,
                             readOnly = true,
