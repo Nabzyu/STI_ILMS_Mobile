@@ -146,8 +146,10 @@ class PaymentRepository(
         syncFirst: Boolean = false,
     ) = withContext(Dispatchers.IO) {
         if (!auth.session.isAuthenticated) return@withContext
+        val accountId = auth.session.accountId
         val wanted = normalizedTransactionFilter(filter)
         val generation = synchronized(auth.sessionWriteLock) {
+            if (!auth.session.isStillSignedInAs(accountId)) return@withContext
             transactionsFilter = wanted
             ++transactionsGeneration
         }
@@ -177,7 +179,11 @@ class PaymentRepository(
 
     /** Stores the normalized filter; it does not load by itself (the screen decides when). */
     fun setTransactionsFilter(filter: TransactionFilter) {
-        synchronized(auth.sessionWriteLock) { transactionsFilter = normalizedTransactionFilter(filter) }
+        val accountId = auth.session.accountId
+        synchronized(auth.sessionWriteLock) {
+            if (!auth.session.isStillSignedInAs(accountId)) return
+            transactionsFilter = normalizedTransactionFilter(filter)
+        }
     }
 
     /** Appends the next Transactions page for the current filter; no-op on the last page. Never syncs. */

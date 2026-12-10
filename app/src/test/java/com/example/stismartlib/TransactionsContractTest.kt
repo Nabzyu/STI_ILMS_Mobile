@@ -232,4 +232,57 @@ class TransactionsContractTest {
         assertTrue(repository.transactions.isEmpty())
         assertEquals(0, repository.transactionsCursor.page)
     }
+
+    @Test
+    fun signedOutLoadAndSetTransactionsFilterDoNotWriteFilter() = runBlocking {
+        repository.loadTransactions(TransactionFilter("Online", "first-account"))
+        repository.logout()
+        requests.clear()
+
+        repository.setTransactionsFilter(TransactionFilter("Onsite", "leaked-search"))
+        repository.loadTransactions(TransactionFilter("Online", "leaked-load"))
+
+        assertEquals(TransactionFilter(), repository.transactionsFilter)
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun setTransactionsFilterBlockedAcrossAccountSwitchDoesNotLeakPreviousAccountsSearch() {
+        val started = CountDownLatch(1)
+        lateinit var writer: Thread
+        synchronized(repository.auth.sessionWriteLock) {
+            writer = Thread {
+                started.countDown()
+                repository.setTransactionsFilter(TransactionFilter("Online", "account-1-secret"))
+            }
+            writer.start()
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+            while (writer.state != Thread.State.BLOCKED && System.nanoTime() < deadline) {
+                Thread.yield()
+            }
+            assertEquals(Thread.State.BLOCKED, writer.state)
+            repository.logout()
+            repository.session = LibrarySession(isAuthenticated = true, accountId = 2, schoolId = "TEST0002")
+        }
+        writer.join(5_000)
+        assertFalse(writer.isAlive)
+        assertEquals(TransactionFilter(), repository.transactionsFilter)
+    }
+
+    @Test
+    fun loadTransactionsBlockedAcrossLogoutDoesNotWriteFilterOrFetch() = runBlocking {
+        val job = synchronized(repository.auth.sessionWriteLock) {
+            val pending = launch(Dispatchers.Default) {
+                repository.loadTransactions(TransactionFilter("Online", "account-1-secret"))
+            }
+            Thread.sleep(50)
+            repository.logout()
+            pending
+        }
+        job.join()
+
+        assertEquals(TransactionFilter(), repository.transactionsFilter)
+        assertTrue(requests.isEmpty())
+    }
 }
