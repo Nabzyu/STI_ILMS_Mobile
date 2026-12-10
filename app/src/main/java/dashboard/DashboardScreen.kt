@@ -143,9 +143,11 @@ fun DashboardScreen(
         }
     }
     // The web re-reads the schedule every 30 s while visible (useLiveQuery).
-    if (repository.session.isAuthenticated) {
-        LiveRefresh(accountId = repository.session.accountId, everyMs = 30_000L) { repository.loadLibrarySchedule() }
-    }
+    LiveRefresh(
+        accountId = repository.session.accountId,
+        everyMs = 30_000L,
+        enabled = repository.session.isAuthenticated,
+    ) { repository.loadLibrarySchedule() }
     val openStatus = rememberLibraryOpenStatus(repository.librarySchedule)
     val dashboardNavController = rememberNavController()
     PushOpenEffect { dashboardNavController.openStackedRoute(DashboardRoute.Notifications.route) }

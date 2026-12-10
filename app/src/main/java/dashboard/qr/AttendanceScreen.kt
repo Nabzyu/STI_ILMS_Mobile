@@ -76,9 +76,11 @@ fun AttendanceScreen() {
     }
     // The web reloads on attendance events from its confirmation prompt, which the app does not have;
     // a 30 s foreground poll is D-04's fallback.
-    if (repository.session.isAuthenticated) {
-        LiveRefresh(accountId = repository.session.accountId, everyMs = 30_000L) { repository.loadAttendancePass() }
-    }
+    LiveRefresh(
+        accountId = repository.session.accountId,
+        everyMs = 30_000L,
+        enabled = repository.session.isAuthenticated,
+    ) { repository.loadAttendancePass() }
     val openStatus = rememberLibraryOpenStatus(repository.librarySchedule)
 
     LazyColumn(

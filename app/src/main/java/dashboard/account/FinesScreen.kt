@@ -107,10 +107,13 @@ fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}) {
         }
     }
 
-    if (repository.session.isAuthenticated) {
-        // The web refreshes payments on a 30 s timer while the page is visible.
-        LiveRefresh(accountId = repository.session.accountId, everyMs = 30_000L, load = reload)
-    }
+    // The web refreshes payments on a 30 s timer while the page is visible.
+    LiveRefresh(
+        accountId = repository.session.accountId,
+        everyMs = 30_000L,
+        enabled = repository.session.isAuthenticated,
+        load = reload,
+    )
 
     val unpaidTargetSnapshots = remember(fines.toList(), repository.serviceCharges.toList()) {
         unpaidPaymentTargetSnapshots(fines.toList(), repository.serviceCharges.toList())
