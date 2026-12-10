@@ -378,6 +378,22 @@ data class PrintRequest(
     val rowVersion: Int? = null,
     val pricingReviewState: String? = null,
     val deferredVersion: Int? = null,
+    val serviceKind: String? = null,
+    val outputMode: String? = null,
+    val pricingSnapshot: PrintBill? = null,
+    val pageFindings: List<PageFinding> = emptyList(),
+    val balance: Double? = null,
+    val preferredPaymentMethod: String = "Online",
+    val localPaymentId: String? = null,
+    val deferredReason: String? = null,
+    val agreedPaymentDate: String? = null,
+    val deferredApprovedAt: String? = null,
+    val deferredAcknowledgedAt: String? = null,
+    val deferredRevokedAt: String? = null,
+    val payLaterAccepted: Boolean = false,
+    val printReceiptId: Int? = null,
+    val receiptNumber: String? = null,
+    val documentsExpiredAt: String? = null,
 ) {
     val canCancel: Boolean
         get() = status == PrintStatus.PENDING &&
@@ -398,6 +414,29 @@ data class PrintQuote(
     val needsReview: Boolean = false,
     /** Minted once per quote so a retried submit of the same quote is idempotent on the server. */
     val requestKey: String = "",
+    val pricing: PrintBill? = null,
+    val pages: List<PageFinding> = emptyList(),
+)
+
+/** The server's price breakdown for a print job (web `PrintBill`); rates and amounts are centavos. */
+data class PrintBill(
+    val monoPages: Int,
+    val colorPages: Int,
+    val pageCount: Int,
+    val baseCentavos: Long,
+    val imageCentavos: Long,
+    val totalCentavos: Long,
+    val monoRateCentavos: Long,
+    val colorRateCentavos: Long,
+    val copies: Int,
+)
+
+/** What staff or the analyzer found on one page of a document. */
+data class PageFinding(
+    val page: Int,
+    val hasImage: Boolean,
+    val hasGraphics: Boolean,
+    val hasColor: Boolean,
 )
 
 /** A paper size the print service offers, with its monochrome and colored page rates. */

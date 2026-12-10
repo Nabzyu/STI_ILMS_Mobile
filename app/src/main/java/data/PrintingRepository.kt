@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.stismartlib.data.models.PageFinding
+import com.example.stismartlib.data.models.PrintBill
 import com.example.stismartlib.data.models.PrintPaperOption
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintReceipt
@@ -13,7 +15,9 @@ import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.AcceptPriceBody
 import com.example.stismartlib.network.dto.AcknowledgePayLaterBody
+import com.example.stismartlib.network.dto.PageFindingDto
 import com.example.stismartlib.network.dto.PrintPricingDto
+import com.example.stismartlib.network.dto.PrintQuotePricingDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
 import com.example.stismartlib.network.dto.PrintRequestDto
 import com.example.stismartlib.network.dto.isTruthy
@@ -186,6 +190,8 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             colorRate = quote.pricing?.colorRate.orEmpty(),
             needsReview = isTruthy(quote.needsReview),
             requestKey = UUID.randomUUID().toString(),
+            pricing = quote.pricing?.toPrintBill(),
+            pages = quote.pages.orEmpty().mapNotNull { it.toPageFinding() },
         )
     }
 
@@ -314,15 +320,52 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             isColored = printType?.contains("color", ignoreCase = true) == true,
             note = paperSize.orEmpty(),
             totalCost = cost,
-            amountPaid = if (paymentStatus.equals("Paid", ignoreCase = true)) cost else 0.0,
+            amountPaid = amountPaid ?: if (paymentStatus.equals("Paid", ignoreCase = true)) cost else 0.0,
             status = status,
             dateSubmitted = formatDate(createdAt) ?: "—",
             paymentStatus = paymentStatus.orEmpty(),
             pageCount = pageCount ?: 0,
             rowVersion = rowVersion,
-            pricingReviewState = pricingReviewState,
+            pricingReviewState = pricingReviewState?.takeIf { it.isNotBlank() },
             deferredVersion = deferredVersion,
+            serviceKind = serviceKind?.takeIf { it.isNotBlank() },
+            outputMode = outputMode?.takeIf { it.isNotBlank() },
+            pricingSnapshot = pricingSnapshot?.toPrintBill(),
+            pageFindings = pageFindings.orEmpty().mapNotNull { it.toPageFinding() },
+            balance = balance,
+            preferredPaymentMethod = preferredPaymentMethod?.takeIf { it.isNotBlank() } ?: "Online",
+            localPaymentId = localPaymentId?.takeIf { it.isNotBlank() },
+            deferredReason = deferredReason?.takeIf { it.isNotBlank() },
+            agreedPaymentDate = agreedPaymentDate?.takeIf { it.isNotBlank() },
+            deferredApprovedAt = deferredApprovedAt?.takeIf { it.isNotBlank() },
+            deferredAcknowledgedAt = deferredAcknowledgedAt?.takeIf { it.isNotBlank() },
+            deferredRevokedAt = deferredRevokedAt?.takeIf { it.isNotBlank() },
+            payLaterAccepted = payLaterAccepted == true,
+            printReceiptId = printReceiptId,
+            receiptNumber = receiptNumber?.takeIf { it.isNotBlank() },
+            documentsExpiredAt = documentsExpiredAt?.takeIf { it.isNotBlank() },
         )
+    }
+
+    private fun PrintQuotePricingDto.toPrintBill(): PrintBill? {
+        val total = totalCentavos ?: return null
+        fun rate(value: String?) = value?.toBigDecimalOrNull()?.toLong() ?: 0L
+        return PrintBill(
+            monoPages = monoPages ?: 0,
+            colorPages = colorPages ?: 0,
+            pageCount = pageCount ?: 0,
+            baseCentavos = baseCentavos ?: 0L,
+            imageCentavos = imageCentavos ?: 0L,
+            totalCentavos = total,
+            monoRateCentavos = rate(monoRate),
+            colorRateCentavos = rate(colorRate),
+            copies = copies ?: 1,
+        )
+    }
+
+    private fun PageFindingDto.toPageFinding(): PageFinding? {
+        val number = page ?: return null
+        return PageFinding(number, hasImage == true, hasGraphics == true, hasColor == true)
     }
 
     private fun ByteArray.toDocumentPart(fileName: String, mimeType: String): MultipartBody.Part {

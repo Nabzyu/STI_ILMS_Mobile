@@ -2,6 +2,9 @@ package com.example.stismartlib
 
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
+import com.example.stismartlib.data.payLaterNoticeVisible
+import com.example.stismartlib.data.printPayEligible
+import com.example.stismartlib.data.printReviewHeading
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.network.ApiClient
@@ -15,6 +18,8 @@ import okhttp3.Request
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -137,6 +142,106 @@ class PrintingPaymentContractTest {
 
         assertTrue(failures.all { it is ApiException })
         assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun refreshPrintHistorySyncsBeforeLoading() = runBlocking {
+        repository.refreshPrintHistory()
+
+        assertEquals(
+            listOf("POST /api/v1/user/payments/sync", "GET /api/v1/printing/requests"),
+            requests.toList(),
+        )
+    }
+
+    @Test
+    fun refreshPrintHistoryStillLoadsWhenSyncIsRateLimited() = runBlocking {
+        override = { request ->
+            if (request.url.encodedPath.endsWith("/payments/sync")) {
+                429 to """{"success":false,"code":"PAYMENT_RATE_LIMIT","message":"Slow down."}"""
+            } else {
+                null
+            }
+        }
+        repository.refreshPrintHistory()
+
+        assertEquals("GET /api/v1/printing/requests", requests.last())
+    }
+
+    @Test
+    fun refreshPrintHistoryMakesNoRequestsSignedOut() = runBlocking {
+        repository.session = LibrarySession(isAuthenticated = false)
+        repository.refreshPrintHistory()
+        assertTrue(requests.isEmpty())
+    }
+
+    @Test
+    fun fullRowParsesEveryPaymentField() = runBlocking {
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/printing/requests") {
+                200 to """{"success":true,"data":[{
+                    "request_id":42,"file_name":"a.pdf","number_of_copies":2,"print_type":"Colored","paper_size":"A4",
+                    "page_count":3,"calculated_cost":"12.50","payment_status":"Partially Paid","job_status":"Printing",
+                    "created_at":"2026-12-01T01:00:00.000Z","row_version":5,"service_kind":"Print","output_mode":"Color",
+                    "pricing_review_state":"Awaiting confirmation","amount_paid":"5.00","balance":"7.50",
+                    "preferred_payment_method":"Cash","localPaymentId":"11111111-2222-3333-4444-555555555555",
+                    "deferred_version":9,"deferred_reason":"Waiting on allowance",
+                    "agreed_payment_date":"2026-12-15T00:00:00.000Z","deferred_approved_at":"2026-12-02T00:00:00.000Z",
+                    "deferred_acknowledged_at":null,"deferred_revoked_at":"","pay_later_accepted":null,
+                    "print_receipt_id":8,"receipt_number":"PR-8","documents_expired_at":"2027-01-01T00:00:00.000Z",
+                    "pricing_snapshot":{"monoPages":1,"colorPages":2,"images":[2],"pageCount":3,"coloredPages":[2,3],
+                        "baseCentavos":1000,"imageCentavos":250,"totalCentavos":1250,"monoRate":"200","colorRate":"400","copies":2},
+                    "page_findings":[{"page":2,"hasImage":true,"hasColor":true},{"hasImage":true}]
+                }]}"""
+            } else {
+                null
+            }
+        }
+        repository.loadPrintHistory()
+
+        val parsed = repository.printHistory.single()
+        assertEquals(5, parsed.rowVersion)
+        assertEquals(5.0, parsed.amountPaid, 0.0)
+        assertEquals(7.5, parsed.balance!!, 0.0)
+        assertEquals("Cash", parsed.preferredPaymentMethod)
+        assertEquals("11111111-2222-3333-4444-555555555555", parsed.localPaymentId)
+        assertEquals(9, parsed.deferredVersion)
+        assertEquals("2026-12-15T00:00:00.000Z", parsed.agreedPaymentDate)
+        assertNull(parsed.deferredAcknowledgedAt)
+        assertNull(parsed.deferredRevokedAt)
+        assertFalse(parsed.payLaterAccepted)
+        assertEquals(8, parsed.printReceiptId)
+        assertEquals("PR-8", parsed.receiptNumber)
+        assertEquals("Awaiting confirmation", parsed.pricingReviewState)
+        assertEquals(1250L, parsed.pricingSnapshot!!.totalCentavos)
+        assertEquals(400L, parsed.pricingSnapshot!!.colorRateCentavos)
+        assertEquals(listOf(2), parsed.pageFindings.map { it.page })
+        assertTrue(parsed.pageFindings.single().hasImage)
+        assertFalse(parsed.pageFindings.single().hasGraphics)
+    }
+
+    @Test
+    fun originalRowKeysMapToSafeDefaults() = runBlocking {
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/printing/requests") {
+                200 to """{"success":true,"data":[{"request_id":7,"file_name":"b.pdf","number_of_copies":1,
+                    "print_type":"Monochrome","paper_size":"A4","page_count":1,"calculated_cost":2,
+                    "payment_status":"Unpaid","job_status":"Pending","created_at":"2026-12-01"}]}"""
+            } else {
+                null
+            }
+        }
+        repository.loadPrintHistory()
+
+        val parsed = repository.printHistory.single()
+        assertNull(parsed.pricingReviewState)
+        assertEquals("Online", parsed.preferredPaymentMethod)
+        assertFalse(parsed.payLaterAccepted)
+        assertTrue(parsed.pageFindings.isEmpty())
+        assertNull(parsed.pricingSnapshot)
+        assertTrue(printPayEligible(parsed))
+        assertFalse(payLaterNoticeVisible(parsed))
+        assertNull(printReviewHeading(parsed))
     }
 
     @Test

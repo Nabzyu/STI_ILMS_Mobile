@@ -1,0 +1,132 @@
+package com.example.stismartlib
+
+import com.example.stismartlib.data.PRINT_CASH_NOTICE
+import com.example.stismartlib.data.acceptPriceAmountParam
+import com.example.stismartlib.data.models.PageFinding
+import com.example.stismartlib.data.models.PrintRequest
+import com.example.stismartlib.data.models.PrintStatus
+import com.example.stismartlib.data.pageListText
+import com.example.stismartlib.data.payLaterCanAcknowledge
+import com.example.stismartlib.data.payLaterHeading
+import com.example.stismartlib.data.payLaterNoticeVisible
+import com.example.stismartlib.data.printCostCentavos
+import com.example.stismartlib.data.printDueAmount
+import com.example.stismartlib.data.printPayEligible
+import com.example.stismartlib.data.printPayTargetId
+import com.example.stismartlib.data.printReviewHeading
+import com.example.stismartlib.data.printShowsCashNotice
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** PRT-01 and PRT-02 row rules, copied from the web `StudentPrintingPage` and `PayLaterNotice`. */
+class PrintingPaymentRulesTest {
+    private fun row(
+        review: String? = null,
+        payment: String = "Unpaid",
+        job: PrintStatus = PrintStatus.PENDING,
+        cost: Double = 9.5,
+        balance: Double? = null,
+        method: String = "Online",
+        approved: String? = null,
+        revoked: String? = null,
+        accepted: Boolean = false,
+        id: String = "42",
+    ) = PrintRequest(
+        id = id, fileName = "a.pdf", copies = 1, printType = "Monochrome", isColored = false, note = "A4",
+        totalCost = cost, amountPaid = 0.0, status = job, dateSubmitted = "2026-12-01", paymentStatus = payment,
+        pricingReviewState = review, balance = balance, preferredPaymentMethod = method,
+        deferredApprovedAt = approved, deferredRevokedAt = revoked, payLaterAccepted = accepted,
+    )
+
+    @Test
+    fun payEligibleMatrix() {
+        assertTrue(printPayEligible(row(review = null, payment = "Unpaid", job = PrintStatus.PENDING)))
+        assertTrue(printPayEligible(row(review = "Ready", payment = "Partially Paid", job = PrintStatus.PRINTING)))
+        assertFalse(printPayEligible(row(review = "Pending")))
+        assertFalse(printPayEligible(row(review = "Awaiting confirmation")))
+        assertFalse(printPayEligible(row(payment = "Paid")))
+        assertFalse(printPayEligible(row(payment = "Refunded")))
+        assertFalse(printPayEligible(row(job = PrintStatus.CANCELLED)))
+    }
+
+    @Test
+    fun dueAmountOnlyForPartiallyPaid() {
+        assertEquals(4.0, printDueAmount(row(payment = "Partially Paid", balance = 4.0))!!, 0.0)
+        assertEquals(9.5, printDueAmount(row(payment = "Partially Paid", balance = null, cost = 9.5))!!, 0.0)
+        assertNull(printDueAmount(row(payment = "Unpaid")))
+        assertNull(printDueAmount(row(payment = "Paid")))
+    }
+
+    @Test
+    fun reviewHeading() {
+        assertEquals("Waiting for staff page review", printReviewHeading(row(review = "Pending")))
+        assertEquals("Final price ready for your confirmation", printReviewHeading(row(review = "Awaiting confirmation")))
+        assertNull(printReviewHeading(row(review = "Ready")))
+        assertNull(printReviewHeading(row(review = null)))
+        assertNull(printReviewHeading(row(review = "Pending", job = PrintStatus.CANCELLED)))
+    }
+
+    @Test
+    fun payLaterNotice() {
+        val approved = "2026-12-01T00:00:00.000Z"
+        assertFalse(payLaterNoticeVisible(row(approved = null)))
+        assertFalse(payLaterNoticeVisible(row(approved = approved, revoked = "2026-12-02T00:00:00.000Z")))
+        assertFalse(payLaterNoticeVisible(row(approved = approved, payment = "Paid")))
+        assertFalse(payLaterNoticeVisible(row(approved = approved, job = PrintStatus.CANCELLED)))
+        assertTrue(payLaterNoticeVisible(row(approved = approved)))
+        assertTrue(payLaterNoticeVisible(row(approved = approved, payment = "Partially Paid")))
+
+        assertTrue(payLaterCanAcknowledge(row(approved = approved)))
+        assertFalse(payLaterCanAcknowledge(row(approved = approved, accepted = true)))
+        assertFalse(payLaterCanAcknowledge(row(approved = approved, job = PrintStatus.PRINTING)))
+        assertFalse(payLaterCanAcknowledge(row(approved = null)))
+
+        assertEquals("Pay-later agreement", payLaterHeading(row(accepted = true)))
+        assertEquals("Pay later is available", payLaterHeading(row(accepted = false)))
+    }
+
+    @Test
+    fun cashNotice() {
+        assertTrue(printShowsCashNotice(row(method = "Cash")))
+        assertFalse(printShowsCashNotice(row(method = "Online")))
+        assertFalse(printShowsCashNotice(row(method = "Cash", payment = "Paid")))
+        assertFalse(printShowsCashNotice(row(method = "Cash", review = "Pending")))
+        assertEquals(
+            "Selected payment: Pay cash at library counter. Present this request to library staff to settle in cash.",
+            PRINT_CASH_NOTICE,
+        )
+    }
+
+    @Test
+    fun payTargetId() {
+        assertEquals(42, printPayTargetId(row(id = "42")))
+        assertNull(printPayTargetId(row(id = "0")))
+        assertNull(printPayTargetId(row(id = "preview-print-1")))
+    }
+
+    @Test
+    fun pageListKeepsServerOrder() {
+        val pages = listOf(
+            PageFinding(3, hasImage = true, hasGraphics = false, hasColor = false),
+            PageFinding(2, hasImage = false, hasGraphics = false, hasColor = true),
+            PageFinding(1, hasImage = true, hasGraphics = false, hasColor = false),
+        )
+        assertEquals("3, 1", pageListText(pages, PageFinding::hasImage))
+        assertEquals("None", pageListText(pages, PageFinding::hasGraphics))
+        assertEquals("None", pageListText(emptyList(), PageFinding::hasImage))
+    }
+
+    @Test
+    fun centavosAvoidDoubleMultiplication() {
+        assertEquals(10L, printCostCentavos(0.1))
+        assertEquals(20L, printCostCentavos(0.2))
+        assertEquals(123450L, printCostCentavos(1234.5))
+        assertEquals("0.01", acceptPriceAmountParam(row(cost = 0.01)))
+        assertEquals("12.50", acceptPriceAmountParam(row(cost = 12.5)))
+        assertEquals("100.00", acceptPriceAmountParam(row(cost = 100.0)))
+        assertTrue(Regex("^\\d+(\\.\\d{1,2})?$").matches(acceptPriceAmountParam(row(cost = 1234.5))))
+    }
+}

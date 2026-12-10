@@ -42,11 +42,29 @@ data class PrintQuoteDto(
     val pricing: PrintQuotePricingDto? = null,
     @SerializedName(value = "needs_review", alternate = ["needsReview"])
     val needsReview: Any? = null,
+    val pages: List<PageFindingDto>? = null,
 )
 
+/** The web `PrintBill`; also the shape of a request's `pricing_snapshot`. */
 data class PrintQuotePricingDto(
     val monoRate: String? = null,
     val colorRate: String? = null,
+    val monoPages: Int? = null,
+    val colorPages: Int? = null,
+    val images: List<Int>? = null,
+    val pageCount: Int? = null,
+    val coloredPages: List<Int>? = null,
+    val baseCentavos: Long? = null,
+    val imageCentavos: Long? = null,
+    val totalCentavos: Long? = null,
+    val copies: Int? = null,
+)
+
+data class PageFindingDto(
+    val page: Int? = null,
+    val hasImage: Boolean? = null,
+    val hasGraphics: Boolean? = null,
+    val hasColor: Boolean? = null,
 )
 
 /** One row of the server's printing price list: a paper size and print type with its page rate. */
@@ -123,6 +141,40 @@ data class PrintRequestDto(
     val pricingReviewState: String? = null,
     @SerializedName(value = "deferred_version", alternate = ["deferredVersion"])
     val deferredVersion: Int? = null,
+    @SerializedName(value = "service_kind", alternate = ["serviceKind"])
+    val serviceKind: String? = null,
+    @SerializedName(value = "output_mode", alternate = ["outputMode"])
+    val outputMode: String? = null,
+    @SerializedName(value = "pricing_snapshot", alternate = ["pricingSnapshot"])
+    val pricingSnapshot: PrintQuotePricingDto? = null,
+    @SerializedName(value = "page_findings", alternate = ["pageFindings"])
+    val pageFindings: List<PageFindingDto>? = null,
+    @SerializedName(value = "amount_paid", alternate = ["amountPaid"])
+    val amountPaid: Double? = null,
+    val balance: Double? = null,
+    @SerializedName(value = "preferred_payment_method", alternate = ["preferredPaymentMethod"])
+    val preferredPaymentMethod: String? = null,
+    // The server sends this one in camelCase.
+    @SerializedName(value = "localPaymentId", alternate = ["local_payment_id"])
+    val localPaymentId: String? = null,
+    @SerializedName(value = "deferred_reason", alternate = ["deferredReason"])
+    val deferredReason: String? = null,
+    @SerializedName(value = "agreed_payment_date", alternate = ["agreedPaymentDate"])
+    val agreedPaymentDate: String? = null,
+    @SerializedName(value = "deferred_approved_at", alternate = ["deferredApprovedAt"])
+    val deferredApprovedAt: String? = null,
+    @SerializedName(value = "deferred_acknowledged_at", alternate = ["deferredAcknowledgedAt"])
+    val deferredAcknowledgedAt: String? = null,
+    @SerializedName(value = "deferred_revoked_at", alternate = ["deferredRevokedAt"])
+    val deferredRevokedAt: String? = null,
+    @SerializedName(value = "pay_later_accepted", alternate = ["payLaterAccepted"])
+    val payLaterAccepted: Boolean? = null,
+    @SerializedName(value = "print_receipt_id", alternate = ["printReceiptId"])
+    val printReceiptId: Int? = null,
+    @SerializedName(value = "receipt_number", alternate = ["receiptNumber"])
+    val receiptNumber: String? = null,
+    @SerializedName(value = "documents_expired_at", alternate = ["documentsExpiredAt"])
+    val documentsExpiredAt: String? = null,
 )
 
 /** Non-null members only: Gson omits null members but always writes these, so the body has exactly these keys. */

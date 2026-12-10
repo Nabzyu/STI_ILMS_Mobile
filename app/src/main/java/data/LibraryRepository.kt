@@ -220,6 +220,13 @@ class LibraryRepository(
 
     suspend fun cancelPrint(requestId: String) = printing.cancelPrint(requestId)
 
+    /** The web's order: sync pending payments first, then load (D-04). Sync is best effort; signed out does nothing. */
+    suspend fun refreshPrintHistory() {
+        if (!session.isAuthenticated) return
+        payments.syncPayments()
+        printing.loadPrintHistory()
+    }
+
     suspend fun acceptPrintPrice(request: PrintRequest) = printing.acceptPrice(request)
 
     suspend fun acknowledgePayLater(request: PrintRequest) = printing.acknowledgePayLater(request)
