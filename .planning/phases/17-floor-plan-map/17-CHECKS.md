@@ -1,6 +1,6 @@
 # Phase 17: Production checks (read-only)
 
-Date: 2026-12-10. Status: (a) done, (b) done (stop rule fired, waiting on Ethan), (c) filled by plan 17-03.
+Date: 2026-12-10. Status: (a) done, (b) done (stop rule fired, waiting on Ethan), (c) done (plan 17-03).
 
 ## (a) Server source (origin/main)
 
@@ -65,4 +65,14 @@ D-03 stop rule: fired (published_objects 26 and floor_plan_versions 4; the layou
 
 ## (c) Emulator smoke test
 
-Plan 17-03 Task 3 fills this in.
+Date: 2026-12-10. Pixel_5 signed in by Ethan on the dedicated test account; navigation and reads only, no write action ran. Screenshots stay in the git-ignored `build/uishots/phase17/`.
+
+- Floor plan from drawer: pass (drawer "Library floor plan" loads the current floor image with the upload line; no empty or unavailable state)
+- Zoom buttons and limits: pass (3 Zoom in taps enlarged the image; Zoom out and Reset view enabled when zoomed and disabled at 1x; button path through Reset view back to 1x confirmed by dump; 4 taps reach the 5x limit on the preview)
+- Pan re-clamped after zoom out: pass (single-finger drag at 3.4x moved the image; two Zoom out taps left the image covering the frame with no empty edge)
+- Readable when zoomed: pass (plan text legible after 3 Zoom in taps)
+- Dark theme backing: pass (dark theme shows the image on a white backing, controls visible; light theme unchanged)
+- View location from book detail: pass (titled floor plan with "Shelf: <label>" above the full image, no broken map)
+- View location from reservation: not exercised (no reservation on the test account)
+- Pinch, two-finger pan and double-tap: not exercised (adb input cannot send two pointers; two back-to-back adb taps are too slow to count as a double-tap). Left for Ethan's hand check in the emulator.
+- Teardown: done (signed out through the drawer logout, font_scale 1.0, uimode night auto, app data cleared with Success, emulators stopped)
