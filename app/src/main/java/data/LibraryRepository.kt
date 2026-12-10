@@ -228,7 +228,11 @@ class LibraryRepository(
         quote: PrintQuote,
         notes: String,
         preferredPaymentMethod: String = "Online",
-    ) = printing.submitPrint(copies, printType, paperSize, quote, notes, preferredPaymentMethod)
+        serviceKind: String = "Print",
+    ) = printing.submitPrint(copies, printType, paperSize, quote, notes, preferredPaymentMethod, serviceKind)
+
+    suspend fun quotePhotocopy(originalPages: Int, copies: Int, printType: String, paperSize: String): PrintQuote =
+        printing.quotePhotocopy(originalPages, copies, printType, paperSize)
 
     suspend fun loadPrintPricing() = printing.loadPrintPricing()
 

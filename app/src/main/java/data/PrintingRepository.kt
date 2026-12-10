@@ -17,6 +17,7 @@ import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.AcceptPriceBody
 import com.example.stismartlib.network.dto.PageFindingDto
 import com.example.stismartlib.network.dto.PrintPricingDto
+import com.example.stismartlib.network.dto.PrintQuoteDto
 import com.example.stismartlib.network.dto.PrintQuotePricingDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
 import com.example.stismartlib.network.dto.PrintRequestDto
@@ -37,7 +38,9 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 private const val MAX_PRINT_DOCUMENT_BYTES = 4 * 1024 * 1024
 internal const val MAX_PRINT_COPIES = 100
-private const val PRINT_SERVICE_KIND = "Print"
+internal const val PRINT_SERVICE_KIND = "Print"
+internal const val PHOTOCOPY_SERVICE_KIND = "Photocopy"
+internal const val MAX_PHOTOCOPY_PAGES = 500
 internal const val PRINT_REVIEW_REQUIRED = "PRINT_REVIEW_REQUIRED"
 
 /** Like the web form: a paper size is offered only when it has both a Monochrome and a Colored rate. */
@@ -62,8 +65,9 @@ internal fun printSubmitFields(
     quote: PrintQuote,
     notes: String,
     preferredPaymentMethod: String = "Online",
+    serviceKind: String = PRINT_SERVICE_KIND,
 ): Map<String, String> = linkedMapOf(
-    "service_kind" to PRINT_SERVICE_KIND,
+    "service_kind" to serviceKind,
     "number_of_copies" to copies.toString(),
     "print_type" to printType,
     "paper_size" to paperSize,
@@ -180,8 +184,35 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
                 pageCount = 1.toFormBody(),
             ),
         )
+        quote.toPrintQuote(copies)
+    }
+
+    /** Quotes a Photocopy job, as the web form does: no document, the patron's count of original pages. */
+    suspend fun quotePhotocopy(
+        originalPages: Int,
+        copies: Int,
+        printType: String,
+        paperSize: String,
+    ): PrintQuote = withContext(Dispatchers.IO) {
+        if (originalPages !in 1..MAX_PHOTOCOPY_PAGES) throw ApiException("Enter between 1 and 500 pages.")
+        if (copies !in 1..MAX_PRINT_COPIES) throw ApiException("Enter a whole number from 1 to 100 copies.")
+        ApiClient.unwrap(
+            ApiClient.api.quotePrint(
+                document = null,
+                analysisId = null,
+                serviceKind = PHOTOCOPY_SERVICE_KIND.toFormBody(),
+                numberOfCopies = copies.toFormBody(),
+                printType = printType.toFormBody(),
+                paperSize = paperSize.toFormBody(),
+                pageCount = originalPages.toFormBody(),
+            ),
+        ).toPrintQuote(copies)
+    }
+
+    private fun PrintQuoteDto.toPrintQuote(copies: Int): PrintQuote {
+        val quote = this
         val pageCount = quote.pageCount ?: throw ApiException("Unable to read the document page count.")
-        PrintQuote(
+        return PrintQuote(
             pageCount = pageCount,
             totalSheets = quote.totalSheets ?: (pageCount * copies),
             calculatedCost = quote.calculatedCost ?: 0.0,
@@ -206,6 +237,7 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
         quote: PrintQuote,
         notes: String,
         preferredPaymentMethod: String = "Online",
+        serviceKind: String = PRINT_SERVICE_KIND,
     ) = withContext(Dispatchers.IO) {
         isPrintSubmitting = true
         printActionError = null
@@ -218,7 +250,7 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             }
             ApiClient.unwrap(
                 ApiClient.api.submitPrintRequest(
-                    printSubmitFields(copies, printType, paperSize, quote, notes, preferredPaymentMethod)
+                    printSubmitFields(copies, printType, paperSize, quote, notes, preferredPaymentMethod, serviceKind)
                         .mapValues { (_, value) -> value.toFormBody() },
                 ),
             )

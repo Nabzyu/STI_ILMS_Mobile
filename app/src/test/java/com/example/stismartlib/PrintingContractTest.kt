@@ -157,6 +157,45 @@ class PrintingContractTest {
     }
 
     @Test
+    fun aPhotocopyQuoteSendsTheOriginalPagesAndNoDocument() {
+        runBlocking { repository.quotePhotocopy(originalPages = 12, copies = 3, printType = "Monochrome", paperSize = "A4") }
+
+        val (path, fields) = sent.single()
+        assertEquals("/api/v1/printing/quote", path)
+        assertEquals("Photocopy", fields["service_kind"])
+        assertEquals("12", fields["page_count"])
+        assertEquals("3", fields["number_of_copies"])
+        assertEquals("Monochrome", fields["print_type"])
+        assertEquals("A4", fields["paper_size"])
+        assertFalse(fields.containsKey("document"))
+        assertFalse(fields.containsKey("analysis_id"))
+    }
+
+    @Test
+    fun aPhotocopyQuoteRefusesPagesOutsideOneTo500WithoutCallingTheServer() {
+        for (pages in listOf(0, 501)) {
+            val error = runCatching {
+                runBlocking { repository.quotePhotocopy(originalPages = pages, copies = 1, printType = "Monochrome", paperSize = "A4") }
+            }.exceptionOrNull()
+            assertEquals("Enter between 1 and 500 pages.", error?.message)
+        }
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test
+    fun aPhotocopySubmitSendsThePhotocopyServiceKind() {
+        val quote = runBlocking { repository.quotePhotocopy(originalPages = 3, copies = 1, printType = "Monochrome", paperSize = "A4") }
+        sent.clear()
+
+        runBlocking { repository.submitPrint(1, "Monochrome", "A4", quote, "", serviceKind = "Photocopy") }
+
+        val (path, fields) = sent.first()
+        assertEquals("/api/v1/printing/requests", path)
+        assertEquals("Photocopy", fields["service_kind"])
+        assertEquals("3", fields["page_count"])
+    }
+
+    @Test
     fun paperSizesComeFromTheServerAndNeedBothRates() {
         runBlocking { repository.loadPrintPricing() }
 
