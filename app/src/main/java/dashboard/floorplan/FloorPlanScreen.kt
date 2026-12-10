@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -41,10 +44,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -76,6 +82,9 @@ internal const val MAX_ZOOM = 5f
 
 // Decode above frame size so zoomed text stays sharp, bounded so a large upload cannot exhaust memory on API 26.
 private const val MAX_DECODE_PX = 2048
+
+// Toolbar, plan frame and caption together; below this the page scrolls instead of squeezing the plan to nothing.
+private val MIN_PLAN_AREA_HEIGHT = 240.dp
 
 // Four taps go from 1x to 5x; the web steps by 1.25 with no upper bound.
 internal const val ZOOM_STEP = 1.5f
@@ -149,11 +158,67 @@ internal fun FloorPlanContent(
     error: String?,
     onRefresh: () -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
+    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        val padding = 16.dp
+        val viewportHeight = if (constraints.hasBoundedHeight) {
+            constraints.maxHeight - with(LocalDensity.current) { (padding * 2).roundToPx() }
+        } else {
+            0
+        }
+        FillThenScroll(
+            viewportHeight = viewportHeight,
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(padding),
+            top = {
+                FloorPlanTop(showLocation, location, loading, error, onRefresh)
+            },
+            plan = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    FloorPlanImageArea(image = image, loading = loading, failed = error != null, onRetry = onRefresh)
+                }
+            },
+        )
+    }
+}
+
+/**
+ * [top], then [plan] filling the rest of [viewportHeight] but never shorter than [MIN_PLAN_AREA_HEIGHT].
+ * When both do not fit (landscape, large font) the content is taller than the viewport and scrolls.
+ */
+@Composable
+private fun FillThenScroll(
+    viewportHeight: Int,
+    modifier: Modifier,
+    top: @Composable () -> Unit,
+    plan: @Composable () -> Unit,
+) {
+    Layout(contents = listOf(top, plan), modifier = modifier) { (topMeasurables, planMeasurables), constraints ->
+        val loose = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        val topPlaceables = topMeasurables.map { it.measure(loose) }
+        val topHeight = topPlaceables.sumOf { it.height }
+        val planHeight = maxOf(MIN_PLAN_AREA_HEIGHT.roundToPx(), viewportHeight - topHeight)
+        val planPlaceables = planMeasurables.map { it.measure(loose.copy(minHeight = planHeight, maxHeight = planHeight)) }
+        layout(constraints.maxWidth, topHeight + planHeight) {
+            var y = 0
+            topPlaceables.forEach {
+                it.placeRelative(0, y)
+                y += it.height
+            }
+            planPlaceables.forEach { it.placeRelative(0, y) }
+        }
+    }
+}
+
+@Composable
+private fun FloorPlanTop(
+    showLocation: Boolean,
+    location: BookLocationDto?,
+    loading: Boolean,
+    error: String?,
+    onRefresh: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         PageHeader(
             eyebrow = "Library guide",
             title = "Library floor plan",
@@ -177,7 +242,6 @@ internal fun FloorPlanContent(
             ElmsBanner(message = error)
         }
         Spacer(modifier = Modifier.height(16.dp))
-        FloorPlanImageArea(image = image, loading = loading, failed = error != null, onRetry = onRefresh)
     }
 }
 
