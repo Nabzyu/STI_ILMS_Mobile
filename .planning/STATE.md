@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 17
 current_phase_name: Floor Plan Map
-current_plan: 2
+current_plan: 3
 status: executing
-stopped_at: Completed 17-01-PLAN.md
-last_updated: "2026-12-10T03:13:33.471Z"
+stopped_at: Completed 17-02-PLAN.md
+last_updated: "2026-12-10T03:38:05.065Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 17 execution started
-state_head: 08c122790729bb18cdd5d5b346557f4034ca9680
+state_head: 6798a326ddca7dc607a860ea95d11b22174aa2ef
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 79
-  completed_plans: 74
+  completed_plans: 75
   percent: 35
 ---
 
@@ -28,10 +28,10 @@ See: .planning/PROJECT.md (updated 2026-11-12)
 
 ## Current Position
 
-Current Plan: 2
+Current Plan: 3
 Total Plans in Phase: 3
 Phase: 17 (Floor Plan Map) — EXECUTING
-Plan: 2 of 3
+Plan: 3 of 3
 Status: Ready to execute
 Last activity: 2026-12-10 — Phase 17 execution started
 
@@ -122,6 +122,7 @@ Progress: [████░░░░░░] 35%
 | Phase 15 P03 | 6min | 2 tasks | 6 files |
 | Phase 15 P04 | 4min | 2 tasks | 4 files |
 | Phase 17 P01 | 15min | 2 tasks | 3 files |
+| Phase 17 P02 | 2 sessions | 2 tasks | 2 files |
 
 ## Accumulated Context
 
@@ -199,6 +200,7 @@ Recent decisions affecting current work:
 - [Phase 15]: 15-03: CheckoutTabLauncher validates URLs before CustomTabsIntent/ACTION_VIEW fallback (zero WebView); PaymentReviewDialog and PaymentStatusPanel check launchError before dismissing/navigating; FinesScreen guards reload, LiveRefresh, and Semaphore(4) options loader on isAuthenticated
 - [Phase 15]: 15-04: PaymentResultScreen tracks ON_STOP->ON_RESUME for Custom Tab return checks without initial double-fire, caps repeatOnLifecycle(STARTED) polling at 4x15s under a single-flight lock, passes a no-op onOpenPaymentResult to embedded PaymentStatusPanel, and relies on PaymentRepository.succeededReloadedIds for single-shot 5-list reloads
 - [Phase 17]: ZOOM_STEP 1.5x with snap zoom; LightSurface backing in dark theme only; Coil decode bounded at 2048 px
+- [Phase 17]: D-03 fired (26 published layout objects, 4 versions, no mounted route serves them); Ethan chose to continue; John note asks for a read-only Student/Faculty route for shelf coordinates
 
 ### Roadmap Evolution
 
@@ -246,6 +248,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T03:13:29.733Z
-Stopped at: Completed 17-01-PLAN.md
+Last session: 2026-12-10T03:38:01.970Z
+Stopped at: Completed 17-02-PLAN.md
 Resume file: None
