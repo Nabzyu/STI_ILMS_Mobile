@@ -450,7 +450,32 @@ Plans:
   3. A Transactions screen lists the student's payments with amount, status, date and receipt, like the web's `UserPaymentsPage`
   4. A student can request a refund for an eligible payment and sees each refund request's status, like `RefundRequestDialog` and `RefundRequestsNotice`
   5. Read-only checks confirm production mounts the transactions and refund-request routes before they are wired. Print submits, payments and refund requests are verified against the fake server and the gateway's test mode only, never on production
-**Plans**: TBD
+**Plans**: 8 plans
+
+Plans:
+**Wave 1**
+- [ ] 16-01-PLAN.md — Printing payment data: accept-price and pay-later acknowledge routes, widened print request fields, `PrintingRules.kt`, sync-before-load history, COVERAGE.md from a read-only server-source check (PRT-01, PRT-02)
+
+**Wave 2**
+- [ ] 16-02-PLAN.md — Transactions data: paged and filtered list with stale-reply guard, row rules, one receipt-PDF routing that fixes the Phase 15 Printing record route (PAY-04)
+
+**Wave 3**
+- [ ] 16-03-PLAN.md — Refund data: refund options, request and withdraw with exact bodies and reused request key, refund fields and status precedence, `RefundRules.kt`, error copy (PAY-06)
+
+**Wave 4** *(blocking checkpoint, needs Ethan)*
+- [ ] 16-04-PLAN.md — Pre-UI gate: Ethan's signed-in read-only production route check recorded in COVERAGE.md (stops on a missing route), and his uncommitted UI work in the six shared files committed or stashed by him (PRT-01, PRT-02, PAY-04, PAY-06)
+
+**Wave 5**
+- [ ] 16-05-PLAN.md — Transactions screen, drawer item after Fines, PaymentResult back links, Fines link, previews and Pixel_5 captures (PAY-04)
+
+**Wave 6**
+- [ ] 16-06-PLAN.md — Refund dialog (not dismissible while busy, one single-flight lock), refund request list with withdraw, refund history, previews and Pixel_5 captures (PAY-06)
+
+**Wave 7**
+- [ ] 16-07-PLAN.md — Printing history Pay, View payment and View transaction, final-price confirmation, pay-later notice, web print form wording, previews and Pixel_5 captures (PRT-01, PRT-02)
+
+**Wave 8**
+- [ ] 16-08-PLAN.md — Close-out: full suite and scans, Ethan's device sign-in with the sync choice, write-free device smoke, wording correction committed by explicit path, validation sign-off (PRT-01, PRT-02, PAY-04, PAY-06)
 **UI hint**: yes
 
 ### Phase 17: Floor Plan Map

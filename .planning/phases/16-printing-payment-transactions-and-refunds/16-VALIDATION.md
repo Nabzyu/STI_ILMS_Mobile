@@ -47,7 +47,7 @@ Filled in by the planner and executor per plan; the requirement-to-test map is:
 | PRT-02 | Sync then `printing/requests`; sync failure does not block; unauthenticated makes 0 requests | contract | `PrintingPaymentContractTest` | ❌ W0 | ⬜ pending |
 | PAY-04 | `transactions` query, paging, dedup, filter reset, late reply dropped, logout clears | contract | `TransactionsContractTest` | ❌ W0 | ⬜ pending |
 | PAY-04 | Row labels, status chips, receipt target per kind | unit | `TransactionRowRulesTest` | ❌ W0 | ⬜ pending |
-| PAY-04 | `loadPaymentRecordPdf` route per kind (Printing receipt fix, record/pdf fallback) | contract | `PaymentRepositoryContractTest` (extend) | ✅ | ⬜ pending |
+| PAY-04 | `loadPaymentRecordPdf` receipt-id route per kind (Printing receipt fix, never record/pdf); `loadReceiptPdf` record/pdf target for Transactions rows | contract | `PaymentRepositoryContractTest` (extend) | ✅ | ⬜ pending |
 | PAY-06 | Refund amount regex/bounds, reason 10..500, control chars, labels | unit | `RefundRulesTest` | ❌ W0 | ⬜ pending |
 | PAY-06 | refund-options; exact 5-key create body; `requestKey` reuse; error codes; withdraw `{version}` | contract | `RefundRequestContractTest` | ❌ W0 | ⬜ pending |
 | PAY-06 | Rows with refund fields absent show no refund UI | unit | `TransactionsContractTest` / `PaymentEligibilityAndDtoTest` (extend) | ❌ W0 / ✅ | ⬜ pending |

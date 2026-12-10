@@ -553,16 +553,23 @@ Not a rename/refactor/migration phase. Omitted.
 | A5 | `GET user/payments/:id/record/pdf` works for any succeeded provider payment of the owner (the web uses it only for `localPreview` Printing). | Receipts | If it is Printing-only, non-Printing payment rows without `receiptId` simply show no "Payment record" button (same as the web). |
 | A6 | Showing `PrintAnalysisSummary` on the print form and a "View transaction" link on printing rows is wanted though neither is a locked decision. | Open Questions 2, 4 | Planner scope creep vs. parity gap; both are small. |
 
-## Open Questions
+## Open Questions (RESOLVED)
+
+All five were resolved at planning (2026-12-10, plan revision 1) with the defaults below; the plans implement them.
 
 1. **Does production run the refund-capable payment ledger?**
    - Known: refund routes require `localPaymentPreview`; source proves it, bundle proves the UI ships; nothing unauthenticated can prove the runtime mode.
    - Unclear: whether `GET user/payments/transactions` rows carry `refundRequestAllowed`.
    - Recommendation: add a human-verify checkpoint (Ethan, signed in, read-only GET of `transactions` on a device or via the web DevTools, no writes) next to Phase 15's UAT item 1. Code ships either way; only device UAT of PAY-06 depends on it. Do not let an agent sign in or call production.
+   - **RESOLVED:** the code ships either way. Refund UI shows only when a row's payment has `refundRequestAllowed == true`, so with refunds off (fields absent, or 503 `MONEY_OUT_SETUP_REQUIRED`) it stays hidden. Ethan answers the runtime question with signed-in read-only GETs at the plan 16-04 gate, before any UI plan, and the plan 16-08 device smoke shows it on the device.
 2. **Show the breakdown on the print form too?** Web does (`PrintAnalysisSummary` under the quote). CONTEXT D-01/D-03 only lock it for the confirm dialog/row. Recommendation: include, since the composable is shared and success criterion 1 says "web's price review". Needs `PrintQuoteDto.pricing` widened (keep `monoRate`/`colorRate` as `String` for the submit echo, add the numeric breakdown fields).
+   - **RESOLVED:** included. Plan 16-01 widens the quote pricing; plan 16-07 shows `PrintAnalysisSummary` under the price on the print form.
 3. **Add `payment_method=Online` to the submit body?** Server defaults it, so behaviour is identical; adding it mirrors the web but requires updating `PrintingContractTest.kt:112` (pins the field map). Recommendation: skip (ponytail), note in the summary.
+   - **RESOLVED:** no `payment_method` field. The submit body is unchanged and the server stores Online (plan 16-01 Task 2 and plan 16-07 Task 3 check it stays out).
 4. **"View transaction" link on printing rows** (web: when `print_receipt_id`, to `transactions?search=<receipt_number>`). Not in D-04. Recommendation: include; it is one button and the Transactions screen already needs an initial-search argument for deep links. Confirm with Ethan or record as deviation.
+   - **RESOLVED:** included as web parity. Plan 16-07 adds "View transaction", which presets the Transactions search through `setTransactionsFilter` (no route argument).
 5. **Library-closed behaviour for accept/acknowledge buttons.** Web does not disable them; keep parity unless the planner prefers disabling via existing open-status state.
+   - **RESOLVED:** no closed-library disabling, as on the web. A 403 `LIBRARY_CLOSED_VIEW_ONLY` passes through `userFacingMessage` unmapped, so the server's own sentence shows (plan 16-03 Task 3).
 
 ## Environment Availability
 
