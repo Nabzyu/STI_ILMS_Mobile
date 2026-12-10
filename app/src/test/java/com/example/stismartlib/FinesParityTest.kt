@@ -4,6 +4,7 @@ import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.FineSummary
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.ServiceCharge
+import com.example.stismartlib.data.models.ServiceChargeReceipt
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
@@ -14,7 +15,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -218,5 +221,95 @@ class FinesParityTest {
         }
 
         assertTrue(repository.serviceCharges.isEmpty())
+    }
+
+    @Test
+    fun loadFinesPreservesOnlinePaymentFields() {
+        val paymentItems = """[
+            {"id":"fine-1","fineId":12,"type":"overdue","typeLabel":"Overdue fine","title":"Clean Code","reason":"Late return",
+             "assessed":100.0,"paid":25.0,"adjusted":0.0,"balance":75.0,"status":"Partially Paid",
+             "occurredAt":"2026-11-20T02:26:00.000Z","paymentAllowed":true,"localPaymentId":"11111111-1111-4111-8111-111111111111"},
+            {"id":"lost-42","fineId":null,"lostBookReportId":42,"type":"lost","typeLabel":"Replacement charge","title":"Design Patterns","reason":"Lost copy",
+             "assessed":850.0,"paid":0.0,"adjusted":0.0,"balance":850.0,"status":"Unpaid",
+             "occurredAt":"2026-11-21T02:26:00.000Z","paymentAllowed":true,"localPaymentId":null},
+            {"id":"accruing-9","fineId":9,"type":"overdue","typeLabel":"Overdue fine","title":"Refactoring","reason":"Still checked out",
+             "assessed":20.0,"paid":0.0,"adjusted":0.0,"balance":20.0,"status":"Accruing",
+             "occurredAt":"2026-11-22T02:26:00.000Z","paymentAllowed":false,"localPaymentId":""}
+        ]"""
+        serve(finesReply("", paymentItems))
+
+        runBlocking { repository.loadFines() }
+
+        assertEquals(3, repository.fines.size)
+        val fine = repository.fines[0]
+        assertEquals(12, fine.fineId)
+        assertNull(fine.lostBookReportId)
+        assertTrue(fine.paymentAllowed)
+        assertEquals("11111111-1111-4111-8111-111111111111", fine.localPaymentId)
+
+        val lost = repository.fines[1]
+        assertNull(lost.fineId)
+        assertEquals(42, lost.lostBookReportId)
+        assertTrue(lost.paymentAllowed)
+        assertNull(lost.localPaymentId)
+
+        val accruing = repository.fines[2]
+        assertEquals(9, accruing.fineId)
+        assertFalse(accruing.paymentAllowed)
+        assertNull(accruing.localPaymentId)
+    }
+
+    @Test
+    fun loadServiceChargesPreservesReceiptsInServerOrder() {
+        val withReceiptsJson = """{"success":true,"data":[{"chargeId":19,"description":"Library card replacement","assessed":150.0,"paid":100.0,"balance":50.0,"status":"Partially Paid","receipts":[
+            {"servicePaymentId":101,"receiptNumber":"OR-2026-0001","amountPaid":60.0,"status":"Issued","receivedAt":"2026-11-20T03:00:00.000Z"},
+            {"servicePaymentId":102,"receiptNumber":"OR-2026-0002","amountPaid":40.0,"status":"Issued","receivedAt":"2026-11-21T03:00:00.000Z"}
+        ]}]}"""
+        ApiClient.apiOverride = routedLibraryApi { request ->
+            if (request.url.encodedPath == "/api/v1/user/service-charges") 200 to withReceiptsJson else 404 to """{"success":false}"""
+        }
+
+        runBlocking { repository.loadServiceCharges() }
+
+        assertEquals(1, repository.serviceCharges.size)
+        assertEquals(
+            listOf(
+                ServiceChargeReceipt(
+                    servicePaymentId = 101L,
+                    receiptNumber = "OR-2026-0001",
+                    amountPaid = 60.0,
+                    status = "Issued",
+                    receivedAt = "2026-11-20T03:00:00.000Z",
+                ),
+                ServiceChargeReceipt(
+                    servicePaymentId = 102L,
+                    receiptNumber = "OR-2026-0002",
+                    amountPaid = 40.0,
+                    status = "Issued",
+                    receivedAt = "2026-11-21T03:00:00.000Z",
+                ),
+            ),
+            repository.serviceCharges.first().receipts,
+        )
+    }
+
+    @Test
+    fun loadServiceChargeReceiptPdfCallsExactUserRoute() {
+        val paths = ConcurrentLinkedQueue<String>()
+        val pdfBytes = "%PDF-1.4\n%service-charge-receipt".toByteArray()
+        ApiClient.apiOverride = routedLibraryApi(onRequest = { request ->
+            paths.add("${request.method} ${request.url.encodedPath}")
+        }) { request ->
+            if (request.url.encodedPath == "/api/v1/user/service-charges/receipts/101/pdf") {
+                200 to String(pdfBytes)
+            } else {
+                404 to """{"success":false}"""
+            }
+        }
+
+        val downloaded = runBlocking { repository.loadServiceChargeReceiptPdf(101L) }
+
+        assertArrayEquals(pdfBytes, downloaded)
+        assertEquals(listOf("GET /api/v1/user/service-charges/receipts/101/pdf"), paths.toList())
     }
 }
