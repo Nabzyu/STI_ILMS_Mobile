@@ -204,7 +204,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 13. Screen Content and Live Status Parity | 9/9 | Complete    | 2026-12-10 |
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
 | 15. Online Payments | 5/5 | In Progress | - |
-| 16. Printing Payment, Transactions and Refunds | 1/8 | In Progress | - |
+| 16. Printing Payment, Transactions and Refunds | 2/8 | In Progress | - |
 | 17. Floor Plan Map | 3/3 | In Progress | - |
 
 ### Phase 7: Mobile Session Refresh Token
@@ -450,14 +450,14 @@ Plans:
   3. A Transactions screen lists the student's payments with amount, status, date and receipt, like the web's `UserPaymentsPage`
   4. A student can request a refund for an eligible payment and sees each refund request's status, like `RefundRequestDialog` and `RefundRequestsNotice`
   5. Read-only checks confirm production mounts the transactions and refund-request routes before they are wired. Print submits, payments and refund requests are verified against the fake server and the gateway's test mode only, never on production
-**Plans**: 1/8 plans executed
+**Plans**: 2/8 plans executed
 
 Plans:
 **Wave 1**
 - [x] 16-01-PLAN.md — Printing payment data: accept-price and pay-later acknowledge routes, widened print request fields, `PrintingRules.kt`, sync-before-load history, COVERAGE.md from a read-only server-source check (PRT-01, PRT-02)
 
 **Wave 2**
-- [ ] 16-02-PLAN.md — Transactions data: paged and filtered list with stale-reply guard, row rules, one receipt-PDF routing that fixes the Phase 15 Printing record route (PAY-04)
+- [x] 16-02-PLAN.md — Transactions data: paged and filtered list with stale-reply guard, row rules, one receipt-PDF routing that fixes the Phase 15 Printing record route (PAY-04)
 
 **Wave 3**
 - [ ] 16-03-PLAN.md — Refund data: refund options, request and withdraw with exact bodies and reused request key, refund fields and status precedence, `RefundRules.kt`, error copy (PAY-06)
