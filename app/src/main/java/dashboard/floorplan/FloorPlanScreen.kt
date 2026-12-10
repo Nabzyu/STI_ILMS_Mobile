@@ -2,6 +2,7 @@ package com.example.stismartlib.ui.dashboard.floorplan
 
 import com.composables.icons.lucide.*
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -35,19 +36,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.example.stismartlib.data.bookLocation
 import com.example.stismartlib.data.detailLine
 import com.example.stismartlib.data.floorPlanImage
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.data.shelfText
 import com.example.stismartlib.network.dto.BookLocationDto
 import com.example.stismartlib.network.dto.FloorPlanImageDto
 import com.example.stismartlib.ui.components.ElmsBanner
@@ -60,11 +65,16 @@ import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.format.formatDateMedium
 import com.example.stismartlib.ui.components.Shape2Xl
+import com.example.stismartlib.ui.theme.LightSurface
+import com.example.stismartlib.ui.theme.isAppDarkTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
 internal const val MAX_ZOOM = 5f
+
+// Decode above frame size so zoomed text stays sharp, bounded so a large upload cannot exhaust memory on API 26.
+private const val MAX_DECODE_PX = 2048
 
 // Four taps go from 1x to 5x; the web steps by 1.25 with no upper bound.
 internal const val ZOOM_STEP = 1.5f
@@ -178,12 +188,8 @@ private fun BookLocationCard(location: BookLocationDto?, loading: Boolean) {
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                val shelf = when {
-                    loading -> "Loading…"
-                    else -> location?.shelfLabel?.takeIf { it.isNotBlank() } ?: "Location not recorded"
-                }
                 Text(
-                    text = "Shelf: $shelf",
+                    text = "Shelf: ${location.shelfText(loading)}",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Black,
@@ -244,6 +250,10 @@ private fun ZoomableFloorPlan(imageUrl: String, modifier: Modifier = Modifier) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var size by remember { mutableStateOf(IntSize.Zero) }
+    // Dark theme only: a light backing keeps the plan readable; the image itself is never recolored.
+    val backing = if (isAppDarkTheme()) LightSurface else Color.Transparent
+    val context = LocalContext.current
+    val request = remember(imageUrl) { ImageRequest.Builder(context).data(imageUrl).size(MAX_DECODE_PX).build() }
     // Keep the zoomed image covering the frame: pan at most half the extra width/height.
     fun clamp(value: Offset, atScale: Float): Offset {
         val maxX = panLimit(size.width, atScale)
@@ -296,6 +306,7 @@ private fun ZoomableFloorPlan(imageUrl: String, modifier: Modifier = Modifier) {
                 .weight(1f)
                 .fillMaxWidth()
                 .clip(Shape2Xl)
+                .background(backing)
                 .border(1.dp, MaterialTheme.colorScheme.outline, Shape2Xl)
                 .onSizeChanged { size = it }
                 .pointerInput(Unit) {
@@ -304,7 +315,7 @@ private fun ZoomableFloorPlan(imageUrl: String, modifier: Modifier = Modifier) {
                 .transformable(transform)
         ) {
             AsyncImage(
-                model = imageUrl,
+                model = request,
                 contentDescription = "Current library floor plan",
                 contentScale = ContentScale.Fit,
                 modifier = Modifier

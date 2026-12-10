@@ -1,6 +1,7 @@
 package com.example.stismartlib
 
 import com.example.stismartlib.data.detailLine
+import com.example.stismartlib.data.shelfText
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.BookLocationDto
@@ -108,6 +109,28 @@ class FloorPlanTest {
         assertFalse(canZoomOut(1f))
         assertTrue(canZoomOut(zoomedScale(1f, ZOOM_STEP)))
         assertTrue(canZoomOut(MAX_ZOOM))
+    }
+
+    @Test
+    fun missingShelfFallsBackToText() {
+        val none: BookLocationDto? = null
+        assertEquals("Location not recorded", none.shelfText(loading = false))
+        assertEquals("Location not recorded", BookLocationDto(shelfLabel = "").shelfText(loading = false))
+        assertEquals("Location not recorded", BookLocationDto(shelfLabel = "  ").shelfText(loading = false))
+        assertEquals("Location not recorded", BookLocationDto(shelfLabel = " ").shelfText(loading = false))
+    }
+
+    @Test
+    fun shelfLabelIsShownVerbatim() {
+        val label = "Circulation · Shelf A-3"
+        assertEquals(label, BookLocationDto(shelfLabel = label).shelfText(loading = false))
+    }
+
+    @Test
+    fun loadingShowsLoadingText() {
+        val none: BookLocationDto? = null
+        assertEquals("Loading…", none.shelfText(loading = true))
+        assertEquals("Loading…", BookLocationDto(shelfLabel = "A-3").shelfText(loading = true))
     }
 
     @Test
