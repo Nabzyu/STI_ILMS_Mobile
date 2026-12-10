@@ -75,7 +75,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
 @Composable
-fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}) {
+fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}, onOpenTransactions: () -> Unit = {}) {
     val repository = rememberLibraryRepository()
     val fines = repository.fines
     val loading = repository.isLoading && fines.isEmpty()
@@ -155,6 +155,8 @@ fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}) {
                     tone = ElmsBannerTone.Info,
                     title = "How to pay",
                     message = "Select Pay beside an eligible charge, or bring your school ID to pay in cash at the library counter. Confirmed payments appear in Transactions.",
+                    actionLabel = "Transactions",
+                    onAction = onOpenTransactions,
                 )
             }
             item {

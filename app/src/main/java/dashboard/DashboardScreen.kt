@@ -138,6 +138,11 @@ private fun NavController.openStackedRoute(route: String) {
     }
 }
 
+/** Back to [route] if it is on the stack, else open it; [fallback] is opened when [route] is not stacked. */
+private fun NavController.backToOrOpen(route: String, fallback: String = route) {
+    if (!popBackStack(route, inclusive = false) && !popBackStack(fallback, inclusive = false)) openStackedRoute(fallback)
+}
+
 @Composable
 fun DashboardScreen(
     userType: UserType,
@@ -715,6 +720,7 @@ fun DashboardScreen(
                                     launchSingleTop = true
                                 }
                             },
+                            onOpenTransactions = { dashboardNavController.openStackedRoute(DashboardRoute.Transactions.route) },
                         )
                     }
                     composable(DashboardRoute.Transactions.route) {
@@ -730,10 +736,10 @@ fun DashboardScreen(
                     ) { entry ->
                         PaymentResultScreen(
                             paymentId = entry.arguments?.getString("paymentId").orEmpty(),
-                            onBackToFines = {
-                                if (!dashboardNavController.popBackStack(DashboardRoute.Fines.route, inclusive = false)) {
-                                    dashboardNavController.openStackedRoute(DashboardRoute.Fines.route)
-                                }
+                            onBackToFines = { dashboardNavController.backToOrOpen(DashboardRoute.Fines.route) },
+                            onBackToTransactions = { dashboardNavController.backToOrOpen(DashboardRoute.Transactions.route) },
+                            onBackToPrinting = {
+                                dashboardNavController.backToOrOpen(DashboardRoute.PrintingHistory.route, DashboardRoute.PrintingService.route)
                             },
                         )
                     }

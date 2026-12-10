@@ -45,6 +45,7 @@ import com.example.stismartlib.data.formatPaymentResultHeading
 import com.example.stismartlib.data.formatPaymentServiceLabel
 import com.example.stismartlib.data.isAutoCheckableState
 import com.example.stismartlib.data.isValidPaymentUuid
+import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.data.runPaymentAutoChecks
@@ -63,10 +64,16 @@ import kotlinx.coroutines.launch
 
 private const val INVALID_PAYMENT_ID_MESSAGE = "Choose a payment from your printing or fines page."
 
+/** Bottom link: Printing payments go back to printing, everything else to fines (web PaymentResultPage). */
+internal fun paymentResultBackLabel(kind: PaymentKind?): String =
+    if (kind == PaymentKind.Printing) "Back to printing" else "Back to library fines"
+
 @Composable
 fun PaymentResultScreen(
     paymentId: String,
     onBackToFines: () -> Unit,
+    onBackToTransactions: () -> Unit = {},
+    onBackToPrinting: () -> Unit = {},
 ) {
     val repository = rememberLibraryRepository()
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -170,6 +177,8 @@ fun PaymentResultScreen(
         loading = loading,
         error = error,
         onBackToFines = onBackToFines,
+        onBackToTransactions = onBackToTransactions,
+        onBackToPrinting = onBackToPrinting,
         onRefresh = {
             if (repository.session.isAuthenticated && validId) {
                 scope.launch { latestCheckStatus() }
@@ -194,6 +203,8 @@ internal fun PaymentResultContent(
     onPaymentUpdated: (PaymentRecord) -> Unit,
     onOpenPaymentResult: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onBackToTransactions: () -> Unit = {},
+    onBackToPrinting: () -> Unit = {},
 ) {
     val heading = formatPaymentResultHeading(payment, error)
     val subtitle = if (payment?.localPreview == true) {
@@ -213,7 +224,7 @@ internal fun PaymentResultContent(
                 modifier = Modifier
                     .sizeIn(minHeight = 48.dp)
                     .clip(ShapeXl)
-                    .clickable(role = Role.Button, onClick = onBackToFines)
+                    .clickable(role = Role.Button, onClick = onBackToTransactions)
                     .padding(horizontal = 4.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -225,7 +236,7 @@ internal fun PaymentResultContent(
                     modifier = Modifier.size(18.dp),
                 )
                 Text(
-                    text = "Back to library fines",
+                    text = "Back to Transactions",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = linkColor,
@@ -336,8 +347,8 @@ internal fun PaymentResultContent(
 
         item {
             PortalButton(
-                text = "Back to library fines",
-                onClick = onBackToFines,
+                text = paymentResultBackLabel(payment?.kind),
+                onClick = if (payment?.kind == PaymentKind.Printing) onBackToPrinting else onBackToFines,
                 variant = PortalButtonVariant.Primary,
                 leadingIcon = Lucide.ArrowLeft,
                 modifier = Modifier.fillMaxWidth(),
