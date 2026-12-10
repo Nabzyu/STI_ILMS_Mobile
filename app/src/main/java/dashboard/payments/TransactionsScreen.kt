@@ -130,6 +130,8 @@ fun TransactionsScreen(
     var loaded by remember { mutableStateOf(!repository.session.isAuthenticated) }
     var downloadingRowId by remember { mutableStateOf<String?>(null) }
     var downloadError by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // The id survives rotation so the dialog (and its requestKey) is not dropped mid-request.
+    var refundForId by rememberSaveable { mutableStateOf<String?>(null) }
 
     // The repository also refuses signed out, so previews keep their seeded rows.
     LaunchedEffect(repository.session.accountId) {
@@ -261,6 +263,7 @@ fun TransactionsScreen(
                         error = downloadError?.takeIf { it.first == row.id }?.second,
                         onOpenPaymentResult = onOpenPaymentResult,
                         onDownload = download,
+                        onRequestRefund = { refundForId = it.id },
                     )
                 }
             }
@@ -268,6 +271,9 @@ fun TransactionsScreen(
                 item { LoadMoreFooter(loadMore) { repository.loadMoreTransactions() } }
             }
         }
+    }
+    rows.firstOrNull { it.id == refundForId }?.let { row ->
+        row.payment?.let { RefundRequestDialog(it, row.description, onDismiss = { refundForId = null }) }
     }
 }
 
@@ -335,6 +341,7 @@ private fun TransactionRow(
     error: String?,
     onOpenPaymentResult: (String) -> Unit,
     onDownload: (PaymentTransaction) -> Unit,
+    onRequestRefund: (PaymentTransaction) -> Unit,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val payment = row.payment
@@ -381,6 +388,14 @@ private fun TransactionRow(
         if (payment != null || hasReceipt) {
             Spacer(modifier = Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (payment != null && payment.refundRequestAllowed == true) {
+                    PortalButton(
+                        text = "Request refund",
+                        onClick = { onRequestRefund(row) },
+                        variant = PortalButtonVariant.Secondary,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 if (payment != null) {
                     // Only the payment's own id opens PaymentResult; the row id is a list key (Pitfall 11).
                     PortalButton(

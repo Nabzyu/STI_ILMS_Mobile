@@ -67,3 +67,7 @@ fun refundDecisionNote(decision: String?): String =
 
 /** While a refund is Processing or Review the payment stays applied (web `RefundReview.tsx`). */
 fun moneyOutKeepsPaymentApplied(state: String): Boolean = state == "Processing" || state == "Review"
+
+/** Step 1 subtitle: the payment description (or "Library payment") and its short PAY- code. */
+fun refundPaymentSubtitle(description: String?, paymentId: String): String =
+    "${description?.takeIf { it.isNotBlank() } ?: "Library payment"} · PAY-${paymentId.take(8).uppercase()}"

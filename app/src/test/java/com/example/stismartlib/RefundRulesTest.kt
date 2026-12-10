@@ -14,6 +14,7 @@ import com.example.stismartlib.data.refundAmountParam
 import com.example.stismartlib.data.refundDecisionNote
 import com.example.stismartlib.data.refundExplanationValid
 import com.example.stismartlib.data.refundMinimumNote
+import com.example.stismartlib.data.refundPaymentSubtitle
 import com.example.stismartlib.data.refundReasonLabel
 import com.example.stismartlib.data.sanitizeRefundExplanation
 import com.example.stismartlib.data.toPaymentRecord
@@ -165,5 +166,13 @@ class RefundRulesTest {
     fun amountErrorAndFallbackCopy() {
         assertEquals("Enter an amount greater than ₱0.00 up to ₱15.50.", refundAmountError(1550))
         assertEquals("This payment cannot be refunded.", REFUND_NOT_ALLOWED_FALLBACK)
+    }
+
+    @Test
+    fun paymentSubtitleUsesDescriptionAndShortCode() {
+        val id = "1a2b3c4d-0000-4000-8000-000000000000"
+        assertEquals("Printing request #42 · PAY-1A2B3C4D", refundPaymentSubtitle("Printing request #42", id))
+        assertEquals("Library payment · PAY-1A2B3C4D", refundPaymentSubtitle("  ", id))
+        assertEquals("Library payment · PAY-1A2B3C4D", refundPaymentSubtitle(null, id))
     }
 }

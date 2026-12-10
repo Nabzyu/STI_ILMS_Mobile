@@ -692,6 +692,8 @@ fun PortalField(
     enabled: Boolean = true,
     readOnly: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    singleLine: Boolean = true,
+    minLines: Int = 1,
 ) {
     val palette = MaterialTheme.webPalette
     val errorTone = MaterialTheme.semanticColors.error
@@ -748,7 +750,8 @@ fun PortalField(
                 BasicTextField(
                     value = value,
                     onValueChange = onValueChange,
-                    singleLine = true,
+                    singleLine = singleLine,
+                    minLines = minLines,
                     enabled = enabled,
                     readOnly = readOnly,
                     interactionSource = interaction,
