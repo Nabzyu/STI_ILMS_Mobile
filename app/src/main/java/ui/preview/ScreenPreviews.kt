@@ -55,6 +55,8 @@ import com.example.stismartlib.ui.dashboard.payments.OnsitePaymentInfoDialogCont
 import com.example.stismartlib.ui.dashboard.payments.PaymentResultContent
 import com.example.stismartlib.ui.dashboard.payments.PaymentReviewContent
 import com.example.stismartlib.ui.dashboard.payments.PaymentReviewUiState
+import com.example.stismartlib.ui.dashboard.payments.TransactionsScreen
+import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.ui.dashboard.printing.PrintingHistoryScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingServiceScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
@@ -1088,6 +1090,22 @@ private val PreviewPaymentComplete = PaymentRecord(
     createdAt = "2026-12-09T09:00:00.000Z",
 )
 
+private val PreviewPaymentPrinting = PaymentRecord(
+    paymentId = "44444444-4444-4444-8444-444444444444",
+    kind = PaymentKind.Printing,
+    targetId = 12,
+    principalCentavos = 10000L,
+    feeCentavos = 1500L,
+    totalCentavos = 11500L,
+    remainingCentavos = 0L,
+    channelCode = "GCASH",
+    state = "Succeeded",
+    isSample = true,
+    receiptId = 88L,
+    description = "Printing · Research paper draft",
+    createdAt = "2026-12-09T09:00:00.000Z",
+)
+
 private val PreviewPaymentReview = PaymentRecord(
     paymentId = "44444444-4444-4444-8444-444444444444",
     kind = PaymentKind.LostBook,
@@ -1102,6 +1120,74 @@ private val PreviewPaymentReview = PaymentRecord(
     description = "Replacement charge · Refactoring",
     createdAt = "2026-12-09T09:00:00.000Z",
 )
+
+@Composable
+private fun TransactionsPreviewBody() {
+    NestedPreview { TransactionsScreen(onOpenPaymentResult = {}, onOpenPrinting = NoOp, onOpenFines = NoOp) }
+}
+
+@Preview(name = "Transactions", showBackground = true, showSystemUi = true)
+@Composable
+private fun TransactionsScreenPreview() {
+    PreviewApp { TransactionsPreviewBody() }
+}
+
+@Preview(name = "Transactions · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun TransactionsScreenDarkPreview() {
+    PreviewApp(darkTheme = true) { TransactionsPreviewBody() }
+}
+
+@Preview(name = "Transactions · Empty", showBackground = true, showSystemUi = true)
+@Composable
+private fun TransactionsEmptyPreview() {
+    PreviewApp(seedSampleData = false) { TransactionsPreviewBody() }
+}
+
+@Preview(name = "Transactions · No match", showBackground = true, showSystemUi = true)
+@Composable
+private fun TransactionsNoMatchPreview() {
+    PreviewApp(seedSampleData = false) {
+        rememberLibraryRepository().applyPreviewTransactions(emptyList(), filter = TransactionFilter("Online", "OR-9"))
+        TransactionsPreviewBody()
+    }
+}
+
+@Preview(name = "Payment result · From printing", showBackground = true, showSystemUi = true)
+@Composable
+private fun PaymentResultFromPrintingPreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview {
+            PaymentResultContent(
+                payment = PreviewPaymentPrinting,
+                loading = false,
+                error = null,
+                onBackToFines = NoOp,
+                onRefresh = NoOp,
+                onPaymentUpdated = {},
+                onOpenPaymentResult = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Payment result · From printing · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun PaymentResultFromPrintingDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        NestedPreview {
+            PaymentResultContent(
+                payment = PreviewPaymentPrinting,
+                loading = false,
+                error = null,
+                onBackToFines = NoOp,
+                onRefresh = NoOp,
+                onPaymentUpdated = {},
+                onOpenPaymentResult = {},
+            )
+        }
+    }
+}
 
 @Preview(name = "Payment review", showBackground = true, showSystemUi = true)
 @Composable

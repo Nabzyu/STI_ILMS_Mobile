@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,12 +73,13 @@ import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.SectionCard
+import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.components.rememberLoadMoreState
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.files.sharePdf
-import com.example.stismartlib.ui.format.formatDateMedium
+import com.example.stismartlib.ui.format.formatManilaDateTime
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -197,17 +197,7 @@ fun TransactionsScreen(
                     title = "Transactions",
                     description = "All your library payment activity, in one place.",
                     action = {
-                        IconButton(
-                            onClick = { scope.launch { reloadTransactions(repository, syncFirst = true) } },
-                            modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
-                        ) {
-                            Icon(
-                                Lucide.RefreshCw,
-                                contentDescription = "Refresh transactions",
-                                tint = linkInk(),
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
+                        RefreshLink { scope.launch { reloadTransactions(repository, syncFirst = true) } }
                     },
                 )
             }
@@ -284,6 +274,23 @@ fun TransactionsScreen(
 private const val EMPTY_DESCRIPTION = "Confirmed onsite payments and online checkout attempts appear here."
 
 @Composable
+private fun RefreshLink(onClick: () -> Unit) {
+    val ink = linkInk()
+    Row(
+        modifier = Modifier
+            .sizeIn(minHeight = 48.dp)
+            .clip(ShapeXl)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(Lucide.RefreshCw, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
+        Text("Refresh transactions", color = ink, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
 private fun PayBillLinks(onOpenPrinting: () -> Unit, onOpenFines: () -> Unit) {
     Column {
         Text("Need to pay a bill?", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)
@@ -352,7 +359,7 @@ private fun TransactionRow(
                 Text(transactionTitle(row), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                 Text(row.reference, color = muted, fontSize = 13.sp)
                 row.date?.takeIf { it.isNotBlank() }?.let { date ->
-                    Text("${formatDateMedium(date)} · ${formatPaymentChannelLabel(row.method)}", color = muted, fontSize = 12.sp)
+                    Text("${formatManilaDateTime(date)} · ${formatPaymentChannelLabel(row.method)}", color = muted, fontSize = 12.sp)
                 }
             }
         }

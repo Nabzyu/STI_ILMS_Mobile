@@ -18,6 +18,7 @@ import com.example.stismartlib.data.DashboardRecommendation
 import com.example.stismartlib.data.DashboardReservation
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.LocalLibraryRepository
+import com.example.stismartlib.data.PageCursor
 import com.example.stismartlib.data.models.AvatarApprovalStatus
 import com.example.stismartlib.data.models.Book
 import com.example.stismartlib.data.models.BorrowStatus
@@ -44,6 +45,8 @@ import com.example.stismartlib.data.models.PaymentOptions
 import com.example.stismartlib.data.models.PaymentOptionsState
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTargetKey
+import com.example.stismartlib.data.models.PaymentTransaction
+import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.data.models.PrintPaperOption
 import com.example.stismartlib.data.models.PrintReceipt
 import com.example.stismartlib.data.models.PrintRequest
@@ -95,6 +98,76 @@ fun PreviewApp(
         }
     }
 }
+
+/** Fictional rows only: an online printing payment, an onsite fine receipt and an active lost-book payment. */
+private fun previewTransactions(): List<PaymentTransaction> = listOf(
+    PaymentTransaction(
+        id = "Online:44444444-4444-4444-8444-444444444444",
+        channel = "Online",
+        kind = PaymentKind.Printing,
+        description = "Printing · Research paper draft",
+        reference = "PRN-0088",
+        method = "GCASH",
+        status = "Succeeded",
+        date = "2026-12-09T09:00:00.000Z",
+        amountCentavos = 11500L,
+        principalCentavos = 10000L,
+        feeCentavos = 1500L,
+        receiptId = 88L,
+        payment = PaymentRecord(
+            paymentId = "44444444-4444-4444-8444-444444444444",
+            kind = PaymentKind.Printing,
+            targetId = 12,
+            principalCentavos = 10000L,
+            feeCentavos = 1500L,
+            totalCentavos = 11500L,
+            channelCode = "GCASH",
+            state = "Succeeded",
+            isSample = true,
+            receiptId = 88L,
+        ),
+    ),
+    PaymentTransaction(
+        id = "Fine:5",
+        channel = "Onsite",
+        kind = PaymentKind.Fine,
+        description = "Overdue fine · Introduction to Algorithms",
+        reference = "OR-2026-0005",
+        method = "Cash",
+        status = "Issued",
+        date = "2026-12-08T09:00:00.000Z",
+        amountCentavos = 2550L,
+        principalCentavos = 2550L,
+        feeCentavos = 0L,
+        receiptId = 5L,
+        payment = null,
+    ),
+    PaymentTransaction(
+        id = "Online:11111111-1111-4111-8111-111111111111",
+        channel = "Online",
+        kind = PaymentKind.LostBook,
+        description = "Replacement charge · Refactoring",
+        reference = "Online payment",
+        method = "QRPH",
+        status = "Active",
+        date = "2026-12-07T09:00:00.000Z",
+        amountCentavos = 46500L,
+        principalCentavos = 45000L,
+        feeCentavos = 1500L,
+        receiptId = null,
+        payment = PaymentRecord(
+            paymentId = "11111111-1111-4111-8111-111111111111",
+            kind = PaymentKind.LostBook,
+            targetId = 14,
+            principalCentavos = 45000L,
+            feeCentavos = 1500L,
+            totalCentavos = 46500L,
+            channelCode = "QRPH",
+            state = "Active",
+            isSample = true,
+        ),
+    ),
+)
 
 private fun seedPreviewLibraryData(repository: LibraryRepository) {
     val sampleBook = Book(
@@ -383,6 +456,9 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
         )
     }
     repository.applyPreviewPaging()
+    if (repository.transactions.isEmpty()) {
+        repository.applyPreviewTransactions(previewTransactions(), total = 14, cursor = PageCursor(1, 2, TransactionFilter().key))
+    }
     if (repository.clearance == null) {
         repository.applyPreviewClearance(
             ClearanceStanding(
