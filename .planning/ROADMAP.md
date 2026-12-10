@@ -204,7 +204,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 13. Screen Content and Live Status Parity | 9/9 | Complete    | 2026-12-10 |
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
 | 15. Online Payments | 5/5 | In Progress | - |
-| 16. Printing Payment, Transactions and Refunds | 7/8 | In Progress | - |
+| 16. Printing Payment, Transactions and Refunds | 8/8 | In Progress | - |
 | 17. Floor Plan Map | 3/3 | In Progress | - |
 
 ### Phase 7: Mobile Session Refresh Token
@@ -450,7 +450,7 @@ Plans:
   3. A Transactions screen lists the student's payments with amount, status, date and receipt, like the web's `UserPaymentsPage`
   4. A student can request a refund for an eligible payment and see each refund request's status on Transactions, like the web's `RefundRequestDialog` and refund request history
   5. Read-only checks confirm production mounts the transactions and refund-request routes before they are wired. Print submits, payments and refund requests are verified against the fake server and the gateway's test mode only, never on production
-**Plans**: 7/8 plans executed
+**Plans**: 8/8 plans executed
 
 Plans:
 **Wave 1**
@@ -475,7 +475,7 @@ Plans:
 - [x] 16-07-PLAN.md — Printing history Pay, View payment and View transaction, final-price confirmation, pay-later notice, web print form wording, previews and Pixel_5 captures (PRT-01, PRT-02)
 
 **Wave 8**
-- [ ] 16-08-PLAN.md — Close-out: full suite and scans, Ethan's device sign-in with the sync choice, write-free device smoke, wording correction committed by explicit path, validation sign-off (PRT-01, PRT-02, PAY-04, PAY-06)
+- [x] 16-08-PLAN.md — Close-out: full suite and scans, Ethan's device sign-in with the sync choice, write-free device smoke, wording correction committed by explicit path, validation sign-off (PRT-01, PRT-02, PAY-04, PAY-06)
 **UI hint**: yes
 
 ### Phase 17: Floor Plan Map
