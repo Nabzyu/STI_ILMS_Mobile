@@ -24,7 +24,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 10: Push Notifications (FCM)** (completed 2026-11-29)
 - [ ] **Phase 11: Loan Renewals**
 - [ ] **Phase 12: Account and Sign-in Parity** - Change password, the forgot-password route production really mounts, finishing a reset in the app, and the web's new-device prompt
-- [ ] **Phase 13: Screen Content and Live Status Parity** - Dashboard, book detail, fines, notifications, research, status chips and faculty items match the web's content and wording; pass and open status update live
+- [x] **Phase 13: Screen Content and Live Status Parity** - Dashboard, book detail, fines, notifications, research, status chips and faculty items match the web's content and wording; pass and open status update live (completed 2026-12-10)
 - [ ] **Phase 14: Borrowing, Reservations and Clearance Actions** - Scheduled pickup from the cart, reservation queue and cancel, report a lost book, clearance days
 - [ ] **Phase 15: Online Payments** - Pay an eligible fine or charge through the web's checkout in a Custom Tab, result read from the server, test mode only
 - [ ] **Phase 16: Printing Payment, Transactions and Refunds** - Pay now or later for prints, Pay on unpaid print requests, a Transactions screen and refund requests
@@ -201,7 +201,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 9. Offline Attendance QR | 0/TBD | Not started | - |
 | 10. Push Notifications (FCM) | 11/11 | Complete    | 2026-11-29 |
 | 12. Account and Sign-in Parity | 3/4 | In Progress | - |
-| 13. Screen Content and Live Status Parity | 9/9 | In Progress | - |
+| 13. Screen Content and Live Status Parity | 9/9 | Complete    | 2026-12-10 |
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
 | 15. Online Payments | 5/5 | In Progress | - |
 | 16. Printing Payment, Transactions and Refunds | 0/TBD | Not started | - |
@@ -349,7 +349,7 @@ Plans:
   3. Notifications use the labels, grouping and wording of `notification-display.ts`, and a research item lets the student copy the citation that the web's `research-citation.ts` builds
   4. Status chips, colours and empty, loading and error states use the web's tokens and wording, and cart-policy messages read the same as `catalog-cart-policy.ts`. Checked on the emulator in light and dark theme, not only in previews
   5. A faculty account sees every faculty-only item and the faculty wording the web shows on its faculty routes, and the drawer and bottom bar stay as they are
-**Plans**: 9/9 plans executed (sequential, waves 1 to 8; run after Phase 14; 13-09 closes the verification gaps)
+**Plans**: 9/9 plans complete (sequential, waves 1 to 8; run after Phase 14; 13-09 closes the verification gaps)
 
 Plans:
 **Wave 1**
