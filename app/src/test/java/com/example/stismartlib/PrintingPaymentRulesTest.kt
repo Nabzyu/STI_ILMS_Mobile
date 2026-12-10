@@ -1,6 +1,9 @@
 package com.example.stismartlib
 
 import com.example.stismartlib.data.PRINT_CASH_NOTICE
+import com.example.stismartlib.data.PRINT_REVIEW_NOTE
+import com.example.stismartlib.data.models.PrintBill
+import com.example.stismartlib.data.printBillRows
 import com.example.stismartlib.data.acceptPriceAmountParam
 import com.example.stismartlib.data.models.PageFinding
 import com.example.stismartlib.data.models.PrintRequest
@@ -138,5 +141,28 @@ class PrintingPaymentRulesTest {
         assertNull(printPayTarget(row(review = "Pending")))
         assertNull(printPayTarget(row(id = "preview-1")))
         assertNull(printPayTarget(row(payment = "Paid")))
+    }
+
+    @Test
+    fun billRowsMatchWebSummary() {
+        val bill = PrintBill(
+            monoPages = 3, colorPages = 2, pageCount = 5, baseCentavos = 2200, imageCentavos = 300,
+            totalCentavos = 2500, monoRateCentavos = 200, colorRateCentavos = 500, copies = 2,
+        )
+        val expected = listOf(
+            "Monochrome pages" to "3 \u00d7 \u20b12.00 \u00d7 2",
+            "Colored pages" to "2 \u00d7 \u20b15.00 \u00d7 2",
+            "Page subtotal" to "\u20b122.00",
+            "Image-page additions" to "\u20b13.00",
+            "Total" to "\u20b125.00",
+        )
+        assertEquals(expected, printBillRows(bill, review = false))
+        assertEquals("Estimated total", printBillRows(bill, review = true).last().first)
+        assertEquals("\u20b11,234.50", printBillRows(bill.copy(totalCentavos = 123450), false).last().second)
+    }
+
+    @Test
+    fun reviewNoteUsesCurlyApostrophe() {
+        assertEquals("Staff will verify the pages. You\u2019ll review and accept the final price before paying.", PRINT_REVIEW_NOTE)
     }
 }

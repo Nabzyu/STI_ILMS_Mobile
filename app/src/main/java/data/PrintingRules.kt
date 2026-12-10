@@ -1,6 +1,7 @@
 package com.example.stismartlib.data
 
 import com.example.stismartlib.data.models.PageFinding
+import com.example.stismartlib.data.models.PrintBill
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
 import java.math.BigDecimal
@@ -68,3 +69,14 @@ fun printPayTarget(request: PrintRequest): Int? =
 /** Page numbers matching [flag] in server order, or "None" (web `PrintAnalysisSummary`). */
 fun pageListText(pages: List<PageFinding>, flag: (PageFinding) -> Boolean): String =
     pages.filter(flag).joinToString(", ") { it.page.toString() }.ifEmpty { "None" }
+
+const val PRINT_REVIEW_NOTE = "Staff will verify the pages. You\u2019ll review and accept the final price before paying."
+
+/** Label and value rows of the web `PrintAnalysisSummary`; [review] relabels the total as an estimate. */
+fun printBillRows(bill: PrintBill, review: Boolean): List<Pair<String, String>> = listOf(
+    "Monochrome pages" to "${bill.monoPages} \u00d7 ${formatCentavos(bill.monoRateCentavos)} \u00d7 ${bill.copies}",
+    "Colored pages" to "${bill.colorPages} \u00d7 ${formatCentavos(bill.colorRateCentavos)} \u00d7 ${bill.copies}",
+    "Page subtotal" to formatCentavos(bill.baseCentavos),
+    "Image-page additions" to formatCentavos(bill.imageCentavos),
+    (if (review) "Estimated total" else "Total") to formatCentavos(bill.totalCentavos),
+)

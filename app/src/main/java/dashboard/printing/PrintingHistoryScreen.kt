@@ -19,6 +19,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import com.example.stismartlib.data.LiveRefresh
+import com.example.stismartlib.data.PRINT_CASH_NOTICE
+import com.example.stismartlib.data.printShowsCashNotice
+import com.example.stismartlib.ui.components.linkInk
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +74,8 @@ fun PrintingHistoryScreen(
     var actionError by remember { mutableStateOf<String?>(null) }
     var selectedReceipt by remember { mutableStateOf<PrintReceipt?>(null) }
     var refreshError by remember { mutableStateOf<String?>(null) }
+    var reviewingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var acceptedMessage by remember { mutableStateOf<String?>(null) }
     val loading = repository.isLoading && history.isEmpty() && receipts.isEmpty()
     // printHistoryError is written only by loadPrintHistory, and receipts imply requests, so empty history is what a failed load looks like.
     val loadError = repository.printHistoryError.takeIf { history.isEmpty() && refreshError == null }
@@ -79,6 +91,24 @@ fun PrintingHistoryScreen(
     LaunchedEffect(repository.session.accountId, payTargetIds) {
         loadUnpaidPaymentOptions(repository, payTargetIds.map { PaymentTargetKey(PaymentKind.Printing, it) })
     }
+
+    history.firstOrNull { it.id == reviewingId }?.let { request ->
+        ConfirmFinalPriceDialog(
+            request = request,
+            onDismiss = { reviewingId = null },
+            onAccepted = { message ->
+                acceptedMessage = message
+                reviewingId = null
+            },
+        )
+    }
+
+    // Live refresh reloads the list only; the web syncs payments on open and pull to refresh (Pitfall 5).
+    LiveRefresh(
+        accountId = repository.session.accountId,
+        everyMs = 30_000L,
+        enabled = repository.session.isAuthenticated,
+    ) { repository.loadPrintHistory() }
 
     selectedReceipt?.let { receipt ->
         AlertDialog(
@@ -147,6 +177,9 @@ fun PrintingHistoryScreen(
                 description = "Requests, invoices and payment receipts. Cancel while Pending and Unpaid.",
             )
         }
+        acceptedMessage?.let { message ->
+            item { ElmsBanner(message = message, tone = ElmsBannerTone.Success) }
+        }
         if (refreshError != null) {
             item { ElmsBanner(message = refreshError.orEmpty(), tone = ElmsBannerTone.Error) }
         }
@@ -181,6 +214,11 @@ fun PrintingHistoryScreen(
                     request = request,
                     footer = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            PrintReviewBlock(request, onReview = { reviewingId = request.id })
+                            PayLaterNotice(request)
+                            if (printShowsCashNotice(request)) {
+                                Text(cashNoticeText(), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                            }
                             printPayTarget(request)?.let { targetId ->
                                 PaymentActionSection(
                                     kind = PaymentKind.Printing,
@@ -258,6 +296,11 @@ fun PrintingHistoryScreen(
             }
         }
         item {
+            Text(
+                transactionsFooter(linkInk()) { onOpenTransactions(null) },
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 "Receipts",
@@ -316,4 +359,26 @@ fun PrintingHistoryScreen(
 private suspend fun loadHistoryAndReceipts(repository: LibraryRepository) {
     orNullOnFailure { repository.refreshPrintHistory() }
     orNullOnFailure { repository.loadPrintReceipts() }
+}
+
+private fun cashNoticeText() = buildAnnotatedString {
+    val bold = "Pay cash at library counter"
+    val start = PRINT_CASH_NOTICE.indexOf(bold)
+    append(PRINT_CASH_NOTICE)
+    if (start >= 0) addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, start + bold.length)
+}
+
+private const val TRANSACTIONS_FOOTER = "Your online and onsite payment records are in Transactions."
+
+private fun transactionsFooter(linkColor: Color, onOpen: () -> Unit) = buildAnnotatedString {
+    append(TRANSACTIONS_FOOTER)
+    val start = TRANSACTIONS_FOOTER.indexOf("Transactions")
+    addLink(
+        LinkAnnotation.Clickable(
+            tag = "transactions",
+            styles = TextLinkStyles(SpanStyle(color = linkColor, fontWeight = FontWeight.SemiBold)),
+        ) { onOpen() },
+        start,
+        TRANSACTIONS_FOOTER.length - 1,
+    )
 }

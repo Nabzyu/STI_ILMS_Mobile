@@ -58,7 +58,9 @@ import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.data.MAX_PRINT_COPIES
 import com.example.stismartlib.data.PRINT_REVIEW_REQUIRED
+import com.example.stismartlib.data.printDueAmount
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.ui.format.formatPeso
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
@@ -551,7 +553,7 @@ fun PrintQueueCard(
         }
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            "₱${"%.2f".format(request.totalCost)} · ${request.dateSubmitted}",
+            "Total ${formatPeso(request.totalCost)}${printDueAmount(request)?.let { " · Due ${formatPeso(it)}" }.orEmpty()} · ${request.dateSubmitted}",
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold,
         )
