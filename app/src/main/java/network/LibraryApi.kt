@@ -37,6 +37,11 @@ import com.example.stismartlib.network.dto.ChangePasswordData
 import com.example.stismartlib.network.dto.ChangePasswordRequest
 import com.example.stismartlib.network.dto.ResetLinkData
 import com.example.stismartlib.network.dto.ResetLinkRequest
+import com.example.stismartlib.network.dto.PaymentCheckoutRequest
+import com.example.stismartlib.network.dto.PaymentDto
+import com.example.stismartlib.network.dto.PaymentOptionsDto
+import com.example.stismartlib.network.dto.PaymentQuoteRequest
+import com.example.stismartlib.network.dto.PaymentSyncDto
 import com.example.stismartlib.network.dto.PrintPricingDto
 import com.example.stismartlib.network.dto.PrintQuoteDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
@@ -232,6 +237,53 @@ interface LibraryApi {
 
     @GET("api/v1/user/service-charges")
     suspend fun serviceCharges(@Query("page") page: Int = 1): Response<ApiEnvelope<List<ServiceChargeDto>>>
+
+    @GET("api/v1/user/service-charges/receipts/{receiptId}/pdf")
+    suspend fun serviceChargeReceiptPdf(@Path("receiptId") receiptId: Long): Response<ResponseBody>
+
+    @GET("api/v1/user/payments/options")
+    suspend fun paymentOptions(
+        @Query("kind") kind: String,
+        @Query("targetId") targetId: Int,
+    ): Response<ApiEnvelope<PaymentOptionsDto>>
+
+    @POST("api/v1/user/payments/quote")
+    suspend fun quotePayment(
+        @Body body: PaymentQuoteRequest,
+    ): Response<ApiEnvelope<PaymentDto>>
+
+    @POST("api/v1/user/payments/checkout")
+    suspend fun checkoutPayment(
+        @Body body: PaymentCheckoutRequest,
+    ): Response<ApiEnvelope<PaymentDto>>
+
+    @POST("api/v1/user/payments/sync")
+    suspend fun syncPayments(
+        @Body body: Map<String, String> = emptyMap(),
+    ): Response<ApiEnvelope<PaymentSyncDto>>
+
+    @GET("api/v1/user/payments/{paymentId}")
+    suspend fun readPayment(
+        @Path("paymentId") paymentId: String,
+    ): Response<ApiEnvelope<PaymentDto>>
+
+    @POST("api/v1/user/payments/{paymentId}/check")
+    suspend fun checkPayment(
+        @Path("paymentId") paymentId: String,
+        @Body body: Map<String, String> = emptyMap(),
+    ): Response<ApiEnvelope<PaymentDto>>
+
+    @POST("api/v1/user/payments/{paymentId}/resume")
+    suspend fun resumePayment(
+        @Path("paymentId") paymentId: String,
+        @Body body: Map<String, String> = emptyMap(),
+    ): Response<ApiEnvelope<PaymentDto>>
+
+    @POST("api/v1/user/payments/{paymentId}/cancel")
+    suspend fun cancelPayment(
+        @Path("paymentId") paymentId: String,
+        @Body body: Map<String, String> = emptyMap(),
+    ): Response<ApiEnvelope<PaymentDto>>
 
     @GET("api/v1/profile/me")
     suspend fun profileMe(): Response<ApiEnvelope<ProfileMeDto>>

@@ -116,6 +116,7 @@ dependencies {
     implementation(libs.okhttp.logging)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.security.crypto)
+    implementation(libs.androidx.browser)
     implementation(libs.coil.compose)
     implementation(libs.coil.svg)
     implementation(platform(libs.firebase.bom))

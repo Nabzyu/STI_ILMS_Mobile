@@ -1,0 +1,82 @@
+package com.example.stismartlib.data.models
+
+/** Payment charge category matching backend `payments.validation.ts` `PaymentKind`. */
+enum class PaymentKind(val apiValue: String) {
+    Fine("Fine"),
+    LostBook("LostBook"),
+    Other("Other"),
+    Printing("Printing"),
+    ;
+
+    companion object {
+        fun fromApi(raw: String?): PaymentKind? {
+            val trimmed = raw?.trim().orEmpty()
+            if (trimmed.isEmpty()) return null
+            return entries.firstOrNull { it.apiValue.equals(trimmed, ignoreCase = true) }
+        }
+    }
+}
+
+/** Cache key identifying one payable charge on `FinesScreen` or `PrintingServiceScreen`. */
+data class PaymentTargetKey(
+    val kind: PaymentKind,
+    val targetId: Int,
+)
+
+/** Enabled payment method and limits returned in `PaymentOptions.methods`. */
+data class PaymentMethod(
+    val channelCode: String,
+    val displayName: String,
+    val minTotalCentavos: Long,
+    val maxTotalCentavos: Long,
+)
+
+/** Domain representation of a server payment attempt/record. */
+data class PaymentRecord(
+    val paymentId: String,
+    val kind: PaymentKind? = null,
+    val targetId: Int = 0,
+    val principalCentavos: Long = 0L,
+    val feeCentavos: Long = 0L,
+    val totalCentavos: Long = 0L,
+    val remainingCentavos: Long = 0L,
+    val channelCode: String = "GCASH",
+    val state: String = "",
+    val isSample: Boolean = false,
+    val localPreview: Boolean = false,
+    val practiceCheckout: Boolean = false,
+    val demoWallet: Boolean = false,
+    val checkoutUrl: String? = null,
+    val cancellationPending: Boolean = false,
+    val refundReview: Boolean = false,
+    val receiptId: Long? = null,
+    val description: String? = null,
+    val payerName: String? = null,
+    val schoolId: String? = null,
+    val createdAt: String? = null,
+    val expiresAt: String? = null,
+    val reviewCode: String? = null,
+    val refundStatus: String? = null,
+    val refundedCentavos: Long = 0L,
+    val refundableCentavos: Long? = null,
+    val refundEligible: Boolean = true,
+)
+
+/** Payment availability, limits, and active attempt for a single charge. */
+data class PaymentOptions(
+    val enabled: Boolean,
+    val isSample: Boolean,
+    val localPreview: Boolean,
+    val demoWalletEnabled: Boolean,
+    val paymentAllowed: Boolean,
+    val balanceCentavos: Long,
+    val methods: List<PaymentMethod>,
+    val active: PaymentRecord?,
+)
+
+/** Per-row UI state for loaded payment options in `PaymentRepository`. */
+data class PaymentOptionsState(
+    val options: PaymentOptions? = null,
+    val loading: Boolean = false,
+    val error: String? = null,
+)

@@ -1,0 +1,79 @@
+package com.example.stismartlib.network.dto
+
+/** Payment method advertised by `GET api/v1/user/payments/options`. */
+data class PaymentMethodDto(
+    val channelCode: String? = null,
+    val displayName: String? = null,
+    val minTotalCentavos: Long? = null,
+    val maxTotalCentavos: Long? = null,
+)
+
+/** Payment record returned by `/user/payments/{quote,checkout,:id,:id/check,:id/resume,:id/cancel}` and `options.active`. */
+data class PaymentDto(
+    val paymentId: String? = null,
+    val kind: String? = null,
+    val targetId: Int? = null,
+    val principalCentavos: Long? = null,
+    val feeCentavos: Long? = null,
+    val totalCentavos: Long? = null,
+    val remainingCentavos: Long? = null,
+    val channelCode: String? = null,
+    val state: String? = null,
+    val isSample: Boolean? = null,
+    val localPreview: Boolean? = null,
+    val practiceCheckout: Boolean? = null,
+    val demoWallet: Boolean? = null,
+    val checkoutUrl: String? = null,
+    val cancellationPending: Boolean? = null,
+    val refundReview: Boolean? = null,
+    val receiptId: Long? = null,
+    val description: String? = null,
+    val payerName: String? = null,
+    val schoolId: String? = null,
+    val createdAt: String? = null,
+    val expiresAt: String? = null,
+    val reviewCode: String? = null,
+    val refundStatus: String? = null,
+    val refundedCentavos: Long? = null,
+    val refundableCentavos: Long? = null,
+    val refundEligible: Boolean? = null,
+)
+
+/**
+ * Response data for `GET api/v1/user/payments/options`.
+ * Intentionally omits `demoAccounts` (D-01 / PAY-02) so wallet credentials are never parsed or surfaced.
+ */
+data class PaymentOptionsDto(
+    val enabled: Boolean? = null,
+    val isSample: Boolean? = null,
+    val localPreview: Boolean? = null,
+    val demoWalletEnabled: Boolean? = null,
+    val paymentAllowed: Boolean? = null,
+    val balanceCentavos: Long? = null,
+    val methods: List<PaymentMethodDto>? = null,
+    val active: PaymentDto? = null,
+)
+
+/**
+ * Request body for `POST api/v1/user/payments/quote`.
+ * Matches `payments.validation.ts` exact 4 allowed keys; default Gson omits `amount` when `null`
+ * so full-balance quotes never send `"amount": null`.
+ */
+data class PaymentQuoteRequest(
+    val kind: String,
+    val targetId: Int,
+    val channelCode: String = "GCASH",
+    val amount: String? = null,
+)
+
+/** Request body for `POST api/v1/user/payments/checkout` (exact 2 allowed keys). */
+data class PaymentCheckoutRequest(
+    val quoteId: String,
+    val requestKey: String,
+)
+
+/** Response data for `POST api/v1/user/payments/sync`. */
+data class PaymentSyncDto(
+    val checked: Int? = null,
+    val failed: Int? = null,
+)

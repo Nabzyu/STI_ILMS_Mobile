@@ -1,0 +1,202 @@
+package com.example.stismartlib.data
+
+import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.PaymentOptions
+import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.ui.format.formatPeso
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import java.net.URI
+import java.util.Locale
+
+/** Exact hosted checkout allowlist from web `payments-api.ts:33-37` (D-02). */
+val ALLOWED_CHECKOUT_HOSTS: Set<String> = setOf("dev.xen.to", "checkout-staging.xendit.co")
+
+/** Exact error message from web `payments-api.ts:35` when a checkout URL fails verification. */
+const val UNVERIFIED_CHECKOUT_URL_MESSAGE =
+    "This checkout address could not be verified. Contact the library."
+
+private const val MAX_CHECKOUT_URL_LENGTH = 2048
+private val PARTIAL_AMOUNT_REGEX = Regex("^\\d+(\\.\\d{1,2})?$")
+private val PAYMENT_UUID_REGEX = Regex("^[a-f\\d]{8}(-[a-f\\d]{4}){3}-[a-f\\d]{12}$", RegexOption.IGNORE_CASE)
+private val CLOSED_PAYMENT_STATES = setOf("Succeeded", "Expired", "Cancelled")
+private val OPEN_PAYMENT_STATES = setOf("Active", "Prepared", "Creating", "Review")
+private val AUTO_CHECKABLE_STATES = setOf("Active", "Prepared", "Creating")
+
+/**
+ * Validates a server-returned hosted checkout URL before opening Chrome Custom Tabs (D-02, PAY-02).
+ * Accepts only `https://` URLs on [ALLOWED_CHECKOUT_HOSTS] with no userinfo, explicit port, or `#` fragment.
+ */
+fun validateProviderCheckoutUrl(raw: String?): String? {
+    val trimmed = raw?.trim()?.takeIf { it.isNotEmpty() && it.length <= MAX_CHECKOUT_URL_LENGTH } ?: return null
+    if (trimmed.contains('#')) return null
+    val uri = runCatching { URI(trimmed) }.getOrNull() ?: return null
+    if (!uri.scheme.equals("https", ignoreCase = true)) return null
+    val host = uri.host?.lowercase(Locale.US) ?: return null
+    if (host !in ALLOWED_CHECKOUT_HOSTS) return null
+    if (uri.rawUserInfo != null || uri.rawAuthority?.contains('@') == true) return null
+    if (uri.port != -1 || uri.rawAuthority?.contains(':') == true) return null
+    if (uri.rawFragment != null) return null
+    return uri.toASCIIString()
+}
+
+/** Navigation decision after `POST /user/payments/checkout` or `POST /user/payments/{id}/resume` (D-04). */
+sealed interface CheckoutNavigationAction {
+    data class OpenCustomTab(val paymentId: String, val verifiedUrl: String) : CheckoutNavigationAction
+    data class OpenResultOnly(val paymentId: String) : CheckoutNavigationAction
+    data class StayWithError(val message: String) : CheckoutNavigationAction
+    data object StayUpdated : CheckoutNavigationAction
+}
+
+/** Matches web `payment-navigation.ts:15-24` branching for checkout and resume results (D-04). */
+fun resolveCheckoutAction(payment: PaymentRecord): CheckoutNavigationAction {
+    val rawUrl = payment.checkoutUrl
+    if (rawUrl != null && rawUrl.isNotEmpty()) {
+        val verified = validateProviderCheckoutUrl(rawUrl)
+            ?: return CheckoutNavigationAction.StayWithError(UNVERIFIED_CHECKOUT_URL_MESSAGE)
+        if (payment.paymentId.isBlank()) {
+            return CheckoutNavigationAction.StayWithError(UNVERIFIED_CHECKOUT_URL_MESSAGE)
+        }
+        return CheckoutNavigationAction.OpenCustomTab(payment.paymentId, verified)
+    }
+    if (
+        payment.practiceCheckout &&
+        (payment.state == "Active" || payment.state == "Succeeded") &&
+        payment.paymentId.isNotBlank()
+    ) {
+        return CheckoutNavigationAction.OpenResultOnly(payment.paymentId)
+    }
+    return CheckoutNavigationAction.StayUpdated
+}
+
+/**
+ * Parses a decimal peso input string into integer centavos without `Double` drift (D-06, PAY-01).
+ * Returns centavos iff [raw] matches `^\d+(\.\d{1,2})?$` and is within `1L..balanceCentavos`.
+ */
+fun parsePartialAmountCentavos(raw: String, balanceCentavos: Long): Long? {
+    if (balanceCentavos <= 0L) return null
+    if (!PARTIAL_AMOUNT_REGEX.matches(raw)) return null
+    val parts = raw.split('.')
+    val pesos = parts[0].toLongOrNull() ?: return null
+    if (pesos > Long.MAX_VALUE / 100L) return null
+    val fractional = if (parts.size == 2) parts[1].padEnd(2, '0').toLongOrNull() ?: return null else 0L
+    val centavos = pesos * 100L + fractional
+    return centavos.takeIf { it in 1L..balanceCentavos }
+}
+
+/** Formats centavos using the app's exact peso formatter (e.g. `₱1,234.50`). */
+fun formatCentavos(centavos: Long): String = formatPeso(centavos / 100.0)
+
+fun isClosedPaymentState(state: String?): Boolean = state in CLOSED_PAYMENT_STATES
+
+fun isOpenPaymentState(state: String?): Boolean = state in OPEN_PAYMENT_STATES
+
+fun isAutoCheckableState(state: String?): Boolean = state in AUTO_CHECKABLE_STATES
+
+/**
+ * Matches web `PaymentAction.tsx:110`: allows `options == null` when [allowNew] is true and there is no
+ * zero-remaining `Succeeded` payment so the UI renders `"Pay"` with `enabled = options != null` while loading.
+ */
+fun canStartNewPayment(allowNew: Boolean, options: PaymentOptions?, payment: PaymentRecord?): Boolean =
+    allowNew &&
+        options?.paymentAllowed != false &&
+        options?.balanceCentavos != 0L &&
+        !(payment?.state == "Succeeded" && payment.remainingCentavos == 0L)
+
+fun hasGcashMethod(options: PaymentOptions?): Boolean =
+    options?.methods?.any { it.channelCode == "GCASH" } == true
+
+/** True when tapping `"Pay"` opens `PaymentReviewDialog`; otherwise opens `OnsitePaymentInfoDialog` (D-05). */
+fun canOpenReviewDialog(options: PaymentOptions?): Boolean =
+    options != null && options.enabled && options.paymentAllowed && hasGcashMethod(options)
+
+/** True when `PaymentStatusPanel` offers `"Continue payment"` (D-11). */
+fun canResumePayment(payment: PaymentRecord): Boolean =
+    !payment.cancellationPending && (payment.state == "Active" || payment.state == "Prepared")
+
+/** Exact status copy from web `payments-api.ts:16-25` (D-00). */
+fun formatPaymentStatus(payment: PaymentRecord): String {
+    if (!payment.refundStatus.isNullOrBlank()) return payment.refundStatus
+    if (payment.localPreview && payment.state == "Succeeded") return "Payment successful"
+    if (payment.cancellationPending) return "Waiting for cancellation"
+    return when (payment.state) {
+        "Quoted" -> "Ready to review"
+        "Prepared" -> "Ready to continue"
+        "Creating" -> "Waiting for confirmation"
+        "Active" -> "Payment in progress"
+        "Succeeded" -> if (payment.remainingCentavos > 0L) "Partially paid" else "Paid"
+        "Expired" -> "Expired"
+        "Cancelled" -> "Cancelled"
+        "Review" -> "Needs review"
+        else -> "Waiting for confirmation"
+    }
+}
+
+/** Exact hero heading copy from web `PaymentResultPage.tsx:16-20, 67` (D-00, D-10). */
+fun formatPaymentResultHeading(payment: PaymentRecord?, error: String?): String {
+    if (payment != null) {
+        if (!payment.refundStatus.isNullOrBlank()) {
+            return if (payment.refundStatus == "Refunded") "Payment refunded" else "Payment partially refunded"
+        }
+        if (payment.state == "Succeeded") return "Payment complete"
+        return when (payment.state) {
+            "Expired" -> "Checkout expired"
+            "Cancelled" -> "Payment cancelled"
+            "Review" -> "Payment needs review"
+            else -> "Payment in progress"
+        }
+    }
+    return if (!error.isNullOrBlank()) "Payment unavailable" else "Checking your payment"
+}
+
+/** Exact service label from web `PaymentResultPage.tsx:67, 72` (`forSubtitle = true` uses `"Printing bill"`). */
+fun formatPaymentServiceLabel(kind: PaymentKind?, forSubtitle: Boolean = false): String = when (kind) {
+    PaymentKind.Printing -> if (forSubtitle) "Printing bill" else "Printing"
+    PaymentKind.LostBook -> "Replacement charge"
+    PaymentKind.Other -> "Library service"
+    PaymentKind.Fine, null -> "Library fine"
+}
+
+/** Exact channel label from web `PaymentResultPage.tsx:72`. */
+fun formatPaymentChannelLabel(channelCode: String?): String = when (channelCode) {
+    "GCASH" -> "GCash"
+    "QRPH" -> "QRPh"
+    else -> channelCode.orEmpty()
+}
+
+/** Matches web `PaymentResultPage.tsx:38` canonical UUID validation before any API call. */
+fun isValidPaymentUuid(raw: String): Boolean = PAYMENT_UUID_REGEX.matches(raw)
+
+/** Matches web `PaymentAction.tsx:17` condition for showing `"Balance after payment"`. */
+fun shouldShowBalanceAfterPayment(payment: PaymentRecord): Boolean =
+    payment.kind == PaymentKind.Fine && (!payment.localPreview || payment.state == "Quoted")
+
+/** Matches web `PaymentAction.tsx:17` remaining-balance computation in `PaymentSummary`. */
+fun balanceAfterPaymentCentavos(payment: PaymentRecord): Long =
+    if (payment.localPreview) maxOf(0L, payment.remainingCentavos - payment.principalCentavos) else payment.remainingCentavos
+
+/**
+ * Runs up to [maxChecks] foreground status checks spaced [delayMs] apart while [isPending] holds (D-10).
+ * Always rethrows [CancellationException] and exits immediately once [isPending] turns false.
+ */
+suspend fun runPaymentAutoChecks(
+    maxChecks: Int = 4,
+    delayMs: Long = 15_000L,
+    isPending: () -> Boolean,
+    check: suspend () -> Unit,
+    pause: suspend (Long) -> Unit = { delay(it) },
+) {
+    var checksRun = 0
+    while (checksRun < maxChecks && isPending()) {
+        pause(delayMs)
+        if (!isPending()) break
+        checksRun++
+        try {
+            check()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Callers record check errors on state; continue up to maxChecks if still pending.
+        }
+    }
+}
