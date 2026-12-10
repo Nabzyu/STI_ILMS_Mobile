@@ -740,4 +740,64 @@ class PaymentRepositoryContractTest {
         assertEquals(0L, afterFull.balanceCentavos)
         assertFalse(canStartNewPayment(allowNew = true, options = afterFull, payment = afterFull.active))
     }
+
+    @Test
+    fun cancelledPostSucceededReloadRollsBackDeduplicationAndRetriesOnNextCheck() = runBlocking {
+        val reloadStarted = CountDownLatch(1)
+        val reloadRelease = CountDownLatch(1)
+        override = { request ->
+            when (request.url.encodedPath) {
+                "/api/v1/user/payments/$samplePaymentId/check" ->
+                    ok(paymentJson(paymentId = samplePaymentId, state = "Succeeded", remainingCentavos = 0L, receiptId = 77L))
+                "/api/v1/clearance/me" -> {
+                    reloadStarted.countDown()
+                    reloadRelease.await(10, TimeUnit.SECONDS)
+                    ok("""{"status":"Cleared"}""")
+                }
+                else -> null
+            }
+        }
+
+        var caughtCancellation = false
+        val job = launch(Dispatchers.Default) {
+            try {
+                repository.checkOrReadPayment(samplePaymentId)
+            } catch (cancelled: CancellationException) {
+                caughtCancellation = true
+                throw cancelled
+            }
+        }
+        assertTrue(reloadStarted.await(10, TimeUnit.SECONDS))
+        job.cancel()
+        reloadRelease.countDown()
+        job.join()
+        assertTrue(caughtCancellation)
+
+        // Next check for the same paymentId must retry the 5-list reload because the first reload was cancelled.
+        requests.clear()
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/user/payments/$samplePaymentId/check") {
+                ok(paymentJson(paymentId = samplePaymentId, state = "Succeeded", remainingCentavos = 0L, receiptId = 77L))
+            } else {
+                null
+            }
+        }
+        repository.checkOrReadPayment(samplePaymentId)
+        val pathsAfterRetry = requests.map { it.substringBefore('?') }.toList()
+        val expectedFive = listOf(
+            "GET /api/v1/fines/me",
+            "GET /api/v1/user/service-charges",
+            "GET /api/v1/clearance/me",
+            "GET /api/v1/printing/requests",
+            "GET /api/v1/borrow/cart-state",
+        )
+        for (expected in expectedFive) {
+            assertEquals("Expected retry to call $expected, saw $pathsAfterRetry", 1, pathsAfterRetry.count { it == expected })
+        }
+
+        // Once completed without cancellation, subsequent checks must not re-fire the 5-list reload.
+        requests.clear()
+        repository.checkOrReadPayment(samplePaymentId)
+        assertEquals(listOf("POST /api/v1/user/payments/$samplePaymentId/check"), requests.toList())
+    }
 }

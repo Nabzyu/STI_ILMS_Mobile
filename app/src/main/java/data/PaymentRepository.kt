@@ -273,7 +273,14 @@ class PaymentRepository(
             }
         }
         if (shouldReload) {
-            onPaymentSucceeded()
+            try {
+                onPaymentSucceeded()
+            } catch (cancelled: CancellationException) {
+                synchronized(auth.sessionWriteLock) {
+                    succeededReloadedIds = succeededReloadedIds - record.paymentId
+                }
+                throw cancelled
+            }
         }
     }
 }
