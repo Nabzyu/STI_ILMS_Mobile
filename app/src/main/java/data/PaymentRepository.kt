@@ -4,6 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.stismartlib.data.models.GcashCheckoutMode
+import com.example.stismartlib.data.models.GcashOptions
+import com.example.stismartlib.data.models.GcashOptionsState
+import com.example.stismartlib.data.models.GcashReceiverConfig
+import com.example.stismartlib.data.models.GcashReferenceCheck
+import com.example.stismartlib.data.models.GcashSubmission
+import com.example.stismartlib.data.models.MockGcashCheckout
 import com.example.stismartlib.data.models.MoneyOutRecord
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentMethod
@@ -12,6 +19,7 @@ import com.example.stismartlib.data.models.PaymentOptionsState
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PaymentTransaction
+import com.example.stismartlib.data.models.ReceiptDelivery
 import com.example.stismartlib.data.models.RefundOptions
 import com.example.stismartlib.data.models.RefundQuote
 import com.example.stismartlib.data.models.RefundRequest
@@ -21,12 +29,20 @@ import com.example.stismartlib.data.models.TransactionSummary
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.SessionEndingCodes
+import com.example.stismartlib.network.dto.GcashOptionsDto
+import com.example.stismartlib.network.dto.GcashReceiverConfigDto
+import com.example.stismartlib.network.dto.GcashReferenceCheckDto
+import com.example.stismartlib.network.dto.GcashReferenceCheckRequest
+import com.example.stismartlib.network.dto.GcashSubmissionDto
+import com.example.stismartlib.network.dto.MockGcashCheckoutDto
+import com.example.stismartlib.network.dto.MockGcashPayRequest
 import com.example.stismartlib.network.dto.PaymentCheckoutRequest
 import com.example.stismartlib.network.dto.PaymentDto
 import com.example.stismartlib.network.dto.PaymentMethodDto
 import com.example.stismartlib.network.dto.PaymentOptionsDto
 import com.example.stismartlib.network.dto.MoneyOutRecordDto
 import com.example.stismartlib.network.dto.PaymentQuoteRequest
+import com.example.stismartlib.network.dto.ReceiptDeliveryDto
 import com.example.stismartlib.network.dto.RefundRequestBody
 import com.example.stismartlib.network.dto.WithdrawRefundBody
 import com.example.stismartlib.network.dto.RefundRequestDto
@@ -40,6 +56,10 @@ import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * The signed-in account's online payment options cache, active payment result, and checkout/check/
@@ -51,6 +71,11 @@ class PaymentRepository(
     private val onPaymentSucceeded: suspend () -> Unit,
 ) {
     var optionsByTarget by mutableStateOf<Map<PaymentTargetKey, PaymentOptionsState>>(emptyMap())
+        private set
+    var gcashOptionsByTarget by mutableStateOf<Map<PaymentTargetKey, GcashOptionsState>>(emptyMap())
+        private set
+    val receiptDeliveries = mutableStateListOf<ReceiptDelivery>()
+    var receiptDeliveriesError by mutableStateOf<String?>(null)
         private set
     var activeResult by mutableStateOf<PaymentRecord?>(null)
         private set
@@ -390,6 +415,223 @@ class PaymentRepository(
         }
     }
 
+    /** Loads authoritative GCash payment options for one bill (`GET api/v1/user/payments/gcash-options`). */
+    suspend fun loadGcashOptions(kind: PaymentKind, targetId: Int): GcashOptions? = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated || targetId <= 0) return@withContext null
+        val key = PaymentTargetKey(kind, targetId)
+        val accountId = auth.session.accountId
+        synchronized(auth.sessionWriteLock) {
+            if (!auth.session.isStillSignedInAs(accountId)) return@withContext null
+            val existing = gcashOptionsByTarget[key]
+            gcashOptionsByTarget = gcashOptionsByTarget + (
+                key to GcashOptionsState(options = existing?.options, loading = true, error = null)
+            )
+        }
+        var loaded: GcashOptions? = null
+        try {
+            auth.tracked(
+                fetch = {
+                    ApiClient.unwrap(ApiClient.api.gcashOptions(kind.apiValue, targetId))
+                        .toGcashOptions(kind, targetId)
+                },
+                setError = { err ->
+                    if (err != null) {
+                        val existing = gcashOptionsByTarget[key]
+                        gcashOptionsByTarget = gcashOptionsByTarget + (
+                            key to GcashOptionsState(options = existing?.options, loading = false, error = err)
+                        )
+                    }
+                },
+                fallback = "GCash payment options could not be loaded.",
+            ) { opts ->
+                loaded = opts
+                gcashOptionsByTarget = gcashOptionsByTarget + (
+                    key to GcashOptionsState(options = opts, loading = false, error = null)
+                )
+            }
+        } catch (cancelled: CancellationException) {
+            synchronized(auth.sessionWriteLock) {
+                if (auth.session.isStillSignedInAs(accountId)) {
+                    val existing = gcashOptionsByTarget[key]
+                    if (existing?.loading == true) {
+                        gcashOptionsByTarget = gcashOptionsByTarget + (key to existing.copy(loading = false))
+                    }
+                }
+            }
+            throw cancelled
+        }
+        loaded
+    }
+
+    /** Runs the live 13-digit GCash duplicate-reference preflight check (`POST api/v1/user/payments/gcash-reference-check`). */
+    suspend fun checkGcashReference(rawReference: String): GcashReferenceCheck = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        val ref = extractGcashReference(rawReference)
+        if (!isValidGcashReference(ref)) {
+            return@withContext GcashReferenceCheck(
+                valid = false,
+                reference = ref,
+                available = false,
+                status = "Invalid",
+                message = "Enter the 13-digit GCash reference number.",
+            )
+        }
+        ApiClient.unwrap(ApiClient.api.checkGcashReference(GcashReferenceCheckRequest(ref)))
+            .toGcashReferenceCheck(ref)
+    }
+
+    /** Submits a GCash receipt screenshot and 13-digit reference for staff verification (`POST api/v1/user/payments/gcash-submissions`). */
+    suspend fun submitGcashReceipt(
+        kind: PaymentKind,
+        targetId: Int,
+        gcashReference: String,
+        senderMobile: String? = null,
+        requestKey: String,
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray,
+    ): GcashSubmission = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        if (targetId <= 0) throw ApiException("This bill or fine is unavailable.")
+        val cleanRef = extractGcashReference(gcashReference)
+        if (!isValidGcashReference(cleanRef)) throw ApiException("Enter a valid 13-digit GCash reference number.")
+        if (!isValidPaymentUuid(requestKey)) throw ApiException("Refresh and try submitting your receipt again.")
+        val cleanMobile = senderMobile?.takeIf { it.isNotBlank() }?.let(::normalizePhMobile)
+        if (cleanMobile != null && !isValidPhMobile(cleanMobile)) {
+            throw ApiException("Enter a valid 11-digit mobile number starting with 09.")
+        }
+        validateGcashReceiptImage(mimeType, bytes.size)?.let { throw ApiException(it) }
+
+        val textMedia = "text/plain".toMediaType()
+        val fields = buildMap {
+            put("kind", kind.apiValue.toRequestBody(textMedia))
+            put("targetId", targetId.toString().toRequestBody(textMedia))
+            put("gcashReference", cleanRef.toRequestBody(textMedia))
+            put("requestKey", requestKey.toRequestBody(textMedia))
+            if (cleanMobile != null) put("senderMobile", cleanMobile.toRequestBody(textMedia))
+        }
+        val safeName = fileName.ifBlank { if (mimeType == "image/jpeg") "receipt.jpg" else "receipt.png" }
+        val part = MultipartBody.Part.createFormData(
+            "receipt",
+            safeName,
+            bytes.toRequestBody(mimeType.toMediaTypeOrNull()),
+        )
+        val saved = ApiClient.unwrap(ApiClient.api.submitGcashReceipt(fields, part)).toGcashSubmission()
+        reloadAfterWrite {
+            loadGcashOptions(kind, targetId)
+            onPaymentSucceeded()
+        }
+        saved
+    }
+
+    suspend fun readGcashSubmission(submissionId: String): GcashSubmission = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        if (!isValidPaymentUuid(submissionId)) throw ApiException("Choose a valid GCash submission.")
+        ApiClient.unwrap(ApiClient.api.readGcashSubmission(submissionId)).toGcashSubmission()
+    }
+
+    suspend fun cancelGcashSubmission(
+        submissionId: String,
+        kind: PaymentKind? = null,
+        targetId: Int? = null,
+    ): GcashSubmission = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        if (!isValidPaymentUuid(submissionId)) throw ApiException("Choose a valid GCash submission.")
+        val cancelled = ApiClient.unwrap(ApiClient.api.cancelGcashSubmission(submissionId)).toGcashSubmission()
+        reloadAfterWrite {
+            if (kind != null && targetId != null && targetId > 0) loadGcashOptions(kind, targetId)
+            reloadLoadedTransactions()
+        }
+        cancelled
+    }
+
+    /** Practice/mock GCash checkout (`POST api/v1/user/payments/mock-gcash/pay`). PIN is never stored or logged. */
+    suspend fun mockGcashPay(
+        kind: PaymentKind,
+        targetId: Int,
+        mobileNumber: String,
+        pin: String,
+        requestKey: String,
+    ): MockGcashCheckout = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        if (targetId <= 0) throw ApiException("This bill or fine is unavailable.")
+        val normalizedMobile = normalizePhMobile(mobileNumber)
+        if (!isValidPhMobile(normalizedMobile)) {
+            throw ApiException("Enter a valid 11-digit mobile number starting with 09.")
+        }
+        if (!isValidMockPin(pin)) throw ApiException("Enter a 4-digit demo PIN.")
+        if (!isValidPaymentUuid(requestKey)) throw ApiException("Refresh and try again.")
+        val created = ApiClient.unwrap(
+            ApiClient.api.mockGcashPay(
+                MockGcashPayRequest(
+                    kind = kind.apiValue,
+                    targetId = targetId,
+                    mobileNumber = normalizedMobile,
+                    pin = pin,
+                    requestKey = requestKey,
+                ),
+            ),
+        ).toMockGcashCheckout()
+        reloadAfterWrite {
+            loadGcashOptions(kind, targetId)
+            if (created.status.equals("Settled", ignoreCase = true)) {
+                onPaymentSucceeded()
+                reloadLoadedTransactions()
+            }
+        }
+        created
+    }
+
+    suspend fun sendMockGcashToAdmin(
+        checkoutId: String,
+        kind: PaymentKind? = null,
+        targetId: Int? = null,
+    ): Pair<MockGcashCheckout?, String?> = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        if (!isValidPaymentUuid(checkoutId)) throw ApiException("Choose a valid GCash receipt.")
+        val dto = ApiClient.unwrap(ApiClient.api.sendMockGcashToAdmin(checkoutId))
+        reloadAfterWrite {
+            if (kind != null && targetId != null && targetId > 0) loadGcashOptions(kind, targetId)
+            reloadLoadedTransactions()
+        }
+        dto.checkout?.toMockGcashCheckout() to dto.submissionId?.takeIf { it.isNotBlank() }
+    }
+
+    suspend fun loadMockGcashReceiptPng(checkoutId: String, download: Boolean = true): ByteArray =
+        withContext(Dispatchers.IO) {
+            requireAuthenticated()
+            if (!isValidPaymentUuid(checkoutId)) throw ApiException("Choose a valid GCash receipt.")
+            downloadBinaryImage("Could not download the GCash receipt image.") {
+                ApiClient.api.mockGcashReceiptImage(checkoutId, if (download) 1 else null)
+            }
+        }
+
+    suspend fun loadGcashQrImage(): ByteArray = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        downloadBinaryImage("Could not load the library GCash QR image.") {
+            ApiClient.api.gcashQrImage()
+        }
+    }
+
+    suspend fun loadReceiptDeliveries() = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) return@withContext
+        auth.tracked(
+            fetch = { ApiClient.unwrap(ApiClient.api.receiptDeliveries()).mapNotNull { it.toReceiptDelivery() } },
+            setError = { receiptDeliveriesError = it },
+            fallback = "Proof receipts could not load.",
+        ) { rows ->
+            receiptDeliveries.replaceAllAtomically(rows)
+        }
+    }
+
+    suspend fun loadReceiptDeliveryProofImage(deliveryId: String): ByteArray = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        if (!isValidPaymentUuid(deliveryId)) throw ApiException("Choose a valid proof receipt.")
+        downloadBinaryImage("Could not download the proof image.") {
+            ApiClient.api.receiptDeliveryProofImage(deliveryId)
+        }
+    }
+
     /** Preview / demo seed; not used by production API flows. */
     internal fun applyPreviewOptions(entries: Map<PaymentTargetKey, PaymentOptionsState>) {
         optionsByTarget = entries
@@ -412,6 +654,9 @@ class PaymentRepository(
     /** Moved out of the facade's sign-out reset; the facade calls this from clearFeatureData(). */
     internal fun clear() {
         optionsByTarget = emptyMap()
+        gcashOptionsByTarget = emptyMap()
+        receiptDeliveries.clear()
+        receiptDeliveriesError = null
         activeResult = null
         succeededReloadedIds = emptySet()
         transactionsGeneration++
@@ -701,3 +946,95 @@ internal fun RefundRequestOptionsDto.toRefundOptions(): RefundOptions = RefundOp
         RefundQuote(it.principalCentavos ?: 0L, it.feeCentavos ?: 0L, it.totalCentavos ?: 0L)
     },
 )
+
+internal fun GcashReceiverConfigDto.toGcashReceiverConfig(): GcashReceiverConfig = GcashReceiverConfig(
+    enabled = enabled == true,
+    accountName = accountName?.takeIf { it.isNotBlank() } ?: "STI College Ormoc Library",
+    mobileNumber = mobileNumber?.takeIf { it.isNotBlank() },
+    hasQrImage = hasQrImage == true,
+    qrUpdatedAt = qrUpdatedAt?.takeIf { it.isNotBlank() },
+    instructions = sanitizeApiMessage(instructions),
+)
+
+internal fun GcashSubmissionDto.toGcashSubmission(): GcashSubmission = GcashSubmission(
+    submissionId = submissionId.orEmpty(),
+    kind = PaymentKind.fromApi(kind),
+    targetId = targetId ?: 0,
+    description = description.orEmpty(),
+    amountPhp = amountPhp ?: 0.0,
+    amountCentavos = amountCentavos ?: 0L,
+    gcashReference = gcashReference.orEmpty(),
+    senderMobile = senderMobile?.takeIf { it.isNotBlank() },
+    reviewStatus = reviewStatus.orEmpty(),
+    reviewedByName = reviewedByName?.takeIf { it.isNotBlank() },
+    reviewedAt = reviewedAt?.takeIf { it.isNotBlank() },
+    reviewNote = sanitizeApiMessage(reviewNote),
+    version = version ?: 1,
+    receiptId = receiptId,
+    receiptNumber = receiptNumber?.takeIf { it.isNotBlank() },
+    createdAt = createdAt?.takeIf { it.isNotBlank() },
+    updatedAt = updatedAt?.takeIf { it.isNotBlank() },
+)
+
+internal fun MockGcashCheckoutDto.toMockGcashCheckout(): MockGcashCheckout = MockGcashCheckout(
+    checkoutId = checkoutId.orEmpty(),
+    direction = direction.orEmpty(),
+    kind = PaymentKind.fromApi(kind),
+    targetId = targetId,
+    gcashReference = gcashReference.orEmpty(),
+    amountPhp = amountPhp ?: 0.0,
+    amountCentavos = amountCentavos ?: 0L,
+    senderMaskedMobile = senderMaskedMobile.orEmpty(),
+    recipientLabel = recipientLabel.orEmpty(),
+    status = status.orEmpty(),
+    submissionId = submissionId?.takeIf { it.isNotBlank() },
+    receiptId = receiptId,
+    createdAt = createdAt?.takeIf { it.isNotBlank() },
+    sentAt = sentAt?.takeIf { it.isNotBlank() },
+)
+
+internal fun GcashOptionsDto.toGcashOptions(fallbackKind: PaymentKind, fallbackTargetId: Int): GcashOptions =
+    GcashOptions(
+        kind = PaymentKind.fromApi(kind) ?: fallbackKind,
+        targetId = targetId ?: fallbackTargetId,
+        description = description.orEmpty(),
+        assessedCentavos = assessedCentavos ?: 0L,
+        paidCentavos = paidCentavos ?: 0L,
+        remainingCentavos = remainingCentavos ?: 0L,
+        feeCentavos = feeCentavos ?: 0L,
+        paymentAllowed = paymentAllowed != false,
+        blockedReason = sanitizeApiMessage(blockedReason),
+        activeSubmission = activeSubmission?.takeIf { !it.submissionId.isNullOrBlank() }?.toGcashSubmission(),
+        receiver = receiver?.toGcashReceiverConfig() ?: GcashReceiverConfig(),
+        checkoutMode = GcashCheckoutMode.fromApi(checkoutMode),
+        mockAutoVerify = mockAutoVerify == true,
+        pendingMockCheckout = pendingMockCheckout?.takeIf { !it.checkoutId.isNullOrBlank() }?.toMockGcashCheckout(),
+    )
+
+internal fun GcashReferenceCheckDto.toGcashReferenceCheck(fallbackRef: String): GcashReferenceCheck =
+    GcashReferenceCheck(
+        valid = valid == true,
+        reference = reference?.takeIf { it.isNotBlank() } ?: fallbackRef,
+        available = available == true,
+        status = status.orEmpty(),
+        message = sanitizeApiMessage(message) ?: if (available == true) "Reference is available." else "Reference cannot be used.",
+    )
+
+internal fun ReceiptDeliveryDto.toReceiptDelivery(): ReceiptDelivery? {
+    val id = deliveryId?.takeIf { it.isNotBlank() } ?: return null
+    return ReceiptDelivery(
+        deliveryId = id,
+        receiptKind = receiptKind.orEmpty(),
+        receiptId = receiptId.orEmpty(),
+        sentByName = sentByName?.takeIf { it.isNotBlank() },
+        deliveryChannel = deliveryChannel.orEmpty(),
+        emailStatus = emailStatus.orEmpty(),
+        messageNote = sanitizeApiMessage(messageNote),
+        hasStaffProofImage = hasStaffProofImage == true,
+        recordNumber = recordNumber?.takeIf { it.isNotBlank() },
+        amountPhp = amountPhp,
+        paymentMethod = paymentMethod?.takeIf { it.isNotBlank() },
+        gcashReference = gcashReference?.takeIf { it.isNotBlank() },
+        sentAt = sentAt?.takeIf { it.isNotBlank() },
+    )
+}

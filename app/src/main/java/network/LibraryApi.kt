@@ -40,6 +40,14 @@ import com.example.stismartlib.network.dto.ChangePasswordRequest
 import com.example.stismartlib.network.dto.ResetLinkData
 import com.example.stismartlib.network.dto.ResetLinkRequest
 import com.example.stismartlib.network.dto.PaymentCheckoutRequest
+import com.example.stismartlib.network.dto.GcashOptionsDto
+import com.example.stismartlib.network.dto.GcashReferenceCheckDto
+import com.example.stismartlib.network.dto.GcashReferenceCheckRequest
+import com.example.stismartlib.network.dto.GcashSubmissionDto
+import com.example.stismartlib.network.dto.MockGcashCheckoutDto
+import com.example.stismartlib.network.dto.MockGcashPayRequest
+import com.example.stismartlib.network.dto.MockGcashSendResultDto
+import com.example.stismartlib.network.dto.ReceiptDeliveryDto
 import com.example.stismartlib.network.dto.PaymentDto
 import com.example.stismartlib.network.dto.PaymentOptionsDto
 import com.example.stismartlib.network.dto.PaymentQuoteRequest
@@ -322,6 +330,68 @@ interface LibraryApi {
         @Path("paymentId") paymentId: String,
         @Body body: Map<String, String> = emptyMap(),
     ): Response<ApiEnvelope<PaymentDto>>
+
+    @GET("api/v1/user/payments/gcash-options")
+    suspend fun gcashOptions(
+        @Query("kind") kind: String,
+        @Query("targetId") targetId: Int,
+    ): Response<ApiEnvelope<GcashOptionsDto>>
+
+    @GET("api/v1/user/payments/gcash-qr")
+    suspend fun gcashQrImage(): Response<ResponseBody>
+
+    @POST("api/v1/user/payments/gcash-reference-check")
+    suspend fun checkGcashReference(
+        @Body body: GcashReferenceCheckRequest,
+    ): Response<ApiEnvelope<GcashReferenceCheckDto>>
+
+    @Multipart
+    @POST("api/v1/user/payments/gcash-submissions")
+    suspend fun submitGcashReceipt(
+        @PartMap fields: Map<String, @JvmSuppressWildcards RequestBody>,
+        @Part receipt: MultipartBody.Part,
+    ): Response<ApiEnvelope<GcashSubmissionDto>>
+
+    @GET("api/v1/user/payments/gcash-submissions/{submissionId}")
+    suspend fun readGcashSubmission(
+        @Path("submissionId") submissionId: String,
+    ): Response<ApiEnvelope<GcashSubmissionDto>>
+
+    @GET("api/v1/user/payments/gcash-submissions/{submissionId}/receipt-image")
+    suspend fun gcashSubmissionReceiptImage(
+        @Path("submissionId") submissionId: String,
+    ): Response<ResponseBody>
+
+    @POST("api/v1/user/payments/gcash-submissions/{submissionId}/cancel")
+    suspend fun cancelGcashSubmission(
+        @Path("submissionId") submissionId: String,
+        @Body body: Map<String, String> = emptyMap(),
+    ): Response<ApiEnvelope<GcashSubmissionDto>>
+
+    @POST("api/v1/user/payments/mock-gcash/pay")
+    suspend fun mockGcashPay(
+        @Body body: MockGcashPayRequest,
+    ): Response<ApiEnvelope<MockGcashCheckoutDto>>
+
+    @POST("api/v1/user/payments/mock-gcash/{checkoutId}/send-to-admin")
+    suspend fun sendMockGcashToAdmin(
+        @Path("checkoutId") checkoutId: String,
+        @Body body: Map<String, String> = emptyMap(),
+    ): Response<ApiEnvelope<MockGcashSendResultDto>>
+
+    @GET("api/v1/user/payments/mock-gcash/{checkoutId}/receipt-image")
+    suspend fun mockGcashReceiptImage(
+        @Path("checkoutId") checkoutId: String,
+        @Query("download") download: Int? = null,
+    ): Response<ResponseBody>
+
+    @GET("api/v1/user/payments/receipt-deliveries")
+    suspend fun receiptDeliveries(): Response<ApiEnvelope<List<ReceiptDeliveryDto>>>
+
+    @GET("api/v1/user/payments/receipt-deliveries/{deliveryId}/proof-image")
+    suspend fun receiptDeliveryProofImage(
+        @Path("deliveryId") deliveryId: String,
+    ): Response<ResponseBody>
 
     @GET("api/v1/profile/me")
     suspend fun profileMe(): Response<ApiEnvelope<ProfileMeDto>>

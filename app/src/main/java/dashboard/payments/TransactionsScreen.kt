@@ -84,6 +84,7 @@ import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.components.rememberLoadMoreState
 import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
+import com.example.stismartlib.ui.files.shareImagePng
 import com.example.stismartlib.ui.files.sharePdf
 import com.example.stismartlib.ui.format.formatManilaDateTime
 import kotlinx.coroutines.CancellationException
@@ -175,6 +176,26 @@ fun TransactionsScreen(
                     throw cancelled
                 } catch (error: Exception) {
                     downloadError = row.id to userFacingMessage(error, "The payment record could not download.")
+                } finally {
+                    downloadingRowId = null
+                }
+            }
+        }
+    }
+    val downloadProof: (PaymentTransaction) -> Unit = { row ->
+        val deliveryId = row.receiptDeliveryId
+        if (deliveryId != null && downloadingRowId == null && repository.session.isAuthenticated) {
+            downloadingRowId = row.id
+            downloadError = null
+            scope.launch {
+                try {
+                    val bytes = repository.loadReceiptDeliveryProofImage(deliveryId)
+                    val safeName = transactionPdfFileName(row.reference).removeSuffix(".pdf") + "-proof.png"
+                    shareImagePng(context, bytes, safeName, "Proof receipt image")
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    downloadError = row.id to userFacingMessage(error, "The proof image could not download.")
                 } finally {
                     downloadingRowId = null
                 }
@@ -274,6 +295,7 @@ fun TransactionsScreen(
                         error = downloadError?.takeIf { it.first == row.id }?.second,
                         onOpenPaymentResult = onOpenPaymentResult,
                         onDownload = download,
+                        onDownloadProof = downloadProof,
                         onRequestRefund = { refundForId = it.id },
                     )
                 }
@@ -376,11 +398,13 @@ private fun TransactionRow(
     error: String?,
     onOpenPaymentResult: (String) -> Unit,
     onDownload: (PaymentTransaction) -> Unit,
+    onDownloadProof: (PaymentTransaction) -> Unit,
     onRequestRefund: (PaymentTransaction) -> Unit,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val payment = row.payment
     val hasReceipt = transactionReceiptTarget(row) != null
+    val hasProofImage = row.receiptDeliveryId != null && row.hasStaffProofImage
     SectionCard {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
@@ -428,7 +452,7 @@ private fun TransactionRow(
             Spacer(modifier = Modifier.height(6.dp))
             Text(note, color = muted, fontSize = 13.sp)
         }
-        if (payment != null || hasReceipt) {
+        if (payment != null || hasReceipt || hasProofImage) {
             Spacer(modifier = Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (payment != null && payment.refundRequestAllowed == true) {
@@ -460,6 +484,17 @@ private fun TransactionRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .semantics { contentDescription = "Download ${row.reference}" },
+                    )
+                }
+                if (hasProofImage) {
+                    PortalButton(
+                        text = if (downloading) "Downloading…" else "Download proof image",
+                        onClick = { onDownloadProof(row) },
+                        variant = PortalButtonVariant.Secondary,
+                        enabled = !downloadLocked,
+                        loading = downloading,
+                        leadingIcon = Lucide.Download,
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }

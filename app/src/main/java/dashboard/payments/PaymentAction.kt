@@ -34,6 +34,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.composables.icons.lucide.*
 import com.example.stismartlib.data.CheckoutNavigationAction
 import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.StatusTone
 import com.example.stismartlib.data.balanceAfterPaymentCentavos
 import com.example.stismartlib.data.canOpenReviewDialog
 import com.example.stismartlib.data.canResumePayment
@@ -41,18 +42,22 @@ import com.example.stismartlib.data.canStartNewPayment
 import com.example.stismartlib.data.formatCentavos
 import com.example.stismartlib.data.formatPaymentStatus
 import com.example.stismartlib.data.isClosedPaymentState
+import com.example.stismartlib.data.models.GcashCheckoutMode
+import com.example.stismartlib.data.models.GcashOptions
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.data.resolveCheckoutAction
 import com.example.stismartlib.data.shouldShowBalanceAfterPayment
+import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.ShapeXl
+import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.files.sharePdf
 import com.example.stismartlib.ui.payments.launchCheckoutTab
@@ -464,6 +469,20 @@ fun PaymentActionSection(
     val repository = rememberLibraryRepository()
     val scope = rememberCoroutineScope()
     val key = PaymentTargetKey(kind, targetId)
+    val gcashState = repository.gcashOptionsByTarget[key]
+    val gcashOptions = gcashState?.options
+    if (gcashOptions != null) {
+        GcashPaymentActionSection(
+            options = gcashOptions,
+            allowNew = allowNew,
+            onRefresh = {
+                scope.launch { reloadPaymentOptionsSafely(repository, kind, targetId) }
+            },
+            modifier = modifier,
+        )
+        return
+    }
+
     val optionsState = repository.paymentOptionsByTarget[key]
     val options = optionsState?.options
     val activePayment = options?.active
@@ -563,12 +582,128 @@ fun PaymentActionSection(
     }
 }
 
+@Composable
+private fun GcashPaymentActionSection(
+    options: GcashOptions,
+    allowNew: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var showMockCheckout by rememberSaveable(options.kind.apiValue, options.targetId) { mutableStateOf(false) }
+    var showUploadReceipt by rememberSaveable(options.kind.apiValue, options.targetId) { mutableStateOf(false) }
+    var showSubmissionStatus by rememberSaveable(options.kind.apiValue, options.targetId) { mutableStateOf(false) }
+
+    val activeSub = options.activeSubmission
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        when {
+            activeSub?.reviewStatus.equals("Pending", ignoreCase = true) -> {
+                StatusBadge("GCash awaiting review", StatusTone.Warning)
+                PortalButton(
+                    text = "View GCash status",
+                    onClick = { showSubmissionStatus = true },
+                    variant = PortalButtonVariant.Secondary,
+                    leadingIcon = Lucide.ArrowRight,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            activeSub?.reviewStatus.equals("Rejected", ignoreCase = true) && allowNew && options.paymentAllowed -> {
+                StatusBadge("GCash returned", StatusTone.Error)
+                PortalButton(
+                    text = "Resubmit GCash payment",
+                    onClick = {
+                        if (options.checkoutMode == GcashCheckoutMode.ManualReceipt) showUploadReceipt = true
+                        else showMockCheckout = true
+                    },
+                    variant = PortalButtonVariant.Primary,
+                    leadingIcon = Lucide.RotateCcw,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PortalButton(
+                    text = "Upload receipt",
+                    onClick = { showUploadReceipt = true },
+                    variant = PortalButtonVariant.Secondary,
+                    leadingIcon = Lucide.Upload,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            options.remainingCentavos <= 0L -> Unit
+            !options.paymentAllowed || !allowNew -> {
+                Text(
+                    text = "N/A — ${options.blockedReason ?: "Not eligible for payment yet."}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            else -> {
+                PortalButton(
+                    text = "Pay with GCash",
+                    onClick = {
+                        if (options.checkoutMode == GcashCheckoutMode.ManualReceipt) showUploadReceipt = true
+                        else showMockCheckout = true
+                    },
+                    variant = PortalButtonVariant.Primary,
+                    leadingIcon = Lucide.Wallet,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PortalButton(
+                    text = "Upload receipt",
+                    onClick = { showUploadReceipt = true },
+                    variant = PortalButtonVariant.Secondary,
+                    leadingIcon = Lucide.Upload,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    text = "Or pay in cash at the library counter (₱0.00 fee)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+
+    if (showMockCheckout) {
+        MockGcashCheckoutDialog(
+            options = options,
+            onDismiss = { showMockCheckout = false },
+            onCompleted = onRefresh,
+        )
+    }
+    if (showUploadReceipt) {
+        UploadGcashReceiptDialog(
+            options = options,
+            onDismiss = { showUploadReceipt = false },
+            onSubmitted = onRefresh,
+        )
+    }
+    if (showSubmissionStatus && activeSub != null) {
+        GcashSubmissionStatusDialog(
+            submission = activeSub,
+            onDismiss = { showSubmissionStatus = false },
+            onUpdated = onRefresh,
+        )
+    }
+}
+
 internal suspend fun reloadPaymentOptionsSafely(
     repository: LibraryRepository,
     kind: PaymentKind,
     targetId: Int,
 ) {
     if (!repository.session.isAuthenticated) return
+    val loadedGcash = try {
+        repository.loadGcashOptions(kind, targetId)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (e: ApiException) {
+        if (e.httpStatus != 404) return
+        null
+    } catch (_: Exception) {
+        null
+    }
+    if (loadedGcash != null) return
     try {
         repository.loadPaymentOptions(kind, targetId)
     } catch (cancelled: CancellationException) {

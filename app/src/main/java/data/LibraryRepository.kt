@@ -15,11 +15,17 @@ import com.example.stismartlib.data.models.FineSummary
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.LoginOutcome
+import com.example.stismartlib.data.models.GcashOptions
+import com.example.stismartlib.data.models.GcashOptionsState
+import com.example.stismartlib.data.models.GcashReferenceCheck
+import com.example.stismartlib.data.models.GcashSubmission
+import com.example.stismartlib.data.models.MockGcashCheckout
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentOptionsState
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PaymentTransaction
+import com.example.stismartlib.data.models.ReceiptDelivery
 import com.example.stismartlib.data.models.RefundOptions
 import com.example.stismartlib.data.models.RefundRequest
 import com.example.stismartlib.data.models.TransactionFilter
@@ -290,6 +296,9 @@ class LibraryRepository(
     suspend fun loadServiceChargeReceiptPdf(receiptId: String): ByteArray = lists.loadServiceChargeReceiptPdf(receiptId)
 
     val paymentOptionsByTarget: Map<PaymentTargetKey, PaymentOptionsState> get() = payments.optionsByTarget
+    val gcashOptionsByTarget: Map<PaymentTargetKey, GcashOptionsState> get() = payments.gcashOptionsByTarget
+    val receiptDeliveries: List<ReceiptDelivery> get() = payments.receiptDeliveries
+    val receiptDeliveriesError: String? get() = payments.receiptDeliveriesError
     val activePaymentResult: PaymentRecord? get() = payments.activeResult
 
     /** Preview / demo seed; not used by production API flows. */
@@ -322,6 +331,58 @@ class LibraryRepository(
     ) = payments.applyPreviewTransactions(rows, total, filter, cursor)
 
     suspend fun loadPaymentOptions(kind: PaymentKind, targetId: Int) = payments.loadPaymentOptions(kind, targetId)
+
+    suspend fun loadGcashOptions(kind: PaymentKind, targetId: Int): GcashOptions? =
+        payments.loadGcashOptions(kind, targetId)
+
+    suspend fun checkGcashReference(rawReference: String): GcashReferenceCheck =
+        payments.checkGcashReference(rawReference)
+
+    suspend fun submitGcashReceipt(
+        kind: PaymentKind,
+        targetId: Int,
+        gcashReference: String,
+        senderMobile: String? = null,
+        requestKey: String,
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray,
+    ): GcashSubmission = payments.submitGcashReceipt(
+        kind, targetId, gcashReference, senderMobile, requestKey, fileName, mimeType, bytes,
+    )
+
+    suspend fun readGcashSubmission(submissionId: String): GcashSubmission =
+        payments.readGcashSubmission(submissionId)
+
+    suspend fun cancelGcashSubmission(
+        submissionId: String,
+        kind: PaymentKind? = null,
+        targetId: Int? = null,
+    ): GcashSubmission = payments.cancelGcashSubmission(submissionId, kind, targetId)
+
+    suspend fun mockGcashPay(
+        kind: PaymentKind,
+        targetId: Int,
+        mobileNumber: String,
+        pin: String,
+        requestKey: String,
+    ): MockGcashCheckout = payments.mockGcashPay(kind, targetId, mobileNumber, pin, requestKey)
+
+    suspend fun sendMockGcashToAdmin(
+        checkoutId: String,
+        kind: PaymentKind? = null,
+        targetId: Int? = null,
+    ): Pair<MockGcashCheckout?, String?> = payments.sendMockGcashToAdmin(checkoutId, kind, targetId)
+
+    suspend fun loadMockGcashReceiptPng(checkoutId: String, download: Boolean = true): ByteArray =
+        payments.loadMockGcashReceiptPng(checkoutId, download)
+
+    suspend fun loadGcashQrImage(): ByteArray = payments.loadGcashQrImage()
+
+    suspend fun loadReceiptDeliveries() = payments.loadReceiptDeliveries()
+
+    suspend fun loadReceiptDeliveryProofImage(deliveryId: String): ByteArray =
+        payments.loadReceiptDeliveryProofImage(deliveryId)
 
     suspend fun syncPayments() = payments.syncPayments()
 

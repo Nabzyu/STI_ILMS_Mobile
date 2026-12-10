@@ -26,6 +26,28 @@ internal suspend fun downloadPdf(call: suspend () -> Response<ResponseBody>): By
         ?: throw ApiException("The receipt PDF was empty.")
 }
 
+internal suspend fun downloadBinaryImage(
+    fallbackError: String = "Unable to download the image.",
+    call: suspend () -> Response<ResponseBody>,
+): ByteArray {
+    val response = call()
+    if (!response.isSuccessful) {
+        val code = ApiClient.endSessionIfNeeded(response)
+        throw ApiException(
+            message = when (response.code()) {
+                404 -> "This image is not available right now."
+                401 -> "Sign-in is required."
+                403 -> "You do not have access to this image."
+                else -> fallbackError
+            },
+            code = code,
+            httpStatus = response.code(),
+        )
+    }
+    return response.body()?.bytes()
+        ?: throw ApiException("The image was empty.")
+}
+
 /**
  * Reloads a list after a write the server already accepted. A failed reload must not report the write
  * as failed (the user would retry and create a duplicate); the list's own error state shows it instead.
