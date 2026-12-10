@@ -119,8 +119,8 @@ Source: `.planning/codebase/CONCERNS.md` "Web parity gaps" and the screen-to-pag
 
 **Printing**
 
-- [ ] **PRT-01**: A print request shows the web's price review and lets the student choose pay now or pay later, with the same notices (`PrintPriceReview`, `PayLaterNotice`); the "cash at counter only" copy is gone
-- [ ] **PRT-02**: Printing history shows each request's payment state, and an unpaid request offers Pay (PAY-01 flow)
+- [x] **PRT-01**: A print request shows the web's price review and lets the student choose pay now or pay later, with the same notices (`PrintPriceReview`, `PayLaterNotice`); the "cash at counter only" copy is gone
+- [x] **PRT-02**: Printing history shows each request's payment state, and an unpaid request offers Pay (PAY-01 flow)
 
 **Account**
 
@@ -266,8 +266,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | PAY-05 | Phase 15 | Complete |
 | PAY-06 | Phase 16 | Complete |
 | PAY-07 | Phase 15 | Complete |
-| PRT-01 | Phase 16 | Pending |
-| PRT-02 | Phase 16 | Pending |
+| PRT-01 | Phase 16 | Complete |
+| PRT-02 | Phase 16 | Complete |
 | ACC-01 | Phase 12 | Complete |
 | ACC-02 | Phase 12 | Complete |
 | ACC-03 | Phase 12 | Complete |
