@@ -37,6 +37,10 @@ data class PaymentDto(
     val refundedCentavos: Long? = null,
     val refundableCentavos: Long? = null,
     val refundEligible: Boolean? = null,
+    val refundRequestAllowed: Boolean? = null,
+    val refundRequestReason: String? = null,
+    val refundRequests: List<RefundRequestDto>? = null,
+    val refunds: List<MoneyOutRecordDto>? = null,
 )
 
 /**
@@ -122,4 +126,33 @@ data class RefundRequestOptionsDto(
     val principalCentavos: Long? = null,
     val feeCentavos: Long? = null,
     val quote: RefundQuoteDto? = null,
+)
+
+/** One student refund request on a payment (`refundRequests`) and the reply of create and withdraw. */
+data class RefundRequestDto(
+    val id: String? = null,
+    val paymentId: String? = null,
+    val reference: String? = null,
+    val version: Int? = null,
+    val state: String? = null,
+    val status: String? = null,
+    val createdAt: String? = null,
+    val requestedPrincipalCentavos: Long? = null,
+    val requestedFeeCentavos: Long? = null,
+    val approvedTotalCentavos: Long? = null,
+    val reasonCode: String? = null,
+    val reason: String? = null,
+    val reviewNote: String? = null,
+)
+
+/** One refund (money-out) operation on a payment (`refunds`). */
+data class MoneyOutRecordDto(
+    val id: String? = null,
+    val state: String? = null,
+    val principalCentavos: Long? = null,
+    val feeCentavos: Long? = null,
+    val totalCentavos: Long? = null,
+    val decision: String? = null,
+    val reference: String? = null,
+    val createdAt: String? = null,
 )

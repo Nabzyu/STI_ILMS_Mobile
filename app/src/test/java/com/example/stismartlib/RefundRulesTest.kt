@@ -1,0 +1,169 @@
+package com.example.stismartlib
+
+import com.example.stismartlib.data.REFUND_EXPLANATION_HINT
+import com.example.stismartlib.data.REFUND_NOT_ALLOWED_FALLBACK
+import com.example.stismartlib.data.REFUND_REASONS
+import com.example.stismartlib.data.canReviewRefund
+import com.example.stismartlib.data.formatPaymentStatus
+import com.example.stismartlib.data.models.MoneyOutRecord
+import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.data.moneyOutKeepsPaymentApplied
+import com.example.stismartlib.data.moneyOutStatusLabel
+import com.example.stismartlib.data.refundAmountError
+import com.example.stismartlib.data.refundAmountParam
+import com.example.stismartlib.data.refundDecisionNote
+import com.example.stismartlib.data.refundExplanationValid
+import com.example.stismartlib.data.refundMinimumNote
+import com.example.stismartlib.data.refundReasonLabel
+import com.example.stismartlib.data.sanitizeRefundExplanation
+import com.example.stismartlib.data.toPaymentRecord
+import com.example.stismartlib.network.dto.PaymentDto
+import com.google.gson.Gson
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** PAY-06: refund DTO mapping, status precedence and the web's validation boundaries. */
+class RefundRulesTest {
+    private fun refund(state: String) = MoneyOutRecord("r-$state", state, 100, 1, 101, null, "REF", null)
+
+    private fun payment(vararg states: String, refundStatus: String? = null) = PaymentRecord(
+        paymentId = "p",
+        state = "Succeeded",
+        refundStatus = refundStatus,
+        refunds = states.map(::refund),
+    )
+
+    @Test
+    fun paymentJsonMapsRefundFieldsInServerOrder() {
+        val json = """
+            {"paymentId":"p","state":"Succeeded","refundRequestAllowed":true,"refundRequestReason":null,
+             "refundRequests":[
+               {"id":"a","reference":"RR-1","version":2,"state":"PendingReview","status":"Pending review",
+                "requestedPrincipalCentavos":1000,"requestedFeeCentavos":15,"approvedTotalCentavos":1015,
+                "reasonCode":"DUPLICATE","reason":"Paid twice","reviewNote":"ok"},
+               {"id":"b","reference":"RR-2","state":"Withdrawn","status":"Withdrawn",
+                "requestedPrincipalCentavos":500,"requestedFeeCentavos":0},
+               {"id":" ","reference":"RR-3"}],
+             "refunds":[{"id":"m1","state":"Processing","principalCentavos":1000,"feeCentavos":15,"totalCentavos":1015,
+                         "decision":"Restore","reference":"MO-1"}]}
+        """.trimIndent()
+
+        val record = Gson().fromJson(json, PaymentDto::class.java).toPaymentRecord()
+
+        assertTrue(record.refundRequestAllowed)
+        assertNull(record.refundRequestReason)
+        assertEquals(listOf("a", "b"), record.refundRequests.map { it.id })
+        assertEquals(1015L, record.refundRequests[0].requestedTotalCentavos)
+        assertEquals(1015L, record.refundRequests[0].approvedTotalCentavos)
+        assertEquals(2, record.refundRequests[0].version)
+        assertNull(record.refundRequests[1].approvedTotalCentavos)
+        assertEquals(0, record.refundRequests[1].version)
+        assertEquals(listOf("m1"), record.refunds.map { it.id })
+        assertEquals("Restore", record.refunds[0].decision)
+    }
+
+    @Test
+    fun paymentJsonWithoutRefundKeysShowsNoRefundUi() {
+        val record = Gson().fromJson("""{"paymentId":"p","state":"Succeeded"}""", PaymentDto::class.java).toPaymentRecord()
+
+        assertFalse(record.refundRequestAllowed)
+        assertNull(record.refundRequestReason)
+        assertTrue(record.refundRequests.isEmpty())
+        assertTrue(record.refunds.isEmpty())
+    }
+
+    @Test
+    fun refundOperationStatesOutrankEveryOtherLabel() {
+        assertEquals("Refund needs review", formatPaymentStatus(payment("Processing", "Review")))
+        assertEquals("Refund processing", formatPaymentStatus(payment("Processing")))
+        assertEquals("Refund review", formatPaymentStatus(payment("Draft")))
+        assertEquals("Refund needs review", formatPaymentStatus(payment("Review", refundStatus = "Refunded")))
+        assertEquals("Refunded", formatPaymentStatus(payment("Succeeded", refundStatus = "Refunded")))
+        assertEquals("Paid", formatPaymentStatus(payment()))
+    }
+
+    @Test
+    fun amountParamFollowsTheWebAmountPattern() {
+        assertEquals("15.50", refundAmountParam(true, "", 1550))
+        assertEquals("15.50", refundAmountParam(false, "15.50", 1550))
+        assertNull(refundAmountParam(false, "15.51", 1550))
+        assertNull(refundAmountParam(false, "0.00", 1550))
+        assertEquals("0.01", refundAmountParam(false, "0.01", 1550))
+        assertNull(refundAmountParam(false, "01.00", 1550))
+        assertNull(refundAmountParam(false, "1.234", 1550))
+        assertNull(refundAmountParam(true, "", 0))
+        assertNull(refundAmountParam(false, "", 1550))
+    }
+
+    @Test
+    fun explanationIsSanitizedBeforeCounting() {
+        assertEquals("Line one line two", sanitizeRefundExplanation("  Line one\nline\ttwo  "))
+        assertFalse(refundExplanationValid("a".repeat(9)))
+        assertTrue(refundExplanationValid("a".repeat(10)))
+        assertTrue(refundExplanationValid("a".repeat(500)))
+        assertFalse(refundExplanationValid("a".repeat(501)))
+        assertFalse(refundExplanationValid("   " + "a".repeat(9) + "\n\n"))
+        assertTrue(refundExplanationValid("a\nb\tc d e f g h"))
+    }
+
+    @Test
+    fun minimumNoteShowsOnlyBelowTen() {
+        assertEquals("3 / 10 minimum characters. ", refundMinimumNote("abc"))
+        assertEquals("9 / 10 minimum characters. ", refundMinimumNote("a".repeat(9)))
+        assertEquals("", refundMinimumNote("a".repeat(10)))
+        assertEquals(
+            "Use at least 10 characters. A reason alone does not cancel a charge or confirm a book return.",
+            REFUND_EXPLANATION_HINT,
+        )
+    }
+
+    @Test
+    fun reasonsMatchTheWebOrderAndLabels() {
+        assertEquals(
+            listOf("REQUESTED_BY_CUSTOMER", "DUPLICATE", "INCORRECT_CHARGE", "OTHER"),
+            REFUND_REASONS.map { it.first },
+        )
+        assertEquals("Cancel unstarted printing / requested cancellation", refundReasonLabel("REQUESTED_BY_CUSTOMER"))
+        assertEquals("Duplicate payment or overpayment", refundReasonLabel("DUPLICATE"))
+        assertEquals("Incorrect fine / found or returned book", refundReasonLabel("INCORRECT_CHARGE"))
+        assertEquals("Other", refundReasonLabel("OTHER"))
+        assertNull(refundReasonLabel("NOPE"))
+    }
+
+    @Test
+    fun reviewNeedsEveryInput() {
+        val text = "a".repeat(10)
+        assertTrue(canReviewRefund(true, "OTHER", text, "15.50"))
+        assertFalse(canReviewRefund(false, "OTHER", text, "15.50"))
+        assertFalse(canReviewRefund(true, "", text, "15.50"))
+        assertFalse(canReviewRefund(true, "NOPE", text, "15.50"))
+        assertFalse(canReviewRefund(true, "OTHER", "short", "15.50"))
+        assertFalse(canReviewRefund(true, "OTHER", text, null))
+    }
+
+    @Test
+    fun moneyOutCopyMatchesTheWeb() {
+        val labels = mapOf(
+            "Draft" to "Ready to review", "Processing" to "Processing", "Succeeded" to "Refunded",
+            "Failed" to "Failed", "Review" to "Needs review", "Cancelled" to "Review cancelled",
+            "Reversed" to "Transfer reversed", "Anything" to "Needs review",
+        )
+        labels.forEach { (state, label) -> assertEquals(state, label, moneyOutStatusLabel(state)) }
+        assertEquals("The refunded part of the bill becomes unpaid after confirmation.", refundDecisionNote("Restore"))
+        assertEquals("The refunded part of the charge is cancelled after confirmation.", refundDecisionNote("Cancel"))
+        assertEquals("The refunded part of the charge is cancelled after confirmation.", refundDecisionNote(null))
+        assertTrue(moneyOutKeepsPaymentApplied("Processing"))
+        assertTrue(moneyOutKeepsPaymentApplied("Review"))
+        assertFalse(moneyOutKeepsPaymentApplied("Draft"))
+        assertFalse(moneyOutKeepsPaymentApplied("Succeeded"))
+    }
+
+    @Test
+    fun amountErrorAndFallbackCopy() {
+        assertEquals("Enter an amount greater than ₱0.00 up to ₱15.50.", refundAmountError(1550))
+        assertEquals("This payment cannot be refunded.", REFUND_NOT_ALLOWED_FALLBACK)
+    }
+}

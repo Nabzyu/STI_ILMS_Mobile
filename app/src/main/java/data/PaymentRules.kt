@@ -122,6 +122,13 @@ fun canResumePayment(payment: PaymentRecord): Boolean =
 
 /** Exact status copy from web `payments-api.ts:16-25` (D-00). */
 fun formatPaymentStatus(payment: PaymentRecord): String {
+    // Web `paymentStatus`: a refund operation in flight outranks every other label.
+    val refundStates = payment.refunds.map { it.state }
+    when {
+        "Review" in refundStates -> return "Refund needs review"
+        "Processing" in refundStates -> return "Refund processing"
+        "Draft" in refundStates -> return "Refund review"
+    }
     if (!payment.refundStatus.isNullOrBlank()) return payment.refundStatus
     if (payment.localPreview && payment.state == "Succeeded") return "Payment successful"
     if (payment.cancellationPending) return "Waiting for cancellation"

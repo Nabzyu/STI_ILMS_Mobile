@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.stismartlib.data.models.MoneyOutRecord
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentMethod
 import com.example.stismartlib.data.models.PaymentOptions
@@ -13,6 +14,7 @@ import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PaymentTransaction
 import com.example.stismartlib.data.models.RefundOptions
 import com.example.stismartlib.data.models.RefundQuote
+import com.example.stismartlib.data.models.RefundRequest
 import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
@@ -21,7 +23,9 @@ import com.example.stismartlib.network.dto.PaymentCheckoutRequest
 import com.example.stismartlib.network.dto.PaymentDto
 import com.example.stismartlib.network.dto.PaymentMethodDto
 import com.example.stismartlib.network.dto.PaymentOptionsDto
+import com.example.stismartlib.network.dto.MoneyOutRecordDto
 import com.example.stismartlib.network.dto.PaymentQuoteRequest
+import com.example.stismartlib.network.dto.RefundRequestDto
 import com.example.stismartlib.network.dto.RefundRequestOptionsDto
 import com.example.stismartlib.network.dto.TransactionDto
 import kotlinx.coroutines.CancellationException
@@ -464,7 +468,42 @@ internal fun PaymentDto.toPaymentRecord(): PaymentRecord = PaymentRecord(
     refundedCentavos = refundedCentavos ?: 0L,
     refundableCentavos = refundableCentavos,
     refundEligible = refundEligible != false,
+    refundRequestAllowed = refundRequestAllowed == true,
+    refundRequestReason = refundRequestReason?.takeIf { it.isNotBlank() },
+    refundRequests = refundRequests.orEmpty().mapNotNull { it.toRefundRequest() },
+    refunds = refunds.orEmpty().mapNotNull { it.toMoneyOutRecord() },
 )
+
+internal fun RefundRequestDto.toRefundRequest(): RefundRequest? {
+    val requestId = id?.takeIf { it.isNotBlank() } ?: return null
+    return RefundRequest(
+        id = requestId,
+        reference = reference.orEmpty(),
+        version = version ?: 0,
+        state = state.orEmpty(),
+        status = status.orEmpty(),
+        createdAt = createdAt?.takeIf { it.isNotBlank() },
+        requestedTotalCentavos = (requestedPrincipalCentavos ?: 0L) + (requestedFeeCentavos ?: 0L),
+        approvedTotalCentavos = approvedTotalCentavos,
+        reasonCode = reasonCode.orEmpty(),
+        reason = reason.orEmpty(),
+        reviewNote = reviewNote?.takeIf { it.isNotBlank() },
+    )
+}
+
+internal fun MoneyOutRecordDto.toMoneyOutRecord(): MoneyOutRecord? {
+    val recordId = id?.takeIf { it.isNotBlank() } ?: return null
+    return MoneyOutRecord(
+        id = recordId,
+        state = state.orEmpty(),
+        principalCentavos = principalCentavos ?: 0L,
+        feeCentavos = feeCentavos ?: 0L,
+        totalCentavos = totalCentavos ?: 0L,
+        decision = decision?.takeIf { it.isNotBlank() },
+        reference = reference.orEmpty(),
+        createdAt = createdAt?.takeIf { it.isNotBlank() },
+    )
+}
 
 internal fun PaymentOptionsDto.toPaymentOptions(): PaymentOptions = PaymentOptions(
     enabled = enabled == true,

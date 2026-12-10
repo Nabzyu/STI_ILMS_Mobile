@@ -60,6 +60,37 @@ data class PaymentRecord(
     val refundedCentavos: Long = 0L,
     val refundableCentavos: Long? = null,
     val refundEligible: Boolean = true,
+    val refundRequestAllowed: Boolean = false,
+    val refundRequestReason: String? = null,
+    val refundRequests: List<RefundRequest> = emptyList(),
+    val refunds: List<MoneyOutRecord> = emptyList(),
+)
+
+/** A student's refund request; [requestedTotalCentavos] is principal plus fee as the server reported them. */
+data class RefundRequest(
+    val id: String,
+    val reference: String,
+    val version: Int,
+    val state: String,
+    val status: String,
+    val createdAt: String?,
+    val requestedTotalCentavos: Long,
+    val approvedTotalCentavos: Long?,
+    val reasonCode: String,
+    val reason: String,
+    val reviewNote: String?,
+)
+
+/** One refund operation recorded against a payment. */
+data class MoneyOutRecord(
+    val id: String,
+    val state: String,
+    val principalCentavos: Long,
+    val feeCentavos: Long,
+    val totalCentavos: Long,
+    val decision: String?,
+    val reference: String,
+    val createdAt: String?,
 )
 
 /** Payment availability, limits, and active attempt for a single charge. */
