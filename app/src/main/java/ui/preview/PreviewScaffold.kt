@@ -38,6 +38,12 @@ import com.example.stismartlib.data.models.FineReceipt
 import com.example.stismartlib.data.models.FineRecord
 import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.NotificationItem
+import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.PaymentMethod
+import com.example.stismartlib.data.models.PaymentOptions
+import com.example.stismartlib.data.models.PaymentOptionsState
+import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PrintPaperOption
 import com.example.stismartlib.data.models.PrintReceipt
 import com.example.stismartlib.data.models.PrintRequest
@@ -46,6 +52,8 @@ import com.example.stismartlib.data.models.ProfileAvatar
 import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.data.models.Reservation
 import com.example.stismartlib.data.models.ReservationEvent
+import com.example.stismartlib.data.models.ServiceCharge
+import com.example.stismartlib.data.models.ServiceChargeReceipt
 import com.example.stismartlib.data.models.UserProfile
 import com.example.stismartlib.session.SessionStore
 import com.example.stismartlib.data.models.UserType
@@ -260,6 +268,117 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                 type = "Overdue",
                 assessed = 40.0,
                 paid = 15.0,
+                balance = 25.0,
+                typeLabel = "Overdue fine",
+                statusLabel = "Unpaid",
+                occurredAt = "2026-09-20T09:00:00.000Z",
+                fineId = 101,
+                paymentAllowed = true,
+            ),
+        )
+        repository.fines.add(
+            FineRecord(
+                id = "preview-lost-14",
+                bookTitle = "Refactoring",
+                amount = 450.0,
+                reason = "Confirmed lost book",
+                dateIssued = "2026-11-11",
+                paymentStatus = FineStatus.UNPAID,
+                paymentDate = null,
+                type = "Lost Book",
+                assessed = 450.0,
+                paid = 0.0,
+                balance = 450.0,
+                typeLabel = "Replacement charge",
+                statusLabel = "Unpaid",
+                occurredAt = "2026-11-11T02:00:00.000Z",
+                fineId = null,
+                lostBookReportId = 14,
+                paymentAllowed = true,
+                localPaymentId = "11111111-1111-4111-8111-111111111111",
+            ),
+        )
+    }
+    if (repository.lists.serviceCharges.isEmpty()) {
+        repository.lists.serviceCharges.add(
+            ServiceCharge(
+                id = "7",
+                description = "Library card replacement",
+                assessed = 100.0,
+                paid = 40.0,
+                balance = 60.0,
+                status = "Partially Paid",
+                receipts = listOf(
+                    ServiceChargeReceipt(
+                        servicePaymentId = 55L,
+                        receiptNumber = "OR-2026-0055",
+                        amountPaid = 40.0,
+                        status = "Confirmed",
+                        receivedAt = "2026-12-09T09:00:00.000Z",
+                    ),
+                ),
+            ),
+        )
+    }
+    if (repository.paymentOptionsByTarget.isEmpty()) {
+        val gcashMethod = PaymentMethod(
+            channelCode = "GCASH",
+            displayName = "GCash",
+            minTotalCentavos = 100L,
+            maxTotalCentavos = 10_000_000L,
+        )
+        repository.applyPreviewPayments(
+            mapOf(
+                PaymentTargetKey(PaymentKind.Fine, 101) to PaymentOptionsState(
+                    options = PaymentOptions(
+                        enabled = true,
+                        isSample = true,
+                        localPreview = false,
+                        demoWalletEnabled = false,
+                        paymentAllowed = true,
+                        balanceCentavos = 2500L,
+                        methods = listOf(gcashMethod),
+                        active = null,
+                    ),
+                ),
+                PaymentTargetKey(PaymentKind.LostBook, 14) to PaymentOptionsState(
+                    options = PaymentOptions(
+                        enabled = true,
+                        isSample = true,
+                        localPreview = false,
+                        demoWalletEnabled = false,
+                        paymentAllowed = true,
+                        balanceCentavos = 45000L,
+                        methods = listOf(gcashMethod),
+                        active = PaymentRecord(
+                            paymentId = "11111111-1111-4111-8111-111111111111",
+                            kind = PaymentKind.LostBook,
+                            targetId = 14,
+                            principalCentavos = 45000L,
+                            feeCentavos = 1500L,
+                            totalCentavos = 46500L,
+                            remainingCentavos = 0L,
+                            channelCode = "GCASH",
+                            state = "Active",
+                            isSample = true,
+                            checkoutUrl = "https://dev.xen.to/pay/sample",
+                            description = "Replacement charge · Refactoring",
+                            createdAt = "2026-12-09T09:00:00.000Z",
+                        ),
+                    ),
+                ),
+                PaymentTargetKey(PaymentKind.Other, 7) to PaymentOptionsState(
+                    options = PaymentOptions(
+                        enabled = true,
+                        isSample = true,
+                        localPreview = false,
+                        demoWalletEnabled = false,
+                        paymentAllowed = true,
+                        balanceCentavos = 6000L,
+                        methods = listOf(gcashMethod),
+                        active = null,
+                    ),
+                ),
             ),
         )
     }

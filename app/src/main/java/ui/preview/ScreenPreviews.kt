@@ -18,6 +18,10 @@ import com.example.stismartlib.ui.feedback.UNSUPPORTED_ACCOUNT_CODE
 import com.example.stismartlib.ui.auth.ActivateAccountScreen
 import com.example.stismartlib.ui.auth.ActivationStage
 import com.example.stismartlib.data.models.MyBook
+import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.PaymentMethod
+import com.example.stismartlib.data.models.PaymentOptions
+import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.RenewalBlocker
 import com.example.stismartlib.data.models.RenewalPreflight
 import com.example.stismartlib.network.dto.BookLocationDto
@@ -47,6 +51,10 @@ import com.example.stismartlib.ui.dashboard.history.ReportLostState
 import com.example.stismartlib.ui.dashboard.notifications.NotificationsScreen
 import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
 import com.example.stismartlib.ui.dashboard.overview.PushOptInCardContent
+import com.example.stismartlib.ui.dashboard.payments.OnsitePaymentInfoDialogContent
+import com.example.stismartlib.ui.dashboard.payments.PaymentResultContent
+import com.example.stismartlib.ui.dashboard.payments.PaymentReviewContent
+import com.example.stismartlib.ui.dashboard.payments.PaymentReviewUiState
 import com.example.stismartlib.ui.dashboard.printing.PrintingHistoryScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingServiceScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
@@ -1004,6 +1012,262 @@ private fun ClearanceParityDarkPreview() {
             ClearanceScreen(
                 onViewActiveLoans = NoOp,
                 onViewFines = NoOp,
+            )
+        }
+    }
+}
+
+private val PreviewGcashMethod = PaymentMethod(
+    channelCode = "GCASH",
+    displayName = "GCash",
+    minTotalCentavos = 100L,
+    maxTotalCentavos = 10_000_000L,
+)
+
+private val PreviewPaymentReviewState = PaymentReviewUiState(
+    kind = PaymentKind.Fine,
+    title = "Introduction to Algorithms",
+    options = PaymentOptions(
+        enabled = true,
+        isSample = true,
+        localPreview = false,
+        demoWalletEnabled = false,
+        paymentAllowed = true,
+        balanceCentavos = 2500L,
+        methods = listOf(PreviewGcashMethod),
+        active = null,
+    ),
+    payFull = false,
+    partialInput = "20.00",
+    quote = PaymentRecord(
+        paymentId = "22222222-2222-4222-8222-222222222222",
+        kind = PaymentKind.Fine,
+        targetId = 101,
+        principalCentavos = 2000L,
+        feeCentavos = 50L,
+        totalCentavos = 2050L,
+        remainingCentavos = 500L,
+        channelCode = "GCASH",
+        state = "Quoted",
+        isSample = true,
+        localPreview = false,
+    ),
+    showOnsiteDetails = false,
+    showLimitsDetails = false,
+)
+
+private val PreviewPaymentInProgress = PaymentRecord(
+    paymentId = "11111111-1111-4111-8111-111111111111",
+    kind = PaymentKind.Fine,
+    targetId = 101,
+    principalCentavos = 2500L,
+    feeCentavos = 50L,
+    totalCentavos = 2550L,
+    remainingCentavos = 0L,
+    channelCode = "GCASH",
+    state = "Active",
+    isSample = true,
+    checkoutUrl = "https://dev.xen.to/pay/sample",
+    description = "Overdue fine · Introduction to Algorithms",
+    createdAt = "2026-12-09T09:00:00.000Z",
+)
+
+private val PreviewPaymentComplete = PaymentRecord(
+    paymentId = "33333333-3333-4333-8333-333333333333",
+    kind = PaymentKind.Fine,
+    targetId = 101,
+    principalCentavos = 2500L,
+    feeCentavos = 50L,
+    totalCentavos = 2550L,
+    remainingCentavos = 0L,
+    channelCode = "GCASH",
+    state = "Succeeded",
+    isSample = true,
+    receiptId = 88L,
+    description = "Overdue fine · Introduction to Algorithms",
+    createdAt = "2026-12-09T09:00:00.000Z",
+)
+
+private val PreviewPaymentReview = PaymentRecord(
+    paymentId = "44444444-4444-4444-8444-444444444444",
+    kind = PaymentKind.LostBook,
+    targetId = 14,
+    principalCentavos = 45000L,
+    feeCentavos = 1500L,
+    totalCentavos = 46500L,
+    remainingCentavos = 0L,
+    channelCode = "GCASH",
+    state = "Review",
+    isSample = true,
+    description = "Replacement charge · Refactoring",
+    createdAt = "2026-12-09T09:00:00.000Z",
+)
+
+@Preview(name = "Payment review", showBackground = true, showSystemUi = true)
+@Composable
+private fun PaymentReviewDialogPreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview {
+            PaymentReviewContent(
+                state = PreviewPaymentReviewState,
+                onDismiss = NoOp,
+                onSelectPayFull = {},
+                onPartialInputChange = {},
+                onToggleOnsiteDetails = NoOp,
+                onToggleLimitsDetails = NoOp,
+                onRetryQuote = NoOp,
+                onContinue = NoOp,
+            )
+        }
+    }
+}
+
+@Preview(name = "Payment review · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun PaymentReviewDialogDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        NestedPreview {
+            PaymentReviewContent(
+                state = PreviewPaymentReviewState,
+                onDismiss = NoOp,
+                onSelectPayFull = {},
+                onPartialInputChange = {},
+                onToggleOnsiteDetails = NoOp,
+                onToggleLimitsDetails = NoOp,
+                onRetryQuote = NoOp,
+                onContinue = NoOp,
+            )
+        }
+    }
+}
+
+@Preview(name = "Onsite payment info", showBackground = true, showSystemUi = true)
+@Composable
+private fun OnsitePaymentInfoDialogPreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview {
+            Box(modifier = Modifier.padding(20.dp)) {
+                OnsitePaymentInfoDialogContent(onDismiss = NoOp)
+            }
+        }
+    }
+}
+
+@Preview(name = "Onsite payment info · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun OnsitePaymentInfoDialogDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        NestedPreview {
+            Box(modifier = Modifier.padding(20.dp)) {
+                OnsitePaymentInfoDialogContent(onDismiss = NoOp)
+            }
+        }
+    }
+}
+
+@Preview(name = "Payment result · In progress", showBackground = true, showSystemUi = true)
+@Composable
+private fun PaymentResultInProgressPreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview {
+            PaymentResultContent(
+                payment = PreviewPaymentInProgress,
+                loading = false,
+                error = null,
+                onBackToFines = NoOp,
+                onRefresh = NoOp,
+                onPaymentUpdated = {},
+                onOpenPaymentResult = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Payment result · In progress · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun PaymentResultInProgressDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        NestedPreview {
+            PaymentResultContent(
+                payment = PreviewPaymentInProgress,
+                loading = false,
+                error = null,
+                onBackToFines = NoOp,
+                onRefresh = NoOp,
+                onPaymentUpdated = {},
+                onOpenPaymentResult = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Payment result · Complete", showBackground = true, showSystemUi = true)
+@Composable
+private fun PaymentResultCompletePreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview {
+            PaymentResultContent(
+                payment = PreviewPaymentComplete,
+                loading = false,
+                error = null,
+                onBackToFines = NoOp,
+                onRefresh = NoOp,
+                onPaymentUpdated = {},
+                onOpenPaymentResult = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Payment result · Complete · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun PaymentResultCompleteDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        NestedPreview {
+            PaymentResultContent(
+                payment = PreviewPaymentComplete,
+                loading = false,
+                error = null,
+                onBackToFines = NoOp,
+                onRefresh = NoOp,
+                onPaymentUpdated = {},
+                onOpenPaymentResult = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Payment result · Review", showBackground = true, showSystemUi = true)
+@Composable
+private fun PaymentResultReviewPreview() {
+    PreviewApp(seedSampleData = false) {
+        NestedPreview {
+            PaymentResultContent(
+                payment = PreviewPaymentReview,
+                loading = false,
+                error = null,
+                onBackToFines = NoOp,
+                onRefresh = NoOp,
+                onPaymentUpdated = {},
+                onOpenPaymentResult = {},
+            )
+        }
+    }
+}
+
+@Preview(name = "Payment result · Review · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun PaymentResultReviewDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        NestedPreview {
+            PaymentResultContent(
+                payment = PreviewPaymentReview,
+                loading = false,
+                error = null,
+                onBackToFines = NoOp,
+                onRefresh = NoOp,
+                onPaymentUpdated = {},
+                onOpenPaymentResult = {},
             )
         }
     }
