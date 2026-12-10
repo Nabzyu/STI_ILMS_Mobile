@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,6 +55,7 @@ import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.ShapeXl
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.format.formatPeso
 import com.example.stismartlib.ui.theme.semanticColors
@@ -158,6 +160,7 @@ fun ConfirmFinalPriceDialog(request: PrintRequest, onDismiss: () -> Unit, onAcce
         confirmButton = {
             TextButton(
                 enabled = !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = linkInk()),
                 onClick = {
                     if (busy) return@TextButton
                     busy = true
@@ -177,7 +180,13 @@ fun ConfirmFinalPriceDialog(request: PrintRequest, onDismiss: () -> Unit, onAcce
                 },
             ) { Text(if (busy) "Saving…" else "Accept ${formatPeso(request.totalCost)}") }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Close") } },
+        dismissButton = {
+            TextButton(
+                enabled = !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = linkInk()),
+                onClick = onDismiss,
+            ) { Text("Close") }
+        },
     )
 }
 

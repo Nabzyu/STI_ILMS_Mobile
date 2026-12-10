@@ -583,6 +583,16 @@ private fun PrintingHistoryScreenPreview() {
     }
 }
 
+@Preview(name = "Printing history (dark)", showBackground = true, showSystemUi = true)
+@Composable
+private fun PrintingHistoryScreenDarkPreview() {
+    PreviewApp(darkTheme = true) {
+        NestedPreview {
+            PrintingHistoryScreen(onBack = NoOp)
+        }
+    }
+}
+
 @Preview(name = "Printing history empty", showBackground = true, showSystemUi = true)
 @Composable
 private fun PrintingHistoryEmptyPreview() {

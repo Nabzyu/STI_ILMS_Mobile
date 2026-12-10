@@ -505,6 +505,20 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
                         ),
                     ),
                 ),
+                *PreviewPayablePrintIds.map { id ->
+                    PaymentTargetKey(PaymentKind.Printing, id) to PaymentOptionsState(
+                        options = PaymentOptions(
+                            enabled = true,
+                            isSample = true,
+                            localPreview = false,
+                            demoWalletEnabled = false,
+                            paymentAllowed = true,
+                            balanceCentavos = 1200L,
+                            methods = listOf(gcashMethod),
+                            active = null,
+                        ),
+                    )
+                }.toTypedArray(),
                 PaymentTargetKey(PaymentKind.Other, 7) to PaymentOptionsState(
                     options = PaymentOptions(
                         enabled = true,
@@ -643,21 +657,7 @@ private fun seedPreviewLibraryData(repository: LibraryRepository) {
         )
     }
     if (repository.printHistory.isEmpty()) {
-        repository.printHistory.add(
-            PrintRequest(
-                id = "preview-print-1",
-                fileName = "thesis-chapter-1.pdf",
-                copies = 1,
-                printType = "Black & white",
-                isColored = false,
-                note = "",
-                totalCost = 12.0,
-                amountPaid = 0.0,
-                status = PrintStatus.PENDING,
-                dateSubmitted = "2026-10-10",
-                paymentStatus = "Unpaid",
-            ),
-        )
+        repository.printHistory.addAll(previewPrintRequests())
     }
     if (repository.printReceipts.isEmpty()) {
         repository.printReceipts.add(

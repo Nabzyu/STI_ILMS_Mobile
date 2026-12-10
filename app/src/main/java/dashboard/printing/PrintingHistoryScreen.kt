@@ -197,6 +197,7 @@ fun PrintingHistoryScreen(
                 "Requests",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
             )
         }
         when {
@@ -301,11 +302,13 @@ fun PrintingHistoryScreen(
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(modifier = Modifier.height(4.dp))
+        }
+        item {
             Text(
                 "Receipts",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 "Paid print jobs with verification details",

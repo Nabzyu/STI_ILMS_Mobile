@@ -57,6 +57,7 @@ import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.data.MAX_PRINT_COPIES
+import com.example.stismartlib.data.PRINT_REVIEW_NOTE
 import com.example.stismartlib.data.PRINT_REVIEW_REQUIRED
 import com.example.stismartlib.data.printDueAmount
 import com.example.stismartlib.data.rememberLibraryRepository
@@ -193,7 +194,7 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
             PageHeader(
                 eyebrow = "Online service",
                 title = "Printing service request",
-                description = "Upload a PDF or DOCX, confirm the server price, then pay cash at the library counter.",
+                description = "Upload a PDF or DOCX for automatic page pricing.",
             )
         }
         if (!accepting) {
@@ -348,19 +349,17 @@ fun PrintingServiceScreen(onViewHistory: () -> Unit) {
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp,
                 )
-                Text(
-                    quote?.let { "${it.totalSheets} total printed sheets · Cash payment at the library counter" }
-                        ?: "Cash payment at the library counter",
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                    fontSize = 12.sp,
-                )
-                if (quote?.needsReview == true) {
+                quote?.let { activeQuote ->
                     Text(
-                        "Staff will verify the pages. You'll review and accept the final price before paying.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        printQuoteSummaryLine(activeQuote, selectedName),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
                         fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 6.dp),
                     )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    PrintAnalysisSummary(activeQuote.pricing, activeQuote.pages, review = activeQuote.needsReview)
+                    if (activeQuote.needsReview && activeQuote.pricing == null) {
+                        Text(PRINT_REVIEW_NOTE, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+                    }
                 }
                 Spacer(modifier = Modifier.height(12.dp))
                 PortalButton(
@@ -574,4 +573,12 @@ private fun queryDisplayName(resolver: ContentResolver, uri: Uri): String? {
         }
     }
     return uri.lastPathSegment
+}
+
+/** "{sheets} sheets · {printable file}", with the conversion note when the server printed a different file (web wording). */
+private fun printQuoteSummaryLine(quote: PrintQuote, pickedName: String?): String = buildString {
+    append("${quote.totalSheets} sheets")
+    val printable = quote.printableFileName ?: return@buildString
+    append(" \u00b7 $printable")
+    if (printable != pickedName) append(" \u00b7 Converted for printing")
 }
