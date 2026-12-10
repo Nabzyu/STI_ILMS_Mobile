@@ -102,3 +102,14 @@ data class PaymentTransaction(
 data class TransactionFilter(val channel: String = "all", val search: String = "") {
     val key: String get() = "$channel|$search"
 }
+
+/** Server refund quote for one amount; the device never computes fee or total. */
+data class RefundQuote(val principalCentavos: Long, val feeCentavos: Long, val totalCentavos: Long)
+
+/** Refund eligibility for one payment; [quote] is null until the server has priced an amount. */
+data class RefundOptions(
+    val allowed: Boolean,
+    val reason: String?,
+    val refundableCentavos: Long,
+    val quote: RefundQuote?,
+)

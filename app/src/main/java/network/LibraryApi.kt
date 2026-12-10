@@ -45,6 +45,7 @@ import com.example.stismartlib.network.dto.PaymentDto
 import com.example.stismartlib.network.dto.PaymentOptionsDto
 import com.example.stismartlib.network.dto.PaymentQuoteRequest
 import com.example.stismartlib.network.dto.PaymentSyncDto
+import com.example.stismartlib.network.dto.RefundRequestOptionsDto
 import com.example.stismartlib.network.dto.PrintPricingDto
 import com.example.stismartlib.network.dto.PrintQuoteDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
@@ -271,6 +272,13 @@ interface LibraryApi {
     /** Served for Printing GCash payments only; reachable from the UI after the plan 16-04 production check. */
     @GET("api/v1/user/payments/{paymentId}/record/pdf")
     suspend fun paymentRecordPdf(@Path("paymentId") paymentId: String): Response<ResponseBody>
+
+    /** Refund eligibility and the server quote; `amount` is sent only for a part refund. */
+    @GET("api/v1/user/payments/{paymentId}/refund-options")
+    suspend fun refundOptions(
+        @Path("paymentId") paymentId: String,
+        @Query("amount") amount: String? = null,
+    ): Response<ApiEnvelope<RefundRequestOptionsDto>>
 
     @POST("api/v1/user/payments/sync")
     suspend fun syncPayments(

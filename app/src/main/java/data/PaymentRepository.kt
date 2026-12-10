@@ -11,6 +11,8 @@ import com.example.stismartlib.data.models.PaymentOptionsState
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PaymentTransaction
+import com.example.stismartlib.data.models.RefundOptions
+import com.example.stismartlib.data.models.RefundQuote
 import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
@@ -20,6 +22,7 @@ import com.example.stismartlib.network.dto.PaymentDto
 import com.example.stismartlib.network.dto.PaymentMethodDto
 import com.example.stismartlib.network.dto.PaymentOptionsDto
 import com.example.stismartlib.network.dto.PaymentQuoteRequest
+import com.example.stismartlib.network.dto.RefundRequestOptionsDto
 import com.example.stismartlib.network.dto.TransactionDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -215,6 +218,14 @@ class PaymentRepository(
         ).toPaymentRecord()
     }
 
+    /** Stateless like [quotePayment]: nothing is stored, so a late reply cannot leak into another account. */
+    suspend fun loadRefundOptions(paymentId: String, amount: String? = null): RefundOptions = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        requireConfirmedPaymentId(paymentId)
+        val normalizedAmount = amount?.trim()?.takeIf { it.isNotEmpty() }
+        ApiClient.unwrap(ApiClient.api.refundOptions(paymentId, normalizedAmount)).toRefundOptions()
+    }
+
     suspend fun checkoutPayment(
         quoteId: String,
         requestKey: String,
@@ -337,6 +348,10 @@ class PaymentRepository(
         transactionsTotal = 0
         transactionsFilter = TransactionFilter()
         transactionsError = null
+    }
+
+    private fun requireConfirmedPaymentId(paymentId: String) {
+        if (!isValidPaymentUuid(paymentId)) throw ApiException("Choose a confirmed online payment.")
     }
 
     private fun requireAuthenticated() {
@@ -480,3 +495,12 @@ internal fun TransactionDto.toPaymentTransaction(): PaymentTransaction? {
         payment = payment?.toPaymentRecord(),
     )
 }
+
+internal fun RefundRequestOptionsDto.toRefundOptions(): RefundOptions = RefundOptions(
+    allowed = refundRequestAllowed == true,
+    reason = refundRequestReason?.takeIf { it.isNotBlank() },
+    refundableCentavos = refundableCentavos ?: 0L,
+    quote = quote?.takeIf { it.totalCentavos != null }?.let {
+        RefundQuote(it.principalCentavos ?: 0L, it.feeCentavos ?: 0L, it.totalCentavos ?: 0L)
+    },
+)

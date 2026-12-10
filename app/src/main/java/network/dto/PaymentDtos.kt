@@ -106,3 +106,20 @@ data class TransactionsPageDto(
     val items: List<TransactionDto>? = null,
     val pagination: TransactionsPaginationDto? = null,
 )
+
+/** Server-computed refund quote; the device never derives fee or total. */
+data class RefundQuoteDto(
+    val principalCentavos: Long? = null,
+    val feeCentavos: Long? = null,
+    val totalCentavos: Long? = null,
+)
+
+/** Response data for `GET api/v1/user/payments/{paymentId}/refund-options`. */
+data class RefundRequestOptionsDto(
+    val refundRequestAllowed: Boolean? = null,
+    val refundRequestReason: String? = null,
+    val refundableCentavos: Long? = null,
+    val principalCentavos: Long? = null,
+    val feeCentavos: Long? = null,
+    val quote: RefundQuoteDto? = null,
+)
