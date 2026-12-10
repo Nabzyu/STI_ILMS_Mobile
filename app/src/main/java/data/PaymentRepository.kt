@@ -30,6 +30,7 @@ import com.example.stismartlib.network.dto.WithdrawRefundBody
 import com.example.stismartlib.network.dto.RefundRequestDto
 import com.example.stismartlib.network.dto.RefundRequestOptionsDto
 import com.example.stismartlib.network.dto.TransactionDto
+import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -518,7 +519,7 @@ internal fun PaymentDto.toPaymentRecord(): PaymentRecord = PaymentRecord(
     refundableCentavos = refundableCentavos,
     refundEligible = refundEligible != false,
     refundRequestAllowed = refundRequestAllowed == true,
-    refundRequestReason = refundRequestReason?.takeIf { it.isNotBlank() },
+    refundRequestReason = sanitizeApiMessage(refundRequestReason),
     refundRequests = refundRequests.orEmpty().mapNotNull { it.toRefundRequest() },
     refunds = refunds.orEmpty().mapNotNull { it.toMoneyOutRecord() },
 )
@@ -536,7 +537,7 @@ internal fun RefundRequestDto.toRefundRequest(): RefundRequest? {
         approvedTotalCentavos = approvedTotalCentavos,
         reasonCode = reasonCode.orEmpty(),
         reason = reason.orEmpty(),
-        reviewNote = reviewNote?.takeIf { it.isNotBlank() },
+        reviewNote = sanitizeApiMessage(reviewNote),
     )
 }
 
@@ -586,7 +587,7 @@ internal fun TransactionDto.toPaymentTransaction(): PaymentTransaction? {
 
 internal fun RefundRequestOptionsDto.toRefundOptions(): RefundOptions = RefundOptions(
     allowed = refundRequestAllowed == true,
-    reason = refundRequestReason?.takeIf { it.isNotBlank() },
+    reason = sanitizeApiMessage(refundRequestReason),
     refundableCentavos = refundableCentavos ?: 0L,
     quote = quote?.takeIf { it.totalCentavos != null }?.let {
         RefundQuote(it.principalCentavos ?: 0L, it.feeCentavos ?: 0L, it.totalCentavos ?: 0L)

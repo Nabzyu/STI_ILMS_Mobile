@@ -139,6 +139,19 @@ class RefundRequestContractTest {
     }
 
     @Test
+    fun notAllowedReplyDropsUnsafeServerReason() = runBlocking {
+        override = {
+            200 to """{"success":true,"data":{"refundRequestAllowed":false,"refundRequestReason":"<html>502 Bad Gateway</html>","refundableCentavos":0}}"""
+        }
+
+        val options = repository.loadRefundOptions(paymentId)
+
+        assertFalse(options.allowed)
+        assertNull(options.reason)
+        assertNull(options.quote)
+    }
+
+    @Test
     fun absentFieldsMeanNotAllowed() = runBlocking {
         override = { 200 to """{"success":true,"data":{}}""" }
 

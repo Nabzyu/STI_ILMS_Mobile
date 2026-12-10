@@ -2,6 +2,7 @@ package com.example.stismartlib.data
 
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.RefundRequest
+import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 
 /** Refund reason codes and labels from web `RefundRequestDialog.tsx`, in the web's order. */
 val REFUND_REASONS: List<Pair<String, String>> = listOf(
@@ -80,4 +81,4 @@ fun refundCanWithdraw(request: RefundRequest): Boolean = request.state == "Pendi
 
 /** The "why not refundable" note shows for a succeeded payment the server will not refund. */
 fun refundReasonNoteVisible(payment: PaymentRecord): Boolean =
-    payment.state == "Succeeded" && !payment.refundRequestAllowed && !payment.refundRequestReason.isNullOrBlank()
+    payment.state == "Succeeded" && !payment.refundRequestAllowed && sanitizeApiMessage(payment.refundRequestReason) != null

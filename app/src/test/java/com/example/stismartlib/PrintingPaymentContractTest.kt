@@ -252,4 +252,27 @@ class PrintingPaymentContractTest {
         assertTrue(runCatching { repository.acknowledgePayLater(row()) }.exceptionOrNull() is ApiException)
         assertTrue(requests.isEmpty())
     }
+
+    @Test
+    fun loadPrintHistorySanitizesUnsafeDeferredReasonAndKeepsValidCopy() = runBlocking {
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/printing/requests") {
+                200 to """{"success":true,"data":[
+                    {"request_id":1,"file_name":"safe.pdf","number_of_copies":1,"print_type":"Monochrome","paper_size":"A4",
+                     "page_count":1,"calculated_cost":2,"payment_status":"Unpaid","job_status":"Pending",
+                     "created_at":"2026-12-01","deferred_reason":"  Waiting on allowance  "},
+                    {"request_id":2,"file_name":"unsafe.pdf","number_of_copies":1,"print_type":"Monochrome","paper_size":"A4",
+                     "page_count":1,"calculated_cost":2,"payment_status":"Unpaid","job_status":"Pending",
+                     "created_at":"2026-12-01","deferred_reason":"SQL error <html>500</html> at com.example.Db"}
+                ]}"""
+            } else {
+                null
+            }
+        }
+
+        repository.loadPrintHistory()
+
+        assertEquals("Waiting on allowance", repository.printHistory.first { it.id == "1" }.deferredReason)
+        assertNull(repository.printHistory.first { it.id == "2" }.deferredReason)
+    }
 }

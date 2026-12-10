@@ -56,6 +56,7 @@ import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.linkInk
+import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.format.formatPeso
 import com.example.stismartlib.ui.theme.semanticColors
@@ -214,7 +215,7 @@ fun PayLaterNotice(request: PrintRequest) {
             color = MaterialTheme.colorScheme.onSurface,
             fontSize = 14.sp,
         )
-        request.deferredReason?.takeIf { it.isNotBlank() }?.let {
+        sanitizeApiMessage(request.deferredReason)?.let {
             Text(it, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
         }
         request.agreedPaymentDate?.takeIf { it.isNotBlank() }?.let {

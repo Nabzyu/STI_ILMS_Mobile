@@ -23,6 +23,7 @@ import com.example.stismartlib.network.dto.PrintRequestDto
 import com.example.stismartlib.network.dto.isTruthy
 import java.math.BigDecimal
 import java.util.UUID
+import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -335,7 +336,7 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             balance = balance,
             preferredPaymentMethod = preferredPaymentMethod?.takeIf { it.isNotBlank() } ?: "Online",
             localPaymentId = localPaymentId?.takeIf { it.isNotBlank() },
-            deferredReason = deferredReason?.takeIf { it.isNotBlank() },
+            deferredReason = sanitizeApiMessage(deferredReason),
             agreedPaymentDate = agreedPaymentDate?.takeIf { it.isNotBlank() },
             deferredApprovedAt = deferredApprovedAt?.takeIf { it.isNotBlank() },
             deferredAcknowledgedAt = deferredAcknowledgedAt?.takeIf { it.isNotBlank() },

@@ -49,6 +49,7 @@ import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.components.linkInk
+import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.format.formatManilaDateTime
 import kotlinx.coroutines.CancellationException
@@ -110,7 +111,7 @@ private fun RefundRequestItem(request: RefundRequest, openConfirm: Boolean) {
             )
         }
         Text("${request.reference} · ${formatManilaDateTime(request.createdAt)}", color = muted, style = MaterialTheme.typography.bodySmall)
-        request.reviewNote?.takeIf { it.isNotBlank() }?.let {
+        sanitizeApiMessage(request.reviewNote)?.let {
             Text("Librarian note: $it", color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall)
         }
         request.approvedTotalCentavos?.let {

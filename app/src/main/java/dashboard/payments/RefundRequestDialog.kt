@@ -72,6 +72,7 @@ import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.SectionCard
 import com.example.stismartlib.ui.components.ShapeXl
+import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.theme.webPalette
 import kotlinx.coroutines.CancellationException
@@ -206,7 +207,7 @@ fun RefundRequestDialog(
                                     val latest = repository.loadRefundOptions(id, amount)
                                     val priced = latest.quote
                                     when {
-                                        !latest.allowed -> error = latest.reason ?: REFUND_NOT_ALLOWED_FALLBACK
+                                        !latest.allowed -> error = sanitizeApiMessage(latest.reason) ?: REFUND_NOT_ALLOWED_FALLBACK
                                         priced == null -> error = OPTIONS_FALLBACK
                                         else -> {
                                             quote = priced
@@ -278,7 +279,7 @@ private fun FormStep(
         return
     }
     if (!options.allowed) {
-        SectionCard { Text(options.reason ?: REFUND_NOT_ALLOWED_FALLBACK, color = MaterialTheme.colorScheme.onSurface) }
+        SectionCard { Text(sanitizeApiMessage(options.reason) ?: REFUND_NOT_ALLOWED_FALLBACK, color = MaterialTheme.colorScheme.onSurface) }
         return
     }
     SectionCard {

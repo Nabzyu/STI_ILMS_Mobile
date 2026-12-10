@@ -78,6 +78,7 @@ import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatusBadge
 import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.components.rememberLoadMoreState
+import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.files.sharePdf
 import com.example.stismartlib.ui.format.formatManilaDateTime
@@ -427,9 +428,10 @@ private fun TransactionRow(
             Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
         }
         if (payment != null) {
-            if (refundReasonNoteVisible(payment)) {
+            val safeRefundReason = sanitizeApiMessage(payment.refundRequestReason)
+            if (refundReasonNoteVisible(payment) && safeRefundReason != null) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Text(payment.refundRequestReason.orEmpty(), color = muted, fontSize = 13.sp)
+                Text(safeRefundReason, color = muted, fontSize = 13.sp)
             }
             if (payment.refundRequests.isNotEmpty() || payment.refunds.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))

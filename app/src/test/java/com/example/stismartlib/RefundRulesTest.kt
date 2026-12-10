@@ -21,7 +21,9 @@ import com.example.stismartlib.data.refundPaymentSubtitle
 import com.example.stismartlib.data.refundReasonLabel
 import com.example.stismartlib.data.sanitizeRefundExplanation
 import com.example.stismartlib.data.toPaymentRecord
+import com.example.stismartlib.data.toRefundOptions
 import com.example.stismartlib.network.dto.PaymentDto
+import com.example.stismartlib.network.dto.RefundRequestOptionsDto
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -194,6 +196,49 @@ class RefundRulesTest {
         assertFalse(refundReasonNoteVisible(base.copy(refundRequestAllowed = true)))
         assertFalse(refundReasonNoteVisible(base.copy(refundRequestReason = null)))
         assertFalse(refundReasonNoteVisible(base.copy(refundRequestReason = "  ")))
+        assertFalse(refundReasonNoteVisible(base.copy(refundRequestReason = "NullPointerException at com.example.Service")))
         assertFalse(refundReasonNoteVisible(base.copy(state = "Pending")))
+    }
+
+    @Test
+    fun refundMappersStripUnsafeServerTextAndPreserveValidCopy() {
+        val unsafePaymentJson = """
+            {"paymentId":"p","state":"Succeeded","refundRequestAllowed":false,
+             "refundRequestReason":"<html><body>502 Bad Gateway</body></html>",
+             "refundRequests":[
+               {"id":"a","reference":"RR-1","version":1,"state":"Rejected","status":"Rejected",
+                "requestedPrincipalCentavos":1000,"requestedFeeCentavos":0,
+                "reasonCode":"OTHER","reason":"Asked for refund",
+                "reviewNote":"SQL error in stack trace at com.example.RefundService"}]}
+        """.trimIndent()
+        val unsafePayment = Gson().fromJson(unsafePaymentJson, PaymentDto::class.java).toPaymentRecord()
+        assertNull(unsafePayment.refundRequestReason)
+        assertNull(unsafePayment.refundRequests.single().reviewNote)
+
+        val safePaymentJson = """
+            {"paymentId":"p","state":"Succeeded","refundRequestAllowed":false,
+             "refundRequestReason":"  Pending library review  ",
+             "refundRequests":[
+               {"id":"a","reference":"RR-1","version":1,"state":"Approved","status":"Approved",
+                "requestedPrincipalCentavos":1000,"requestedFeeCentavos":0,
+                "reasonCode":"OTHER","reason":"Asked for refund",
+                "reviewNote":"  Library desk approved  "}]}
+        """.trimIndent()
+        val safePayment = Gson().fromJson(safePaymentJson, PaymentDto::class.java).toPaymentRecord()
+        assertEquals("Pending library review", safePayment.refundRequestReason)
+        assertEquals("Library desk approved", safePayment.refundRequests.single().reviewNote)
+
+        val unsafeOptions = Gson().fromJson(
+            """{"refundRequestAllowed":false,"refundRequestReason":"Traceback: SQL exception {internal}","refundableCentavos":0}""",
+            RefundRequestOptionsDto::class.java,
+        ).toRefundOptions()
+        assertFalse(unsafeOptions.allowed)
+        assertNull(unsafeOptions.reason)
+
+        val safeOptions = Gson().fromJson(
+            """{"refundRequestAllowed":false,"refundRequestReason":"The refund window has ended.","refundableCentavos":0}""",
+            RefundRequestOptionsDto::class.java,
+        ).toRefundOptions()
+        assertEquals("The refund window has ended.", safeOptions.reason)
     }
 }
