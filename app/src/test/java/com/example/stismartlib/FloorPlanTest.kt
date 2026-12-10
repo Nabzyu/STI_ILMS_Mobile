@@ -145,6 +145,18 @@ class FloorPlanTest {
     }
 
     @Test
+    fun failedLookupSaysUnavailableNotUnrecorded() {
+        val none: BookLocationDto? = null
+        assertEquals("Unavailable", none.shelfText(loading = false, failed = true))
+        assertEquals("Unavailable", BookLocationDto(shelfLabel = " ").shelfText(loading = false, failed = true))
+    }
+
+    @Test
+    fun shelfLabelStillShownWhenSomethingElseFailed() {
+        assertEquals("A-3", BookLocationDto(shelfLabel = "A-3").shelfText(loading = false, failed = true))
+    }
+
+    @Test
     fun shelfLabelIsShownVerbatim() {
         val label = "Circulation · Shelf A-3"
         assertEquals(label, BookLocationDto(shelfLabel = label).shelfText(loading = false))

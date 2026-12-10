@@ -170,7 +170,7 @@ internal fun FloorPlanContent(
         )
         if (showLocation) {
             Spacer(modifier = Modifier.height(16.dp))
-            BookLocationCard(location = location, loading = loading)
+            BookLocationCard(location = location, loading = loading, failed = error != null)
         }
         if (error != null) {
             Spacer(modifier = Modifier.height(16.dp))
@@ -182,7 +182,7 @@ internal fun FloorPlanContent(
 }
 
 @Composable
-private fun BookLocationCard(location: BookLocationDto?, loading: Boolean) {
+private fun BookLocationCard(location: BookLocationDto?, loading: Boolean, failed: Boolean) {
     SectionCard {
         Row(verticalAlignment = Alignment.Top) {
             Icon(
@@ -201,7 +201,7 @@ private fun BookLocationCard(location: BookLocationDto?, loading: Boolean) {
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Shelf: ${location.shelfText(loading)}",
+                    text = "Shelf: ${location.shelfText(loading, failed)}",
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Black,
