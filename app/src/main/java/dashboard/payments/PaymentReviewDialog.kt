@@ -156,8 +156,13 @@ fun PaymentReviewDialog(
         showLimitsDetails = showLimitsDetails,
     )
 
-    LaunchedEffect(kind, targetId, payFull, partialInput, options.balanceCentavos, retryNonce) {
+    LaunchedEffect(kind, targetId, payFull, partialInput, options.balanceCentavos, retryNonce, repository.session.isAuthenticated) {
         error = null
+        if (!repository.session.isAuthenticated) {
+            quote = null
+            quotedSignature = null
+            return@LaunchedEffect
+        }
         val effectiveFull = payFull || kind == PaymentKind.LostBook
         val trimmed = partialInput.trim()
         val parsed = if (effectiveFull) {
@@ -234,7 +239,7 @@ fun PaymentReviewDialog(
                 },
                 onContinue = {
                     val activeQuote = quote
-                    if (busy || activeQuote == null || !uiState.validAmount) return@PaymentReviewContent
+                    if (busy || activeQuote == null || !uiState.validAmount || !repository.session.isAuthenticated) return@PaymentReviewContent
                     busy = true
                     error = null
                     val key = requestKeyFor(activeQuote.paymentId)

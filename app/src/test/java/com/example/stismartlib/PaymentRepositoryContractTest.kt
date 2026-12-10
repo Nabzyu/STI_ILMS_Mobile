@@ -800,4 +800,39 @@ class PaymentRepositoryContractTest {
         repository.checkOrReadPayment(samplePaymentId)
         assertEquals(listOf("POST /api/v1/user/payments/$samplePaymentId/check"), requests.toList())
     }
+
+    @Test
+    fun unauthenticatedSessionShortCircuitsAllPaymentWritesChecksAndPdfDownloads() = runBlocking {
+        repository.session = LibrarySession(isAuthenticated = false)
+        requests.clear()
+
+        repository.syncPayments()
+        repository.loadPaymentOptions(PaymentKind.Fine, 12)
+        repository.reloadAfterPaymentSucceeded()
+
+        suspend fun assertRequiresSignIn(block: suspend () -> Unit) {
+            try {
+                block()
+                fail("Expected ApiException when unauthenticated")
+            } catch (error: ApiException) {
+                assertEquals(401, error.httpStatus)
+                assertEquals("Sign-in is required.", userFacingMessage(error))
+            }
+        }
+
+        assertRequiresSignIn { repository.quotePayment(PaymentKind.Fine, 12) }
+        assertRequiresSignIn { repository.checkoutPayment(sampleQuoteId, "req-unauth") }
+        assertRequiresSignIn { repository.checkOrReadPayment(samplePaymentId) }
+        assertRequiresSignIn { repository.resumePayment(samplePaymentId) }
+        assertRequiresSignIn { repository.cancelPayment(samplePaymentId) }
+        assertRequiresSignIn {
+            repository.loadPaymentRecordPdf(
+                PaymentRecord(paymentId = samplePaymentId, kind = PaymentKind.Fine, receiptId = 77L, state = "Succeeded"),
+            )
+        }
+        assertRequiresSignIn { repository.loadFineReceiptPdf("77") }
+        assertRequiresSignIn { repository.loadServiceChargeReceiptPdf(42L) }
+
+        assertTrue("Unauthenticated preview actions must issue zero network requests, saw: $requests", requests.isEmpty())
+    }
 }

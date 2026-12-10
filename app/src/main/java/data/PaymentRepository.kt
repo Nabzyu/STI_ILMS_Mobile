@@ -113,6 +113,7 @@ class PaymentRepository(
         targetId: Int,
         amount: String? = null,
     ): PaymentRecord = withContext(Dispatchers.IO) {
+        requireAuthenticated()
         if (targetId <= 0) {
             throw ApiException("This bill or fine is unavailable.", "PAYMENT_TARGET_NOT_FOUND")
         }
@@ -133,6 +134,7 @@ class PaymentRepository(
         quoteId: String,
         requestKey: String,
     ): PaymentRecord = withContext(Dispatchers.IO) {
+        requireAuthenticated()
         val accountId = auth.session.accountId
         val record = ApiClient.unwrap(
             ApiClient.api.checkoutPayment(
@@ -151,6 +153,7 @@ class PaymentRepository(
         paymentId: String,
         allowFallbackRead: Boolean = true,
     ): PaymentRecord = withContext(Dispatchers.IO) {
+        requireAuthenticated()
         if (!isValidPaymentUuid(paymentId)) {
             throw ApiException("Choose a payment from your printing or fines page.")
         }
@@ -176,6 +179,7 @@ class PaymentRepository(
     }
 
     suspend fun resumePayment(paymentId: String): PaymentRecord = withContext(Dispatchers.IO) {
+        requireAuthenticated()
         if (paymentId.isBlank()) {
             throw ApiException("This payment record is unavailable.", "PAYMENT_NOT_FOUND")
         }
@@ -187,6 +191,7 @@ class PaymentRepository(
     }
 
     suspend fun cancelPayment(paymentId: String): PaymentRecord = withContext(Dispatchers.IO) {
+        requireAuthenticated()
         if (paymentId.isBlank()) {
             throw ApiException("This payment record is unavailable.", "PAYMENT_NOT_FOUND")
         }
@@ -198,6 +203,7 @@ class PaymentRepository(
     }
 
     suspend fun loadPaymentRecordPdf(payment: PaymentRecord): ByteArray = withContext(Dispatchers.IO) {
+        requireAuthenticated()
         val receiptId = payment.receiptId?.takeIf { it > 0L }
             ?: throw ApiException("This payment record could not be downloaded.")
         if (payment.kind == PaymentKind.Other) {
@@ -217,6 +223,12 @@ class PaymentRepository(
         optionsByTarget = emptyMap()
         activeResult = null
         succeededReloadedIds = emptySet()
+    }
+
+    private fun requireAuthenticated() {
+        if (!auth.session.isAuthenticated) {
+            throw ApiException("Sign-in is required.", httpStatus = 401)
+        }
     }
 
     private fun applyPaymentRecord(accountId: Int, record: PaymentRecord) {

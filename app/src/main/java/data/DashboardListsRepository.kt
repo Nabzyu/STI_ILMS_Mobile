@@ -280,17 +280,26 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     }
 
     suspend fun loadFineReceiptPdf(receiptId: String): ByteArray = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) {
+            throw ApiException("Sign-in is required.", httpStatus = 401)
+        }
         val id = receiptId.toLongOrNull()
             ?: throw ApiException("This receipt could not be downloaded.")
         downloadPdf { ApiClient.api.fineReceiptPdf(id) }
     }
 
     suspend fun loadServiceChargeReceiptPdf(receiptId: Long): ByteArray = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) {
+            throw ApiException("Sign-in is required.", httpStatus = 401)
+        }
         if (receiptId <= 0L) throw ApiException("This receipt could not be downloaded.")
         downloadPdf { ApiClient.api.serviceChargeReceiptPdf(receiptId) }
     }
 
     suspend fun loadServiceChargeReceiptPdf(receiptId: String): ByteArray = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) {
+            throw ApiException("Sign-in is required.", httpStatus = 401)
+        }
         val id = receiptId.toLongOrNull()?.takeIf { it > 0L }
             ?: throw ApiException("This receipt could not be downloaded.")
         downloadPdf { ApiClient.api.serviceChargeReceiptPdf(id) }

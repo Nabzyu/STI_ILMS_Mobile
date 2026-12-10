@@ -183,7 +183,7 @@ fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}) {
                     downloadingServiceReceiptId = downloadingServiceReceiptId,
                     serviceReceiptError = serviceReceiptError,
                     onShareServiceReceiptPdf = { receipt ->
-                        if (downloadingServiceReceiptId != null) return@ServiceChargesSection
+                        if (downloadingServiceReceiptId != null || !repository.session.isAuthenticated) return@ServiceChargesSection
                         downloadingServiceReceiptId = receipt.servicePaymentId
                         serviceReceiptError = null
                         scope.launch {
@@ -214,7 +214,7 @@ fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}) {
                     downloadingId = downloadingId,
                     actionError = receiptError,
                     onSharePdf = { receipt ->
-                        if (downloadingId != null) return@FineReceiptsSection
+                        if (downloadingId != null || !repository.session.isAuthenticated) return@FineReceiptsSection
                         downloadingId = receipt.id
                         receiptError = null
                         scope.launch {

@@ -306,7 +306,7 @@ fun PaymentStatusPanel(
             PortalButton(
                 text = if (busyAction == "check") "Checking…" else "Check status",
                 onClick = {
-                    if (busyAction != null) return@PortalButton
+                    if (busyAction != null || !repository.session.isAuthenticated) return@PortalButton
                     busyAction = "check"
                     error = null
                     scope.launch {
@@ -337,7 +337,7 @@ fun PaymentStatusPanel(
             PortalButton(
                 text = "Continue payment",
                 onClick = {
-                    if (busyAction != null) return@PortalButton
+                    if (busyAction != null || !repository.session.isAuthenticated) return@PortalButton
                     busyAction = "resume"
                     error = null
                     scope.launch {
@@ -383,7 +383,7 @@ fun PaymentStatusPanel(
             PortalButton(
                 text = "Cancel online payment",
                 onClick = {
-                    if (busyAction != null) return@PortalButton
+                    if (busyAction != null || !repository.session.isAuthenticated) return@PortalButton
                     busyAction = "cancel"
                     error = null
                     scope.launch {
@@ -410,7 +410,7 @@ fun PaymentStatusPanel(
             PortalButton(
                 text = "Download payment record",
                 onClick = {
-                    if (busyAction != null) return@PortalButton
+                    if (busyAction != null || !repository.session.isAuthenticated) return@PortalButton
                     busyAction = "download"
                     error = null
                     scope.launch {
