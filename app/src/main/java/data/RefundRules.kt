@@ -82,3 +82,36 @@ fun refundCanWithdraw(request: RefundRequest): Boolean = request.state == "Pendi
 /** The "why not refundable" note shows for a succeeded payment the server will not refund. */
 fun refundReasonNoteVisible(payment: PaymentRecord): Boolean =
     payment.state == "Succeeded" && !payment.refundRequestAllowed && sanitizeApiMessage(payment.refundRequestReason) != null
+
+/**
+ * Canonical fingerprint of the refund request body bound to a `requestKey` (WR-02).
+ * Length-prefixes each field so delimiter characters inside [explanation] cannot collide with another payload.
+ */
+fun refundRequestPayloadFingerprint(
+    paymentId: String,
+    principalCentavos: Long,
+    expectedTotalCentavos: Long,
+    reasonCode: String,
+    explanation: String,
+): String = listOf(
+    paymentId.trim(),
+    principalCentavos.toString(),
+    expectedTotalCentavos.toString(),
+    reasonCode.trim(),
+    sanitizeRefundExplanation(explanation),
+).joinToString("|") { "${it.length}:$it" }
+
+/**
+ * Returns the `requestKey` to send for [payloadFingerprint] and the new `keyedPayload` to store (WR-02).
+ * Keeps [currentKey] on the first submit and identical retries so the server returns the saved request;
+ * calls [mintKey] only when a previously submitted payload changed (for example after "Edit request").
+ */
+fun resolveRefundRequestKey(
+    currentKey: String,
+    keyedPayload: String?,
+    payloadFingerprint: String,
+    mintKey: () -> String,
+): Pair<String, String> {
+    val nextKey = if (keyedPayload != null && keyedPayload != payloadFingerprint) mintKey() else currentKey
+    return nextKey to payloadFingerprint
+}

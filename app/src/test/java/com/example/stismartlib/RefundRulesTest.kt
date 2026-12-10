@@ -19,6 +19,8 @@ import com.example.stismartlib.data.refundExplanationValid
 import com.example.stismartlib.data.refundMinimumNote
 import com.example.stismartlib.data.refundPaymentSubtitle
 import com.example.stismartlib.data.refundReasonLabel
+import com.example.stismartlib.data.refundRequestPayloadFingerprint
+import com.example.stismartlib.data.resolveRefundRequestKey
 import com.example.stismartlib.data.sanitizeRefundExplanation
 import com.example.stismartlib.data.toPaymentRecord
 import com.example.stismartlib.data.toRefundOptions
@@ -240,5 +242,93 @@ class RefundRulesTest {
             RefundRequestOptionsDto::class.java,
         ).toRefundOptions()
         assertEquals("The refund window has ended.", safeOptions.reason)
+    }
+
+    @Test
+    fun requestKeyIsReusedForIdenticalRetryAndMintedWhenPayloadChanges() {
+        var minted = 0
+        val mint = { "key-${++minted}" }
+        val paymentId = "11111111-2222-3333-4444-555555555555"
+
+        val firstPayload = refundRequestPayloadFingerprint(
+            paymentId = paymentId,
+            principalCentavos = 1550L,
+            expectedTotalCentavos = 1565L,
+            reasonCode = "DUPLICATE",
+            explanation = "Paid twice by mistake",
+        )
+        // First submit keeps the initial key and binds the payload.
+        val (k1, p1) = resolveRefundRequestKey("initial-key", null, firstPayload, mint)
+        assertEquals("initial-key", k1)
+        assertEquals(firstPayload, p1)
+        assertEquals(0, minted)
+
+        // Identical retry (even with control chars/whitespace that sanitize identically) reuses the key.
+        val retryPayload = refundRequestPayloadFingerprint(
+            paymentId = paymentId,
+            principalCentavos = 1550L,
+            expectedTotalCentavos = 1565L,
+            reasonCode = "DUPLICATE",
+            explanation = "  Paid twice\nby mistake  ",
+        )
+        val (k2, p2) = resolveRefundRequestKey(k1, p1, retryPayload, mint)
+        assertEquals("initial-key", k2)
+        assertEquals(p1, p2)
+        assertEquals(0, minted)
+
+        // Editing the amount mints a fresh key.
+        val editedAmountPayload = refundRequestPayloadFingerprint(
+            paymentId = paymentId,
+            principalCentavos = 1000L,
+            expectedTotalCentavos = 1010L,
+            reasonCode = "DUPLICATE",
+            explanation = "Paid twice by mistake",
+        )
+        val (k3, p3) = resolveRefundRequestKey(k2, p2, editedAmountPayload, mint)
+        assertEquals("key-1", k3)
+        assertEquals(editedAmountPayload, p3)
+
+        // Retrying the edited amount reuses key-1.
+        val (k3Retry, _) = resolveRefundRequestKey(k3, p3, editedAmountPayload, mint)
+        assertEquals("key-1", k3Retry)
+        assertEquals(1, minted)
+
+        // Editing the reason code mints a fresh key.
+        val editedReasonPayload = refundRequestPayloadFingerprint(
+            paymentId = paymentId,
+            principalCentavos = 1000L,
+            expectedTotalCentavos = 1010L,
+            reasonCode = "OTHER",
+            explanation = "Paid twice by mistake",
+        )
+        val (k4, p4) = resolveRefundRequestKey(k3, p3, editedReasonPayload, mint)
+        assertEquals("key-2", k4)
+
+        // Editing the explanation mints a fresh key.
+        val editedExplanationPayload = refundRequestPayloadFingerprint(
+            paymentId = paymentId,
+            principalCentavos = 1000L,
+            expectedTotalCentavos = 1010L,
+            reasonCode = "OTHER",
+            explanation = "Printed wrong file by mistake",
+        )
+        val (k5, p5) = resolveRefundRequestKey(k4, p4, editedExplanationPayload, mint)
+        assertEquals("key-3", k5)
+
+        // Changing expectedTotalCentavos after re-quote mints a fresh key.
+        val requotedTotalPayload = refundRequestPayloadFingerprint(
+            paymentId = paymentId,
+            principalCentavos = 1000L,
+            expectedTotalCentavos = 1020L,
+            reasonCode = "OTHER",
+            explanation = "Printed wrong file by mistake",
+        )
+        val (k6, _) = resolveRefundRequestKey(k5, p5, requotedTotalPayload, mint)
+        assertEquals("key-4", k6)
+
+        // Delimiter characters inside explanation do not collide with adjacent fields.
+        val fpA = refundRequestPayloadFingerprint("p", 10L, 10L, "OTHER", "a|b")
+        val fpB = refundRequestPayloadFingerprint("p", 10L, 10L, "OTHER|a", "b")
+        assertFalse(fpA == fpB)
     }
 }

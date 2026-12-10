@@ -64,7 +64,9 @@ import com.example.stismartlib.data.refundAmountParam
 import com.example.stismartlib.data.refundMinimumNote
 import com.example.stismartlib.data.refundPaymentSubtitle
 import com.example.stismartlib.data.refundReasonLabel
+import com.example.stismartlib.data.refundRequestPayloadFingerprint
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.data.resolveRefundRequestKey
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.PortalButton
@@ -87,8 +89,9 @@ private const val OPTIONS_FALLBACK = "Refund options could not load."
 private const val SUBMIT_FALLBACK = "The request could not be saved. Please try again."
 
 /**
- * The web's two-step Request refund dialog. One [busy] flag locks every request the dialog sends, and one
- * `requestKey` lives as long as the dialog so a retry after an error returns the saved request (D-09).
+ * The web's two-step Request refund dialog. One [busy] flag locks every request the dialog sends, and
+ * `requestKey` is bound to the submitted payload so identical retries return the saved request (D-09) while
+ * an edited payload mints a fresh key instead of colliding with the prior attempt.
  * The preview parameters only seed state for `@Preview`; production callers never pass them.
  */
 @Composable
@@ -103,7 +106,8 @@ fun RefundRequestDialog(
     val repository = rememberLibraryRepository()
     val scope = rememberCoroutineScope()
     val id = payment.paymentId
-    val requestKey by rememberSaveable(id) { mutableStateOf(UUID.randomUUID().toString()) }
+    var requestKey by rememberSaveable(id) { mutableStateOf(UUID.randomUUID().toString()) }
+    var keyedPayload by rememberSaveable(id) { mutableStateOf<String?>(null) }
     var full by rememberSaveable(id) { mutableStateOf(true) }
     var partAmount by rememberSaveable(id) { mutableStateOf("") }
     var reasonCode by rememberSaveable(id) { mutableStateOf(if (previewQuote != null) REFUND_REASONS[1].first else "") }
@@ -172,9 +176,24 @@ fun RefundRequestDialog(
                             onEdit = { step = STEP_FORM },
                             onSubmit = {
                                 runLocked(SUBMIT_FALLBACK) {
+                                    val payload = refundRequestPayloadFingerprint(
+                                        paymentId = id,
+                                        principalCentavos = priced.principalCentavos,
+                                        expectedTotalCentavos = priced.totalCentavos,
+                                        reasonCode = reasonCode,
+                                        explanation = explanation,
+                                    )
+                                    val (submitKey, boundPayload) = resolveRefundRequestKey(
+                                        currentKey = requestKey,
+                                        keyedPayload = keyedPayload,
+                                        payloadFingerprint = payload,
+                                        mintKey = { UUID.randomUUID().toString() },
+                                    )
+                                    requestKey = submitKey
+                                    keyedPayload = boundPayload
                                     val result = repository.createRefundRequest(
                                         id, formatQuoteAmountParam(priced.principalCentavos), reasonCode,
-                                        explanation, requestKey, priced.totalCentavos,
+                                        explanation, submitKey, priced.totalCentavos,
                                     )
                                     if (result == null) {
                                         error = SUBMIT_FALLBACK
