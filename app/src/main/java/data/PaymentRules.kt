@@ -17,7 +17,7 @@ const val UNVERIFIED_CHECKOUT_URL_MESSAGE =
     "This checkout address could not be verified. Contact the library."
 
 private const val MAX_CHECKOUT_URL_LENGTH = 2048
-private val PARTIAL_AMOUNT_REGEX = Regex("^\\d+(\\.\\d{1,2})?$")
+private val PARTIAL_AMOUNT_REGEX = Regex("^(0|[1-9]\\d{0,7})(\\.\\d{1,2})?$")
 private val PAYMENT_UUID_REGEX = Regex("^[a-f\\d]{8}(-[a-f\\d]{4}){3}-[a-f\\d]{12}$", RegexOption.IGNORE_CASE)
 private val CLOSED_PAYMENT_STATES = setOf("Succeeded", "Expired", "Cancelled")
 private val OPEN_PAYMENT_STATES = setOf("Active", "Prepared", "Creating", "Review")
@@ -71,7 +71,7 @@ fun resolveCheckoutAction(payment: PaymentRecord): CheckoutNavigationAction {
 
 /**
  * Parses a decimal peso input string into integer centavos without `Double` drift (D-06, PAY-01).
- * Returns centavos iff [raw] matches `^\d+(\.\d{1,2})?$` and is within `1L..balanceCentavos`.
+ * Returns centavos iff [raw] matches `^(0|[1-9]\d{0,7})(\.\d{1,2})?$` and is within `1L..balanceCentavos`.
  */
 fun parsePartialAmountCentavos(raw: String, balanceCentavos: Long): Long? {
     if (balanceCentavos <= 0L) return null
@@ -83,6 +83,10 @@ fun parsePartialAmountCentavos(raw: String, balanceCentavos: Long): Long? {
     val centavos = pesos * 100L + fractional
     return centavos.takeIf { it in 1L..balanceCentavos }
 }
+
+/** Formats positive centavos as a canonical decimal string accepted by `/user/payments/quote`. */
+fun formatQuoteAmountParam(centavos: Long): String =
+    "${centavos / 100L}.${(centavos % 100L).toString().padStart(2, '0')}"
 
 /** Formats centavos using the app's exact peso formatter (e.g. `₱1,234.50`). */
 fun formatCentavos(centavos: Long): String = formatPeso(centavos / 100.0)

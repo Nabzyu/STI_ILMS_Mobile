@@ -9,6 +9,7 @@ import com.example.stismartlib.data.formatPaymentChannelLabel
 import com.example.stismartlib.data.formatPaymentResultHeading
 import com.example.stismartlib.data.formatPaymentServiceLabel
 import com.example.stismartlib.data.formatPaymentStatus
+import com.example.stismartlib.data.formatQuoteAmountParam
 import com.example.stismartlib.data.isValidPaymentUuid
 import com.example.stismartlib.data.parsePartialAmountCentavos
 import com.example.stismartlib.data.resolveCheckoutAction
@@ -310,5 +311,30 @@ class PaymentCheckoutRulesTest {
         assertEquals(sigA, sigB)
         assertFalse(sigA == sigDiffBalance)
         assertFalse(sigA == sigRetry)
+    }
+
+    @Test
+    fun leadingZeroPartialAmountsAreRejectedAndQuoteParamFormatsCanonically() {
+        val backendRegex = Regex("^(0|[1-9]\\d{0,7})(\\.\\d{1,2})?$")
+        val leadingZeroInputs = listOf("05", "00", "00.50", "010.00", "001.2", "000.01")
+        for (input in leadingZeroInputs) {
+            assertNull("Expected leading-zero input '$input' to be rejected", parsePartialAmountCentavos(input, 10_000L))
+        }
+        assertEquals(50L, parsePartialAmountCentavos("0.50", 10_000L))
+        assertEquals(50L, parsePartialAmountCentavos("0.5", 10_000L))
+        assertEquals(500L, parsePartialAmountCentavos("5", 10_000L))
+
+        val formatted = listOf(
+            1L to "0.01",
+            10L to "0.10",
+            50L to "0.50",
+            4050L to "40.50",
+            10_000L to "100.00",
+        )
+        for ((centavos, expected) in formatted) {
+            val actual = formatQuoteAmountParam(centavos)
+            assertEquals(expected, actual)
+            assertTrue("Formatted amount '$actual' must satisfy backend validation", backendRegex.matches(actual))
+        }
     }
 }

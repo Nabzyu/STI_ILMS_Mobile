@@ -43,6 +43,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.composables.icons.lucide.*
 import com.example.stismartlib.data.CheckoutNavigationAction
 import com.example.stismartlib.data.formatCentavos
+import com.example.stismartlib.data.formatQuoteAmountParam
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentMethod
 import com.example.stismartlib.data.models.PaymentOptions
@@ -185,7 +186,7 @@ fun PaymentReviewDialog(
 
         delay(250L)
         try {
-            val amountParam = if (effectiveFull) null else trimmed
+            val amountParam = if (effectiveFull) null else formatQuoteAmountParam(parsed)
             val fetched = repository.quotePayment(kind = kind, targetId = targetId, amount = amountParam)
             quote = fetched
             quotedSignature = signature
