@@ -5,10 +5,18 @@ import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.BookLocationDto
 import com.example.stismartlib.network.dto.FloorPlanImageDto
+import com.example.stismartlib.ui.dashboard.floorplan.MAX_ZOOM
+import com.example.stismartlib.ui.dashboard.floorplan.ZOOM_STEP
+import com.example.stismartlib.ui.dashboard.floorplan.canZoomIn
+import com.example.stismartlib.ui.dashboard.floorplan.canZoomOut
+import com.example.stismartlib.ui.dashboard.floorplan.panLimit
+import com.example.stismartlib.ui.dashboard.floorplan.zoomedScale
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import retrofit2.Response
 
@@ -54,5 +62,60 @@ class FloorPlanTest {
         val image = FloorPlanImageDto(imageUrl = "https://example.test/a.png")
         val response = Response.success(ApiEnvelope(success = true, data = image))
         assertEquals(image, ApiClient.unwrapOrNull(response))
+    }
+
+    @Test
+    fun zoomInStopsAtMax() {
+        assertEquals(MAX_ZOOM, zoomedScale(4f, ZOOM_STEP), 0f)
+    }
+
+    @Test
+    fun zoomOutStopsAtOne() {
+        assertEquals(1f, zoomedScale(1.2f, 1f / ZOOM_STEP), 0f)
+    }
+
+    @Test
+    fun zoomInThenOutReturnsToOneExactly() {
+        assertEquals(1f, zoomedScale(zoomedScale(1f, ZOOM_STEP), 1f / ZOOM_STEP), 0f)
+    }
+
+    @Test
+    fun fourZoomInTapsReachMax() {
+        var scale = 1f
+        repeat(4) { scale = zoomedScale(scale, ZOOM_STEP) }
+        assertEquals(MAX_ZOOM, scale, 0f)
+    }
+
+    @Test
+    fun panLimitIsZeroAtOneX() {
+        assertEquals(0f, panLimit(1000, 1f), 0f)
+    }
+
+    @Test
+    fun panLimitIsHalfTheExtraExtent() {
+        assertEquals(2000f, panLimit(1000, 5f), 0f)
+    }
+
+    @Test
+    fun zoomInDisabledOnlyAtMax() {
+        assertTrue(canZoomIn(1f))
+        assertTrue(canZoomIn(zoomedScale(1f, ZOOM_STEP)))
+        assertFalse(canZoomIn(MAX_ZOOM))
+    }
+
+    @Test
+    fun zoomOutAndResetDisabledOnlyAtOneX() {
+        assertFalse(canZoomOut(1f))
+        assertTrue(canZoomOut(zoomedScale(1f, ZOOM_STEP)))
+        assertTrue(canZoomOut(MAX_ZOOM))
+    }
+
+    @Test
+    fun buttonPathReachesBothDisabledStates() {
+        var scale = 1f
+        repeat(4) { scale = zoomedScale(scale, ZOOM_STEP) }
+        assertFalse(canZoomIn(scale))
+        repeat(4) { scale = zoomedScale(scale, 1f / ZOOM_STEP) }
+        assertFalse(canZoomOut(scale))
     }
 }

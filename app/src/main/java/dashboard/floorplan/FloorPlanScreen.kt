@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -16,8 +17,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,7 +64,20 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 
-private const val MAX_ZOOM = 5f
+internal const val MAX_ZOOM = 5f
+
+// Four taps go from 1x to 5x; the web steps by 1.25 with no upper bound.
+internal const val ZOOM_STEP = 1.5f
+
+internal fun zoomedScale(scale: Float, factor: Float): Float = (scale * factor).coerceIn(1f, MAX_ZOOM)
+
+/** Largest pan either way that keeps the zoomed image covering the frame. */
+internal fun panLimit(extent: Int, scale: Float): Float = extent * (scale - 1f) / 2f
+
+internal fun canZoomIn(scale: Float): Boolean = scale < MAX_ZOOM
+
+/** Also gates Reset view: at 1x there is nothing to reset. */
+internal fun canZoomOut(scale: Float): Boolean = scale > 1f
 
 /** Library floor plan image; with [titleId], also the shelf where that book is kept. */
 @Composable
@@ -230,37 +246,76 @@ private fun ZoomableFloorPlan(imageUrl: String, modifier: Modifier = Modifier) {
     var size by remember { mutableStateOf(IntSize.Zero) }
     // Keep the zoomed image covering the frame: pan at most half the extra width/height.
     fun clamp(value: Offset, atScale: Float): Offset {
-        val maxX = size.width * (atScale - 1f) / 2f
-        val maxY = size.height * (atScale - 1f) / 2f
+        val maxX = panLimit(size.width, atScale)
+        val maxY = panLimit(size.height, atScale)
         return Offset(value.x.coerceIn(-maxX, maxX), value.y.coerceIn(-maxY, maxY))
     }
+    fun zoomBy(factor: Float) {
+        scale = zoomedScale(scale, factor)
+        offset = clamp(offset, scale)
+    }
+    fun reset() {
+        scale = 1f
+        offset = Offset.Zero
+    }
     val transform = rememberTransformableState { zoomChange, panChange, _ ->
-        scale = (scale * zoomChange).coerceIn(1f, MAX_ZOOM)
+        scale = zoomedScale(scale, zoomChange)
         offset = clamp(offset + panChange, scale)
     }
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(Shape2Xl)
-            .border(1.dp, MaterialTheme.colorScheme.outline, Shape2Xl)
-            .onSizeChanged { size = it }
-            .pointerInput(Unit) {
-                detectTapGestures(onDoubleTap = { scale = 1f; offset = Offset.Zero })
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = { zoomBy(ZOOM_STEP) },
+                enabled = canZoomIn(scale),
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+            ) {
+                Icon(Lucide.Plus, contentDescription = "Zoom in")
             }
-            .transformable(transform)
-    ) {
-        AsyncImage(
-            model = imageUrl,
-            contentDescription = "Current library floor plan",
-            contentScale = ContentScale.Fit,
+            IconButton(
+                onClick = { zoomBy(1f / ZOOM_STEP) },
+                enabled = canZoomOut(scale),
+                modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+            ) {
+                Icon(Lucide.Minus, contentDescription = "Zoom out")
+            }
+            PortalButton(
+                text = "Reset view",
+                onClick = { reset() },
+                variant = PortalButtonVariant.Secondary,
+                enabled = canZoomOut(scale),
+                leadingIcon = Lucide.RotateCcw,
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
-                },
-        )
+                .weight(1f)
+                .fillMaxWidth()
+                .clip(Shape2Xl)
+                .border(1.dp, MaterialTheme.colorScheme.outline, Shape2Xl)
+                .onSizeChanged { size = it }
+                .pointerInput(Unit) {
+                    detectTapGestures(onDoubleTap = { reset() })
+                }
+                .transformable(transform)
+        ) {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = "Current library floor plan",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offset.x
+                        translationY = offset.y
+                    },
+            )
+        }
     }
 }
