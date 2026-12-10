@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 current_phase: 13
 current_phase_name: Screen Content and Live Status Parity
 current_plan: 8
-status: executing
-stopped_at: Completed 13-07-PLAN.md
-last_updated: "2026-12-09T22:30:47.256Z"
+status: verifying
+stopped_at: Completed 13-08-PLAN.md
+last_updated: "2026-12-10T01:34:18.547Z"
 last_activity: 2026-12-10
 last_activity_desc: Phase 13 execution resumed (wave continue)
-state_head: 1254b13bf89d5ad8a05c1f75605f669b89e1ebbe
+state_head: fd81cdbaac03cd16b3e5c60aecb77e38cafd6900
 progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 71
-  completed_plans: 68
+  completed_plans: 69
   percent: 35
 ---
 
@@ -32,7 +32,7 @@ Current Plan: 8
 Total Plans in Phase: 8
 Phase: 13 (Screen Content and Live Status Parity) — EXECUTING
 Plan: 8 of 8
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-12-10 — Phase 13 execution resumed (wave continue)
 
 Progress: [████░░░░░░] 35%
@@ -116,6 +116,7 @@ Progress: [████░░░░░░] 35%
 | Phase 13 P05 | 40min | 3 tasks | 16 files |
 | Phase 13 P06 | 40min | 3 tasks | 12 files |
 | Phase 13 P07 | 50min | 3 tasks | 17 files |
+| Phase 13 P08 | 45min | 3 tasks | 7 files |
 
 ## Accumulated Context
 
@@ -187,6 +188,7 @@ Recent decisions affecting current work:
 - [Phase 13]: 13-06: PushOptInCard stays below the KPI strip; the web's violet requests tone maps to Info; Latest update shows title and message only as the web does; dashboard polling runs only while signed in
 - [Phase 13]: 13-07: recommendations banner uses the web's longer wording (borrowBlockBanner); map link label follows the web but always opens the in-app floor plan
 - [Phase 13]: 13-07: old dashboard summary path deleted; occupancyPercent stays in data/DashboardSummary.kt
+- [Phase 13]: 13-08: drawer lists the same items for students and faculty (D-11); order, labels and sections kept; Transactions waits for Phase 16
 
 ### Roadmap Evolution
 
@@ -234,6 +236,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-09T22:30:45.784Z
-Stopped at: Completed 13-07-PLAN.md
+Last session: 2026-12-10T01:34:08.181Z
+Stopped at: Completed 13-08-PLAN.md
 Resume file: None
