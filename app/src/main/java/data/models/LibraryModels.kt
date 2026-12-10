@@ -202,10 +202,23 @@ data class FineRecord(
     val statusLabel: String = "",
     /** The server's raw timestamp, formatted by the screen in library time. */
     val occurredAt: String? = null,
+    val fineId: Int? = null,
+    val lostBookReportId: Int? = null,
+    val paymentAllowed: Boolean = false,
+    val localPaymentId: String? = null,
 )
 
 /** The server's fines totals, as the web's three stat cards show them. */
 data class FineSummary(val assessed: Double, val outstanding: Double, val collected: Double)
+
+/** Official receipt attached to an "Other service charges" row. */
+data class ServiceChargeReceipt(
+    val servicePaymentId: Long,
+    val receiptNumber: String,
+    val amountPaid: Double,
+    val status: String,
+    val receivedAt: String?,
+)
 
 /** One row of the web's "Other service charges" table. */
 data class ServiceCharge(
@@ -215,6 +228,7 @@ data class ServiceCharge(
     val paid: Double,
     val balance: Double,
     val status: String,
+    val receipts: List<ServiceChargeReceipt> = emptyList(),
 )
 
 /** Official receipt for a cash payment of fines or replacement charges. */

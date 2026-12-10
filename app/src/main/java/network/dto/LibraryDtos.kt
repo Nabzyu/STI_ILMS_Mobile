@@ -296,7 +296,16 @@ data class FineListDto(
     val summary: FineSummaryDto? = null,
 )
 
-/** `GET user/service-charges` row. The account's own name and school ID are not parsed; receipts belong to Pay and Transactions. */
+/** One payment receipt nested under `GET user/service-charges` (`ServiceChargeDto.receipts`). */
+data class ServiceChargeReceiptDto(
+    val servicePaymentId: Long? = null,
+    val receiptNumber: String? = null,
+    val amountPaid: Double? = null,
+    val status: String? = null,
+    val receivedAt: String? = null,
+)
+
+/** `GET user/service-charges` row. The account's own name and school ID are not parsed. */
 data class ServiceChargeDto(
     val chargeId: Long? = null,
     val description: String? = null,
@@ -304,6 +313,7 @@ data class ServiceChargeDto(
     val paid: Double? = null,
     val balance: Double? = null,
     val status: String? = null,
+    val receipts: List<ServiceChargeReceiptDto>? = null,
 )
 
 /** The server's totals for the whole fines list (the web's `FineList.summary`); waived is not shown. */
@@ -326,6 +336,9 @@ data class FineObligationDto(
     val balance: Double? = null,
     val status: String? = null,
     val occurredAt: String? = null,
+    val lostBookReportId: Int? = null,
+    val paymentAllowed: Boolean? = null,
+    val localPaymentId: String? = null,
 )
 
 /** `GET fines/receipts` row: a cash payment recorded at the library counter. */
