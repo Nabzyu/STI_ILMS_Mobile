@@ -4,6 +4,7 @@ import com.example.stismartlib.network.dto.AcceptPriceBody
 import com.example.stismartlib.network.dto.AcknowledgePayLaterBody
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.AttendancePassDto
+import com.example.stismartlib.network.dto.TransactionsPageDto
 import com.example.stismartlib.network.dto.BookCatalogItemDto
 import com.example.stismartlib.network.dto.PublicTitleDto
 import com.example.stismartlib.network.dto.BookCategoryDto
@@ -258,6 +259,14 @@ interface LibraryApi {
     suspend fun checkoutPayment(
         @Body body: PaymentCheckoutRequest,
     ): Response<ApiEnvelope<PaymentDto>>
+
+    /** Server page size is 12, so no limit parameter is sent. */
+    @GET("api/v1/user/payments/transactions")
+    suspend fun paymentTransactions(
+        @Query("channel") channel: String,
+        @Query("search") search: String,
+        @Query("page") page: Int,
+    ): Response<ApiEnvelope<TransactionsPageDto>>
 
     @POST("api/v1/user/payments/sync")
     suspend fun syncPayments(

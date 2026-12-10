@@ -77,3 +77,32 @@ data class PaymentSyncDto(
     val checked: Int? = null,
     val failed: Int? = null,
 )
+
+/** One row of `GET api/v1/user/payments/transactions` (online and onsite payments). */
+data class TransactionDto(
+    val id: String? = null,
+    val channel: String? = null,
+    val kind: String? = null,
+    val description: String? = null,
+    val reference: String? = null,
+    val method: String? = null,
+    val status: String? = null,
+    val date: String? = null,
+    val amountCentavos: Long? = null,
+    val principalCentavos: Long? = null,
+    val feeCentavos: Long? = null,
+    val receiptId: Long? = null,
+    val payment: PaymentDto? = null,
+)
+
+data class TransactionsPaginationDto(
+    val page: Int? = null,
+    val limit: Int? = null,
+    val total: Int? = null,
+)
+
+/** Response data for `GET api/v1/user/payments/transactions`. */
+data class TransactionsPageDto(
+    val items: List<TransactionDto>? = null,
+    val pagination: TransactionsPaginationDto? = null,
+)

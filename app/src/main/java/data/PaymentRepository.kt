@@ -1,6 +1,7 @@
 package com.example.stismartlib.data
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.example.stismartlib.data.models.PaymentKind
@@ -9,6 +10,8 @@ import com.example.stismartlib.data.models.PaymentOptions
 import com.example.stismartlib.data.models.PaymentOptionsState
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTargetKey
+import com.example.stismartlib.data.models.PaymentTransaction
+import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.SessionEndingCodes
@@ -17,9 +20,12 @@ import com.example.stismartlib.network.dto.PaymentDto
 import com.example.stismartlib.network.dto.PaymentMethodDto
 import com.example.stismartlib.network.dto.PaymentOptionsDto
 import com.example.stismartlib.network.dto.PaymentQuoteRequest
+import com.example.stismartlib.network.dto.TransactionDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.ceil
+import kotlin.math.max
 
 /**
  * The signed-in account's online payment options cache, active payment result, and checkout/check/
@@ -35,6 +41,20 @@ class PaymentRepository(
     var activeResult by mutableStateOf<PaymentRecord?>(null)
         private set
     private var succeededReloadedIds by mutableStateOf<Set<String>>(emptySet())
+
+    val transactions = mutableStateListOf<PaymentTransaction>()
+    var transactionsCursor by mutableStateOf(PageCursor())
+        private set
+    var transactionsTotal by mutableStateOf(0)
+        private set
+    var transactionsFilter by mutableStateOf(TransactionFilter())
+        private set
+    var transactionsError by mutableStateOf<String?>(null)
+        private set
+
+    /** Bumped by every list-replacing load and by [clear], so a slower older reply cannot overwrite a newer one. */
+    @Volatile
+    private var transactionsGeneration = 0
 
     suspend fun loadPaymentOptions(kind: PaymentKind, targetId: Int) = withContext(Dispatchers.IO) {
         if (!auth.session.isAuthenticated || targetId <= 0) return@withContext
@@ -105,6 +125,45 @@ class PaymentRepository(
             throw cancelled
         } catch (_: Exception) {
             // Swallowed on purpose: best-effort sync must never block FinesScreen.
+        }
+    }
+
+    /**
+     * Loads Transactions pages 1..[pages] for [filter] (replaces the list). The web syncs pending payments first
+     * on open and pull-to-refresh only, so [syncFirst] is false for filter changes and live refresh (Pitfall 5).
+     */
+    suspend fun loadTransactions(
+        filter: TransactionFilter = transactionsFilter,
+        pages: Int = 1,
+        syncFirst: Boolean = false,
+    ) = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) return@withContext
+        val wanted = filter
+        val generation = synchronized(auth.sessionWriteLock) {
+            transactionsFilter = wanted
+            ++transactionsGeneration
+        }
+        if (syncFirst) syncPayments()
+        auth.tracked(
+            fetch = {
+                var total = 0
+                val paged = fetchPages(upTo = pages.coerceAtLeast(1), key = { row: PaymentTransaction -> row.id }) { page ->
+                    val data = ApiClient.unwrap(ApiClient.api.paymentTransactions(wanted.channel, wanted.search, page))
+                    total = data.pagination?.total ?: 0
+                    val rows = data.items.orEmpty().mapNotNull { it.toPaymentTransaction() }
+                    rows to max(1, ceil(total / 12.0).toInt())
+                }
+                paged to total
+            },
+            setError = { if (generation == transactionsGeneration) transactionsError = it },
+            fallback = "Transactions could not load. Try again.",
+        ) { (paged, total) ->
+            if (generation != transactionsGeneration) return@tracked
+            val (rows, cursor) = paged
+            transactions.clear()
+            transactions.addAll(rows)
+            transactionsCursor = cursor.copy(query = wanted.key)
+            transactionsTotal = total
         }
     }
 
@@ -218,11 +277,31 @@ class PaymentRepository(
         optionsByTarget = entries
     }
 
+    /** Preview / demo seed for the Transactions screen; not used by production API flows. */
+    internal fun applyPreviewTransactions(
+        rows: List<PaymentTransaction>,
+        total: Int = rows.size,
+        filter: TransactionFilter = TransactionFilter(),
+        cursor: PageCursor = PageCursor(1, 1, filter.key),
+    ) {
+        transactions.clear()
+        transactions.addAll(rows)
+        transactionsTotal = total
+        transactionsFilter = filter
+        transactionsCursor = cursor
+    }
+
     /** Moved out of the facade's sign-out reset; the facade calls this from clearFeatureData(). */
     internal fun clear() {
         optionsByTarget = emptyMap()
         activeResult = null
         succeededReloadedIds = emptySet()
+        transactionsGeneration++
+        transactions.clear()
+        transactionsCursor = PageCursor()
+        transactionsTotal = 0
+        transactionsFilter = TransactionFilter()
+        transactionsError = null
     }
 
     private fun requireAuthenticated() {
@@ -347,3 +426,22 @@ internal fun PaymentOptionsDto.toPaymentOptions(): PaymentOptions = PaymentOptio
     methods = methods.orEmpty().mapNotNull { it.toPaymentMethod() },
     active = active?.takeIf { !it.paymentId.isNullOrBlank() || !it.state.isNullOrBlank() }?.toPaymentRecord(),
 )
+
+internal fun TransactionDto.toPaymentTransaction(): PaymentTransaction? {
+    val rowId = id?.takeIf { it.isNotBlank() } ?: return null
+    return PaymentTransaction(
+        id = rowId,
+        channel = channel.orEmpty(),
+        kind = PaymentKind.fromApi(kind),
+        description = description.orEmpty(),
+        reference = reference.orEmpty(),
+        method = method.orEmpty(),
+        status = status.orEmpty(),
+        date = date?.takeIf { it.isNotBlank() },
+        amountCentavos = amountCentavos ?: 0L,
+        principalCentavos = principalCentavos ?: 0L,
+        feeCentavos = feeCentavos ?: 0L,
+        receiptId = receiptId,
+        payment = payment?.toPaymentRecord(),
+    )
+}

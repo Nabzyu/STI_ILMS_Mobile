@@ -80,3 +80,25 @@ data class PaymentOptionsState(
     val loading: Boolean = false,
     val error: String? = null,
 )
+
+/** One Transactions row; amounts stay centavos (D-08). [payment] is null for onsite rows. */
+data class PaymentTransaction(
+    val id: String,
+    val channel: String,
+    val kind: PaymentKind?,
+    val description: String,
+    val reference: String,
+    val method: String,
+    val status: String,
+    val date: String?,
+    val amountCentavos: Long,
+    val principalCentavos: Long,
+    val feeCentavos: Long,
+    val receiptId: Long?,
+    val payment: PaymentRecord?,
+)
+
+/** Channel ("all", "Online", "Onsite") and search text; [key] identifies the filter in a [com.example.stismartlib.data.PageCursor]. */
+data class TransactionFilter(val channel: String = "all", val search: String = "") {
+    val key: String get() = "$channel|$search"
+}

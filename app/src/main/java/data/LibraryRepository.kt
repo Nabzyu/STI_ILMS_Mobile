@@ -19,6 +19,8 @@ import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentOptionsState
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTargetKey
+import com.example.stismartlib.data.models.PaymentTransaction
+import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.ProfileAvatar
@@ -292,6 +294,26 @@ class LibraryRepository(
     /** Preview / demo seed; not used by production API flows. */
     internal fun applyPreviewPayments(entries: Map<PaymentTargetKey, PaymentOptionsState>) =
         payments.applyPreviewOptions(entries)
+
+    val transactions: List<PaymentTransaction> get() = payments.transactions
+    val transactionsCursor: PageCursor get() = payments.transactionsCursor
+    val transactionsTotal: Int get() = payments.transactionsTotal
+    val transactionsFilter: TransactionFilter get() = payments.transactionsFilter
+    val transactionsError: String? get() = payments.transactionsError
+
+    suspend fun loadTransactions(
+        filter: TransactionFilter = payments.transactionsFilter,
+        pages: Int = 1,
+        syncFirst: Boolean = false,
+    ) = payments.loadTransactions(filter, pages, syncFirst)
+
+    /** Preview / demo seed; not used by production API flows. */
+    internal fun applyPreviewTransactions(
+        rows: List<PaymentTransaction>,
+        total: Int = rows.size,
+        filter: TransactionFilter = TransactionFilter(),
+        cursor: PageCursor = PageCursor(1, 1, filter.key),
+    ) = payments.applyPreviewTransactions(rows, total, filter, cursor)
 
     suspend fun loadPaymentOptions(kind: PaymentKind, targetId: Int) = payments.loadPaymentOptions(kind, targetId)
 
