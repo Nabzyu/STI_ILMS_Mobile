@@ -349,17 +349,34 @@ Plans:
   3. Notifications use the labels, grouping and wording of `notification-display.ts`, and a research item lets the student copy the citation that the web's `research-citation.ts` builds
   4. Status chips, colours and empty, loading and error states use the web's tokens and wording, and cart-policy messages read the same as `catalog-cart-policy.ts`. Checked on the emulator in light and dark theme, not only in previews
   5. A faculty account sees every faculty-only item and the faculty wording the web shows on its faculty routes, and the drawer and bottom bar stay as they are
-**Plans**: 8/8 plans executed (sequential, waves 1 to 8; run after Phase 14)
+**Plans**: 8/9 plans executed (sequential, waves 1 to 8; run after Phase 14; 13-09 closes the verification gaps)
 
 Plans:
+**Wave 1**
 - [x] 13-01-PLAN.md — Web status tones, palette re-map and shared state components (UIX-06)
+- [ ] 13-09-PLAN.md — Gap closure: fine row shows raw payments; LiveRefresh enabled guard on all six call sites (UIX-03, VER-03)
+
+**Wave 2** *(blocked on Wave 1 completion)*
 - [x] 13-02-PLAN.md — Live library open status, view-only banner, schedule screen and live attendance pass (VER-03, UIX-06)
+
+**Wave 3** *(blocked on Wave 2 completion)*
 - [x] 13-03-PLAN.md — Fines summary and service charges, notification display (UIX-03, UIX-04, UIX-06)
+
+**Wave 4** *(blocked on Wave 3 completion)*
 - [x] 13-04-PLAN.md — Book detail availability, copies and catalog details panel (UIX-02, UIX-06)
+
+**Wave 5** *(blocked on Wave 4 completion)*
 - [x] 13-05-PLAN.md — Research citation and cart-policy messages (UIX-05, UIX-06)
+
+**Wave 6** *(blocked on Wave 5 completion)*
 - [x] 13-06-PLAN.md — Dashboard payload, header, KPI strip and task cards with a 5 s refresh (UIX-01, VER-03)
+
+**Wave 7** *(blocked on Wave 6 completion)*
 - [x] 13-07-PLAN.md — Dashboard status cards, recommendations, old summary path removed (UIX-01, VER-03)
+
+**Wave 8** *(blocked on Wave 7 completion)*
 - [x] 13-08-PLAN.md — Faculty navigation and parity tests, docs, emulator pass, Ethan's live-update check (VER-02, VER-03)
+
 **UI hint**: yes
 
 ### Phase 14: Borrowing, Reservations and Clearance Actions
