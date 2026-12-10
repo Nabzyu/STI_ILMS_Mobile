@@ -3,7 +3,6 @@ package com.example.stismartlib
 import androidx.compose.runtime.snapshots.Snapshot
 import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
-import com.example.stismartlib.data.payLaterNoticeVisible
 import com.example.stismartlib.data.printPayEligible
 import com.example.stismartlib.data.printReviewHeading
 import com.example.stismartlib.data.models.PrintRequest
@@ -66,8 +65,7 @@ class PrintingPaymentContractTest {
     }
 
     private fun reply(request: Request): Pair<Int, String> = override(request) ?: when (request.url.encodedPath) {
-        "/api/v1/printing/requests/42/accept-price",
-        "/api/v1/printing/requests/42/pay-later/acknowledge" -> 200 to """{"success":true,"data":{}}"""
+        "/api/v1/printing/requests/42/accept-price" -> 200 to """{"success":true,"data":{}}"""
         "/api/v1/user/payments/sync" -> 200 to """{"success":true,"data":{"checked":0,"failed":0}}"""
         "/api/v1/printing/requests" -> 200 to """{"success":true,"data":[]}"""
         else -> 404 to """{"success":false,"message":"Not found"}"""
@@ -77,11 +75,10 @@ class PrintingPaymentContractTest {
         id: String = "42",
         totalCost: Double = 12.5,
         rowVersion: Int? = 3,
-        deferredVersion: Int? = 7,
     ) = PrintRequest(
         id = id, fileName = "a.pdf", copies = 1, printType = "Monochrome", isColored = false, note = "A4",
         totalCost = totalCost, amountPaid = 0.0, status = PrintStatus.PENDING, dateSubmitted = "2026-12-01",
-        paymentStatus = "Unpaid", rowVersion = rowVersion, deferredVersion = deferredVersion,
+        paymentStatus = "Unpaid", rowVersion = rowVersion,
     )
 
     private fun onlyPostBody(path: String) = JsonParser.parseString(postBodies.single { it.first == path }.second).asJsonObject
@@ -121,25 +118,10 @@ class PrintingPaymentContractTest {
     }
 
     @Test
-    fun acknowledgeSendsVersionAndBooleanAcceptedThenReloads() = runBlocking {
-        repository.acknowledgePayLater(row())
-
-        val body = onlyPostBody("/api/v1/printing/requests/42/pay-later/acknowledge")
-        assertEquals(setOf("version", "accepted"), body.keySet())
-        assertTrue(body["version"].asJsonPrimitive.isNumber)
-        assertEquals(7, body["version"].asInt)
-        assertTrue(body["accepted"].asJsonPrimitive.isBoolean)
-        assertTrue(body["accepted"].asBoolean)
-        assertEquals("GET /api/v1/printing/requests", requests.last())
-    }
-
-    @Test
     fun writesWithoutIdOrVersionFailBeforeAnyRequest() = runBlocking {
         val failures = listOf(
             runCatching { repository.acceptPrintPrice(row(id = "abc")) },
-            runCatching { repository.acknowledgePayLater(row(id = "abc")) },
             runCatching { repository.acceptPrintPrice(row(rowVersion = null)) },
-            runCatching { repository.acknowledgePayLater(row(deferredVersion = null)) },
         ).map { it.exceptionOrNull() }
 
         assertTrue(failures.all { it is ApiException })
@@ -207,11 +189,6 @@ class PrintingPaymentContractTest {
         assertEquals(7.5, parsed.balance!!, 0.0)
         assertEquals("Cash", parsed.preferredPaymentMethod)
         assertEquals("11111111-2222-3333-4444-555555555555", parsed.localPaymentId)
-        assertEquals(9, parsed.deferredVersion)
-        assertEquals("2026-12-15T00:00:00.000Z", parsed.agreedPaymentDate)
-        assertNull(parsed.deferredAcknowledgedAt)
-        assertNull(parsed.deferredRevokedAt)
-        assertFalse(parsed.payLaterAccepted)
         assertEquals(8, parsed.printReceiptId)
         assertEquals("PR-8", parsed.receiptNumber)
         assertEquals("Awaiting confirmation", parsed.pricingReviewState)
@@ -238,11 +215,9 @@ class PrintingPaymentContractTest {
         val parsed = repository.printHistory.single()
         assertNull(parsed.pricingReviewState)
         assertEquals("Online", parsed.preferredPaymentMethod)
-        assertFalse(parsed.payLaterAccepted)
         assertTrue(parsed.pageFindings.isEmpty())
         assertNull(parsed.pricingSnapshot)
         assertTrue(printPayEligible(parsed))
-        assertFalse(payLaterNoticeVisible(parsed))
         assertNull(printReviewHeading(parsed))
     }
 
@@ -251,31 +226,7 @@ class PrintingPaymentContractTest {
         repository.session = LibrarySession(isAuthenticated = false)
 
         assertTrue(runCatching { repository.acceptPrintPrice(row()) }.exceptionOrNull() is ApiException)
-        assertTrue(runCatching { repository.acknowledgePayLater(row()) }.exceptionOrNull() is ApiException)
         assertTrue(requests.isEmpty())
-    }
-
-    @Test
-    fun loadPrintHistorySanitizesUnsafeDeferredReasonAndKeepsValidCopy() = runBlocking {
-        override = { request ->
-            if (request.url.encodedPath == "/api/v1/printing/requests") {
-                200 to """{"success":true,"data":[
-                    {"request_id":1,"file_name":"safe.pdf","number_of_copies":1,"print_type":"Monochrome","paper_size":"A4",
-                     "page_count":1,"calculated_cost":2,"payment_status":"Unpaid","job_status":"Pending",
-                     "created_at":"2026-12-01","deferred_reason":"  Waiting on allowance  "},
-                    {"request_id":2,"file_name":"unsafe.pdf","number_of_copies":1,"print_type":"Monochrome","paper_size":"A4",
-                     "page_count":1,"calculated_cost":2,"payment_status":"Unpaid","job_status":"Pending",
-                     "created_at":"2026-12-01","deferred_reason":"SQL error <html>500</html> at com.example.Db"}
-                ]}"""
-            } else {
-                null
-            }
-        }
-
-        repository.loadPrintHistory()
-
-        assertEquals("Waiting on allowance", repository.printHistory.first { it.id == "1" }.deferredReason)
-        assertNull(repository.printHistory.first { it.id == "2" }.deferredReason)
     }
 
     @Test

@@ -9,9 +9,6 @@ import com.example.stismartlib.data.models.PageFinding
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.data.pageListText
-import com.example.stismartlib.data.payLaterCanAcknowledge
-import com.example.stismartlib.data.payLaterHeading
-import com.example.stismartlib.data.payLaterNoticeVisible
 import com.example.stismartlib.data.printCostCentavos
 import com.example.stismartlib.data.printDueAmount
 import com.example.stismartlib.data.printPayEligible
@@ -25,7 +22,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** PRT-01 and PRT-02 row rules, copied from the web `StudentPrintingPage` and `PayLaterNotice`. */
+/** PRT-01 and PRT-02 row rules, copied from the web `StudentPrintingPage`. */
 class PrintingPaymentRulesTest {
     private fun row(
         review: String? = null,
@@ -34,15 +31,11 @@ class PrintingPaymentRulesTest {
         cost: Double = 9.5,
         balance: Double? = null,
         method: String = "Online",
-        approved: String? = null,
-        revoked: String? = null,
-        accepted: Boolean = false,
         id: String = "42",
     ) = PrintRequest(
         id = id, fileName = "a.pdf", copies = 1, printType = "Monochrome", isColored = false, note = "A4",
         totalCost = cost, amountPaid = 0.0, status = job, dateSubmitted = "2026-12-01", paymentStatus = payment,
         pricingReviewState = review, balance = balance, preferredPaymentMethod = method,
-        deferredApprovedAt = approved, deferredRevokedAt = revoked, payLaterAccepted = accepted,
     )
 
     @Test
@@ -71,25 +64,6 @@ class PrintingPaymentRulesTest {
         assertNull(printReviewHeading(row(review = "Ready")))
         assertNull(printReviewHeading(row(review = null)))
         assertNull(printReviewHeading(row(review = "Pending", job = PrintStatus.CANCELLED)))
-    }
-
-    @Test
-    fun payLaterNotice() {
-        val approved = "2026-12-01T00:00:00.000Z"
-        assertFalse(payLaterNoticeVisible(row(approved = null)))
-        assertFalse(payLaterNoticeVisible(row(approved = approved, revoked = "2026-12-02T00:00:00.000Z")))
-        assertFalse(payLaterNoticeVisible(row(approved = approved, payment = "Paid")))
-        assertFalse(payLaterNoticeVisible(row(approved = approved, job = PrintStatus.CANCELLED)))
-        assertTrue(payLaterNoticeVisible(row(approved = approved)))
-        assertTrue(payLaterNoticeVisible(row(approved = approved, payment = "Partially Paid")))
-
-        assertTrue(payLaterCanAcknowledge(row(approved = approved)))
-        assertFalse(payLaterCanAcknowledge(row(approved = approved, accepted = true)))
-        assertFalse(payLaterCanAcknowledge(row(approved = approved, job = PrintStatus.PRINTING)))
-        assertFalse(payLaterCanAcknowledge(row(approved = null)))
-
-        assertEquals("Pay-later agreement", payLaterHeading(row(accepted = true)))
-        assertEquals("Pay later is available", payLaterHeading(row(accepted = false)))
     }
 
     @Test

@@ -15,8 +15,8 @@ import com.example.stismartlib.ui.dashboard.printing.PrintAnalysisSummary
 
 // Printing payment previews (Phase 16). Fictional rows only; ids are numeric so Pay can render.
 
-/** Rows whose Pay action reads seeded options (Unpaid Ready, Partially Paid, both pay-later rows). */
-internal val PreviewPayablePrintIds = listOf(301, 302, 306, 307)
+/** Rows whose Pay action reads seeded options (Unpaid Ready and Partially Paid). */
+internal val PreviewPayablePrintIds = listOf(301, 302)
 
 private val PreviewBill = PrintBill(
     monoPages = 3, colorPages = 2, pageCount = 5, baseCentavos = 2200L, imageCentavos = 300L,
@@ -59,9 +59,6 @@ private fun previewPrintRow(
     rowVersion = 1,
 )
 
-private const val PreviewAgreedDate = "2026-12-20T00:00:00.000Z"
-private const val PreviewApprovedAt = "2026-12-08T03:00:00.000Z"
-
 /** One row per state the printing history can show. */
 internal fun previewPrintRequests(): List<PrintRequest> = listOf(
     previewPrintRow(301, "thesis-chapter-1.pdf", 12.0),
@@ -70,14 +67,6 @@ internal fun previewPrintRequests(): List<PrintRequest> = listOf(
     previewPrintRow(303, "survey-forms.pdf", 18.0, review = "Pending"),
     PreviewAwaitingRequest,
     previewPrintRow(305, "reflection-paper.pdf", 6.0).copy(preferredPaymentMethod = "Cash"),
-    previewPrintRow(306, "lab-manual.pdf", 40.0).copy(
-        balance = 40.0, deferredReason = "Allowance arrives next week.", agreedPaymentDate = PreviewAgreedDate,
-        deferredApprovedAt = PreviewApprovedAt, deferredVersion = 2,
-    ),
-    previewPrintRow(307, "case-study.pdf", 30.0).copy(
-        balance = 30.0, deferredReason = "Allowance arrives next week.", agreedPaymentDate = PreviewAgreedDate,
-        deferredApprovedAt = PreviewApprovedAt, deferredVersion = 2, payLaterAccepted = true,
-    ),
     previewPrintRow(308, "lab-report.pdf", 15.0, payment = "Paid", status = PrintStatus.COMPLETED).copy(
         amountPaid = 15.0, localPaymentId = "44444444-4444-4444-8444-444444444444",
         printReceiptId = 88, receiptNumber = "PRN-0088",

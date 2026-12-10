@@ -1,7 +1,6 @@
 package com.example.stismartlib.network
 
 import com.example.stismartlib.network.dto.AcceptPriceBody
-import com.example.stismartlib.network.dto.AcknowledgePayLaterBody
 import com.example.stismartlib.network.dto.ApiEnvelope
 import com.example.stismartlib.network.dto.AttendancePassDto
 import com.example.stismartlib.network.dto.TransactionsPageDto
@@ -264,12 +263,13 @@ interface LibraryApi {
         @Body body: PaymentCheckoutRequest,
     ): Response<ApiEnvelope<PaymentDto>>
 
-    /** Server page size is 12, so no limit parameter is sent. */
+    /** Server page size defaults to 25 on `main` (12 on older servers), so no limit parameter is sent. */
     @GET("api/v1/user/payments/transactions")
     suspend fun paymentTransactions(
         @Query("channel") channel: String,
         @Query("search") search: String,
         @Query("page") page: Int,
+        @Query("status") status: String? = null,
     ): Response<ApiEnvelope<TransactionsPageDto>>
 
     /** Served for Printing GCash payments only; reachable from the UI after the plan 16-04 production check. */
@@ -445,12 +445,6 @@ interface LibraryApi {
     suspend fun acceptPrintPrice(
         @Path("requestId") requestId: Int,
         @Body body: AcceptPriceBody,
-    ): Response<ApiEnvelope<Any>>
-
-    @POST("api/v1/printing/requests/{requestId}/pay-later/acknowledge")
-    suspend fun acknowledgePayLater(
-        @Path("requestId") requestId: Int,
-        @Body body: AcknowledgePayLaterBody,
     ): Response<ApiEnvelope<Any>>
 
     @GET("api/v1/clearance/me")

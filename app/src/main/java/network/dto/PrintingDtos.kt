@@ -139,8 +139,6 @@ data class PrintRequestDto(
     val rowVersion: Int? = null,
     @SerializedName(value = "pricing_review_state", alternate = ["pricingReviewState"])
     val pricingReviewState: String? = null,
-    @SerializedName(value = "deferred_version", alternate = ["deferredVersion"])
-    val deferredVersion: Int? = null,
     @SerializedName(value = "service_kind", alternate = ["serviceKind"])
     val serviceKind: String? = null,
     @SerializedName(value = "output_mode", alternate = ["outputMode"])
@@ -157,18 +155,6 @@ data class PrintRequestDto(
     // The server sends this one in camelCase.
     @SerializedName(value = "localPaymentId", alternate = ["local_payment_id"])
     val localPaymentId: String? = null,
-    @SerializedName(value = "deferred_reason", alternate = ["deferredReason"])
-    val deferredReason: String? = null,
-    @SerializedName(value = "agreed_payment_date", alternate = ["agreedPaymentDate"])
-    val agreedPaymentDate: String? = null,
-    @SerializedName(value = "deferred_approved_at", alternate = ["deferredApprovedAt"])
-    val deferredApprovedAt: String? = null,
-    @SerializedName(value = "deferred_acknowledged_at", alternate = ["deferredAcknowledgedAt"])
-    val deferredAcknowledgedAt: String? = null,
-    @SerializedName(value = "deferred_revoked_at", alternate = ["deferredRevokedAt"])
-    val deferredRevokedAt: String? = null,
-    @SerializedName(value = "pay_later_accepted", alternate = ["payLaterAccepted"])
-    val payLaterAccepted: Boolean? = null,
     @SerializedName(value = "print_receipt_id", alternate = ["printReceiptId"])
     val printReceiptId: Int? = null,
     @SerializedName(value = "receipt_number", alternate = ["receiptNumber"])
@@ -179,5 +165,3 @@ data class PrintRequestDto(
 
 /** Non-null members only: Gson omits null members but always writes these, so the body has exactly these keys. */
 data class AcceptPriceBody(val version: Int, val amount: String)
-
-data class AcknowledgePayLaterBody(val version: Int, val accepted: Boolean = true)

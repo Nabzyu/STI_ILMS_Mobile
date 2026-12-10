@@ -45,17 +45,6 @@ fun printReviewHeading(request: PrintRequest): String? {
     }
 }
 
-/** Web `PayLaterNotice`: shown for an approved, unrevoked agreement on a row that still owes money. */
-fun payLaterNoticeVisible(request: PrintRequest): Boolean =
-    request.deferredApprovedAt != null && request.deferredRevokedAt == null &&
-        !request.paymentStatus.equals("Paid", ignoreCase = true) && !request.isCancelled()
-
-fun payLaterCanAcknowledge(request: PrintRequest): Boolean =
-    payLaterNoticeVisible(request) && !request.payLaterAccepted && request.status == PrintStatus.PENDING
-
-fun payLaterHeading(request: PrintRequest): String =
-    if (request.payLaterAccepted) "Pay-later agreement" else "Pay later is available"
-
 fun printShowsCashNotice(request: PrintRequest): Boolean =
     printPayEligible(request) && request.preferredPaymentMethod.equals("Cash", ignoreCase = true)
 

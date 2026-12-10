@@ -16,6 +16,8 @@ import com.example.stismartlib.data.models.RefundOptions
 import com.example.stismartlib.data.models.RefundQuote
 import com.example.stismartlib.data.models.RefundRequest
 import com.example.stismartlib.data.models.TransactionFilter
+import com.example.stismartlib.data.models.TransactionMeta
+import com.example.stismartlib.data.models.TransactionSummary
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.SessionEndingCodes
@@ -30,7 +32,11 @@ import com.example.stismartlib.network.dto.WithdrawRefundBody
 import com.example.stismartlib.network.dto.RefundRequestDto
 import com.example.stismartlib.network.dto.RefundRequestOptionsDto
 import com.example.stismartlib.network.dto.TransactionDto
+import com.example.stismartlib.network.dto.TransactionSummaryDto
 import com.example.stismartlib.ui.feedback.sanitizeApiMessage
+import com.google.gson.Gson
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,6 +60,8 @@ class PaymentRepository(
     var transactionsCursor by mutableStateOf(PageCursor())
         private set
     var transactionsTotal by mutableStateOf(0)
+        private set
+    var transactionsSummary by mutableStateOf<TransactionSummary?>(null)
         private set
     var transactionsFilter by mutableStateOf(TransactionFilter())
         @JvmName("assignTransactionsFilter")
@@ -158,22 +166,28 @@ class PaymentRepository(
         auth.tracked(
             fetch = {
                 var total = 0
+                var summary: TransactionSummary? = null
                 val paged = fetchPages(upTo = pages.coerceAtLeast(1), key = { row: PaymentTransaction -> row.id }) { page ->
-                    val data = ApiClient.unwrap(ApiClient.api.paymentTransactions(wanted.channel, wanted.search, page))
+                    val statusParam = wanted.status.takeIf { it != "all" }
+                    val data = ApiClient.unwrap(
+                        ApiClient.api.paymentTransactions(wanted.channel, wanted.search, page, statusParam),
+                    )
                     total = data.pagination?.total ?: 0
+                    if (page == 1) summary = data.summary?.toTransactionSummary()
                     val rows = data.items.orEmpty().mapNotNull { it.toPaymentTransaction() }
                     rows to transactionPageCount(total, data.pagination?.limit)
                 }
-                paged to total
+                Triple(paged, total, summary)
             },
             setError = { if (generation == transactionsGeneration) transactionsError = it },
             fallback = "Transactions could not load. Try again.",
-        ) { (paged, total) ->
+        ) { (paged, total, summary) ->
             if (generation != transactionsGeneration) return@tracked
             val (rows, cursor) = paged
             transactions.replaceAllAtomically(rows)
             transactionsCursor = cursor.copy(query = wanted.key)
             transactionsTotal = total
+            transactionsSummary = summary
         }
     }
 
@@ -195,7 +209,12 @@ class PaymentRepository(
         val next = from.next()
         val generation = transactionsGeneration
         auth.tracked(
-            fetch = { ApiClient.unwrap(ApiClient.api.paymentTransactions(filter.channel, filter.search, next.page)) },
+            fetch = {
+                val statusParam = filter.status.takeIf { it != "all" }
+                ApiClient.unwrap(
+                    ApiClient.api.paymentTransactions(filter.channel, filter.search, next.page, statusParam),
+                )
+            },
             setError = { if (generation == transactionsGeneration) transactionsError = it },
             fallback = "Transactions could not load. Try again.",
         ) { data ->
@@ -399,6 +418,7 @@ class PaymentRepository(
         transactions.clear()
         transactionsCursor = PageCursor()
         transactionsTotal = 0
+        transactionsSummary = null
         transactionsFilter = TransactionFilter()
         transactionsError = null
     }
@@ -565,8 +585,93 @@ internal fun PaymentOptionsDto.toPaymentOptions(): PaymentOptions = PaymentOptio
     active = active?.takeIf { !it.paymentId.isNullOrBlank() || !it.state.isNullOrBlank() }?.toPaymentRecord(),
 )
 
+private val transactionPaymentGson = Gson()
+
+private fun JsonObject.stringOrNull(key: String): String? {
+    val el = get(key) ?: return null
+    if (el.isJsonNull || !el.isJsonPrimitive) return null
+    return runCatching { el.asString }.getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+}
+
+private fun JsonObject.intOrNull(key: String): Int? {
+    val el = get(key) ?: return null
+    if (el.isJsonNull || !el.isJsonPrimitive) return null
+    return runCatching { el.asInt }.getOrNull()
+}
+
+private fun JsonObject.boolOrFalse(key: String): Boolean {
+    val el = get(key) ?: return false
+    if (el.isJsonNull || !el.isJsonPrimitive) return false
+    return runCatching { el.asBoolean }.getOrDefault(false)
+}
+
+internal fun parseTransactionPaymentObject(element: JsonElement?): Pair<PaymentRecord?, TransactionMeta?> {
+    val obj = element?.takeIf { it.isJsonObject }?.asJsonObject ?: return null to null
+    return when {
+        obj.boolOrFalse("gcashSubmission") -> {
+            val id = obj.stringOrNull("submissionId") ?: return null to null
+            null to TransactionMeta.GcashSubmission(
+                submissionId = id,
+                reviewStatus = obj.stringOrNull("reviewStatus").orEmpty(),
+                reviewNote = sanitizeApiMessage(obj.stringOrNull("reviewNote")),
+                gcashReference = obj.stringOrNull("gcashReference"),
+            )
+        }
+        obj.boolOrFalse("mockGcashCheckout") -> {
+            val id = obj.stringOrNull("checkoutId") ?: return null to null
+            null to TransactionMeta.MockGcashCheckout(
+                checkoutId = id,
+                kind = PaymentKind.fromApi(obj.stringOrNull("kind")),
+                targetId = obj.intOrNull("targetId"),
+                status = obj.stringOrNull("status").orEmpty(),
+                gcashReference = obj.stringOrNull("gcashReference"),
+            )
+        }
+        obj.boolOrFalse("printingRefund") -> {
+            val id = obj.stringOrNull("refundId") ?: return null to null
+            null to TransactionMeta.PrintingRefund(
+                refundId = id,
+                requestId = obj.intOrNull("requestId"),
+                refundStatus = obj.stringOrNull("refundStatus").orEmpty(),
+            )
+        }
+        obj.boolOrFalse("printRequest") -> {
+            null to TransactionMeta.PrintRequest(
+                requestId = obj.intOrNull("requestId"),
+                jobStatus = obj.stringOrNull("jobStatus"),
+                paymentStatus = obj.stringOrNull("paymentStatus"),
+                preferredMethod = obj.stringOrNull("preferredMethod"),
+            )
+        }
+        obj.boolOrFalse("openCharge") -> {
+            null to TransactionMeta.OpenCharge(
+                chargeKind = PaymentKind.fromApi(obj.stringOrNull("chargeKind")),
+                targetId = obj.intOrNull("targetId"),
+                paymentStatus = obj.stringOrNull("paymentStatus"),
+            )
+        }
+        !obj.stringOrNull("paymentId").isNullOrBlank() -> {
+            val parsed = runCatching {
+                transactionPaymentGson.fromJson(obj, PaymentDto::class.java)?.toPaymentRecord()
+            }.getOrNull()
+            parsed to null
+        }
+        else -> null to null
+    }
+}
+
+internal fun TransactionSummaryDto.toTransactionSummary(): TransactionSummary = TransactionSummary(
+    totalRecords = totalRecords ?: 0,
+    paidCount = paidCount ?: 0,
+    paidCentavos = paidCentavos ?: 0L,
+    pendingCount = pendingCount ?: 0,
+    pendingCentavos = pendingCentavos ?: 0L,
+    returnedCount = returnedCount ?: 0,
+)
+
 internal fun TransactionDto.toPaymentTransaction(): PaymentTransaction? {
     val rowId = id?.takeIf { it.isNotBlank() } ?: return null
+    val (paymentRecord, meta) = parseTransactionPaymentObject(payment)
     return PaymentTransaction(
         id = rowId,
         channel = channel.orEmpty(),
@@ -580,7 +685,11 @@ internal fun TransactionDto.toPaymentTransaction(): PaymentTransaction? {
         principalCentavos = principalCentavos ?: 0L,
         feeCentavos = feeCentavos ?: 0L,
         receiptId = receiptId,
-        payment = payment?.toPaymentRecord(),
+        payment = paymentRecord,
+        receiptDeliveryId = receiptDeliveryId?.takeIf { it.isNotBlank() },
+        receiptSentAt = receiptSentAt?.takeIf { it.isNotBlank() },
+        hasStaffProofImage = hasStaffProofImage == true,
+        meta = meta,
     )
 }
 

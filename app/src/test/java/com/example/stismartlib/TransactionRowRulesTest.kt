@@ -5,6 +5,7 @@ import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTransaction
 import com.example.stismartlib.data.models.TransactionFilter
+import com.example.stismartlib.data.models.TransactionMeta
 import com.example.stismartlib.data.normalizedTransactionFilter
 import com.example.stismartlib.data.receiptPdfTarget
 import com.example.stismartlib.data.transactionFeeNote
@@ -41,12 +42,17 @@ class TransactionRowRulesTest {
     }
 
     @Test
-    fun filterKeepsKnownChannelsAndFallsBackToAll() {
+    fun filterKeepsKnownChannelsAndStatusesAndFallsBackToAll() {
         listOf("all", "Online", "Onsite").forEach {
             assertEquals(it, normalizedTransactionFilter(TransactionFilter(it, "")).channel)
         }
         assertEquals("all", normalizedTransactionFilter(TransactionFilter("online", "")).channel)
         assertEquals("all", normalizedTransactionFilter(TransactionFilter("", "")).channel)
+        listOf("all", "paid", "pending", "other").forEach {
+            assertEquals(it, normalizedTransactionFilter(TransactionFilter(status = it)).status)
+        }
+        assertEquals("all", normalizedTransactionFilter(TransactionFilter(status = "Paid")).status)
+        assertEquals("all", normalizedTransactionFilter(TransactionFilter(status = "bogus")).status)
     }
 
     @Test
@@ -89,10 +95,30 @@ class TransactionRowRulesTest {
     fun statusLabelAndSuccessFlag() {
         assertEquals("Paid", transactionStatusLabel(row(payment = payment())))
         assertEquals("Payment received", transactionStatusLabel(row(status = "Issued")))
+        assertEquals("Verified & recorded", transactionStatusLabel(row(status = "Verified")))
         assertEquals("Voided", transactionStatusLabel(row(status = "Voided")))
+        assertEquals(
+            "GCash awaiting review",
+            transactionStatusLabel(
+                row(status = "Pending").copy(
+                    meta = TransactionMeta.GcashSubmission("s1", "Pending", null, "9001234567890"),
+                ),
+            ),
+        )
+        assertEquals(
+            "Refund completed",
+            transactionStatusLabel(
+                row(kind = PaymentKind.PrintingRefund, status = "Completed").copy(
+                    meta = TransactionMeta.PrintingRefund("r1", 9, "Completed"),
+                ),
+            ),
+        )
         assertTrue(transactionStatusIsSuccess(row(status = "Issued")))
         assertTrue(transactionStatusIsSuccess(row(status = "Succeeded")))
+        assertTrue(transactionStatusIsSuccess(row(status = "Verified")))
+        assertTrue(transactionStatusIsSuccess(row(status = "Completed")))
         assertFalse(transactionStatusIsSuccess(row(status = "Active")))
+        assertFalse(transactionStatusIsSuccess(row(status = "Pending")))
     }
 
     @Test

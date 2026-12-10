@@ -6,6 +6,7 @@ enum class PaymentKind(val apiValue: String) {
     LostBook("LostBook"),
     Other("Other"),
     Printing("Printing"),
+    PrintingRefund("PrintingRefund"),
     ;
 
     companion object {
@@ -112,7 +113,54 @@ data class PaymentOptionsState(
     val error: String? = null,
 )
 
-/** One Transactions row; amounts stay centavos (D-08). [payment] is null for onsite rows. */
+/** Summary counters returned by `GET api/v1/user/payments/transactions`. */
+data class TransactionSummary(
+    val totalRecords: Int = 0,
+    val paidCount: Int = 0,
+    val paidCentavos: Long = 0L,
+    val pendingCount: Int = 0,
+    val pendingCentavos: Long = 0L,
+    val returnedCount: Int = 0,
+)
+
+/** Polymorphic metadata attached to non-gateway `transactions` rows on Dec 7–11 `main`. */
+sealed interface TransactionMeta {
+    data class GcashSubmission(
+        val submissionId: String,
+        val reviewStatus: String,
+        val reviewNote: String?,
+        val gcashReference: String?,
+    ) : TransactionMeta
+
+    data class MockGcashCheckout(
+        val checkoutId: String,
+        val kind: PaymentKind?,
+        val targetId: Int?,
+        val status: String,
+        val gcashReference: String?,
+    ) : TransactionMeta
+
+    data class PrintingRefund(
+        val refundId: String,
+        val requestId: Int?,
+        val refundStatus: String,
+    ) : TransactionMeta
+
+    data class PrintRequest(
+        val requestId: Int?,
+        val jobStatus: String?,
+        val paymentStatus: String?,
+        val preferredMethod: String?,
+    ) : TransactionMeta
+
+    data class OpenCharge(
+        val chargeKind: PaymentKind?,
+        val targetId: Int?,
+        val paymentStatus: String?,
+    ) : TransactionMeta
+}
+
+/** One Transactions row; amounts stay centavos (D-08). [payment] is null for onsite and record-only rows. */
 data class PaymentTransaction(
     val id: String,
     val channel: String,
@@ -127,11 +175,19 @@ data class PaymentTransaction(
     val feeCentavos: Long,
     val receiptId: Long?,
     val payment: PaymentRecord?,
+    val receiptDeliveryId: String? = null,
+    val receiptSentAt: String? = null,
+    val hasStaffProofImage: Boolean = false,
+    val meta: TransactionMeta? = null,
 )
 
-/** Channel ("all", "Online", "Onsite") and search text; [key] identifies the filter in a [com.example.stismartlib.data.PageCursor]. */
-data class TransactionFilter(val channel: String = "all", val search: String = "") {
-    val key: String get() = "$channel|$search"
+/** Channel ("all", "Online", "Onsite"), status ("all", "paid", "pending", "other"), and search text. */
+data class TransactionFilter(
+    val channel: String = "all",
+    val search: String = "",
+    val status: String = "all",
+) {
+    val key: String get() = "$channel|$status|$search"
 }
 
 /** Server refund quote for one amount; the device never computes fee or total. */

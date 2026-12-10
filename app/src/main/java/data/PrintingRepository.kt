@@ -14,7 +14,6 @@ import com.example.stismartlib.data.models.PrintStatus
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.AcceptPriceBody
-import com.example.stismartlib.network.dto.AcknowledgePayLaterBody
 import com.example.stismartlib.network.dto.PageFindingDto
 import com.example.stismartlib.network.dto.PrintPricingDto
 import com.example.stismartlib.network.dto.PrintQuotePricingDto
@@ -23,7 +22,6 @@ import com.example.stismartlib.network.dto.PrintRequestDto
 import com.example.stismartlib.network.dto.isTruthy
 import java.math.BigDecimal
 import java.util.UUID
-import com.example.stismartlib.ui.feedback.sanitizeApiMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -253,16 +251,6 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
         }
     }
 
-    /** Acknowledge a staff-approved pay-later agreement (D-02); the student never starts pay later. */
-    suspend fun acknowledgePayLater(request: PrintRequest) = withContext(Dispatchers.IO) {
-        val (id, version) = writeTarget(request, request.deferredVersion)
-        try {
-            ApiClient.unwrap(ApiClient.api.acknowledgePayLater(id, AcknowledgePayLaterBody(version)))
-        } finally {
-            reloadAfterWrite { loadPrintHistory() }
-        }
-    }
-
     /** Fails before any HTTP call when signed out or when the row lacks the id or version the write needs (D-00a, D-00b). */
     private fun writeTarget(request: PrintRequest, version: Int?): Pair<Int, Int> {
         if (!auth.session.isAuthenticated) throw ApiException("Sign-in is required.", httpStatus = 401)
@@ -327,7 +315,6 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             pageCount = pageCount ?: 0,
             rowVersion = rowVersion,
             pricingReviewState = pricingReviewState?.takeIf { it.isNotBlank() },
-            deferredVersion = deferredVersion,
             serviceKind = serviceKind?.takeIf { it.isNotBlank() },
             outputMode = outputMode?.takeIf { it.isNotBlank() },
             pricingSnapshot = pricingSnapshot?.toPrintBill(),
@@ -335,12 +322,6 @@ class PrintingRepository(private val auth: AuthSessionRepository) {
             balance = balance,
             preferredPaymentMethod = preferredPaymentMethod?.takeIf { it.isNotBlank() } ?: "Online",
             localPaymentId = localPaymentId?.takeIf { it.isNotBlank() },
-            deferredReason = sanitizeApiMessage(deferredReason),
-            agreedPaymentDate = agreedPaymentDate?.takeIf { it.isNotBlank() },
-            deferredApprovedAt = deferredApprovedAt?.takeIf { it.isNotBlank() },
-            deferredAcknowledgedAt = deferredAcknowledgedAt?.takeIf { it.isNotBlank() },
-            deferredRevokedAt = deferredRevokedAt?.takeIf { it.isNotBlank() },
-            payLaterAccepted = payLaterAccepted == true,
             printReceiptId = printReceiptId,
             receiptNumber = receiptNumber?.takeIf { it.isNotBlank() },
             documentsExpiredAt = documentsExpiredAt?.takeIf { it.isNotBlank() },

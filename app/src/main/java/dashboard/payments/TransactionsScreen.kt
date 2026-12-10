@@ -57,6 +57,7 @@ import com.example.stismartlib.data.formatPaymentChannelLabel
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentTransaction
 import com.example.stismartlib.data.models.TransactionFilter
+import com.example.stismartlib.data.models.TransactionMeta
 import com.example.stismartlib.data.refundReasonNoteVisible
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.data.retainSelectedDialogItem
@@ -101,7 +102,7 @@ internal fun transactionPdfFileName(reference: String): String {
 
 /** True when a chip or search narrows the list; drives the empty-state copy. */
 internal fun transactionsFiltered(filter: TransactionFilter): Boolean =
-    filter.channel != "all" || filter.search.isNotEmpty()
+    filter.channel != "all" || filter.status != "all" || filter.search.isNotEmpty()
 
 /** The repository records a user-facing message in transactionsError, so a failed load only needs swallowing here. */
 private suspend fun reloadTransactions(
@@ -212,6 +213,11 @@ fun TransactionsScreen(
             item {
                 ChannelChips(filter.channel) { channel ->
                     scope.launch { reloadTransactions(repository, filter.copy(channel = channel)) }
+                }
+            }
+            item {
+                StatusChips(filter.status) { status ->
+                    scope.launch { reloadTransactions(repository, filter.copy(status = status)) }
                 }
             }
             item {
@@ -350,6 +356,19 @@ private fun ChannelChips(selected: String, onSelect: (String) -> Unit) {
 }
 
 @Composable
+private fun StatusChips(selected: String, onSelect: (String) -> Unit) {
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ElmsPillTab("All statuses", selected == "all", { onSelect("all") })
+        ElmsPillTab("Paid", selected == "paid", { onSelect("paid") })
+        ElmsPillTab("Pending", selected == "pending", { onSelect("pending") })
+        ElmsPillTab("Returned / Other", selected == "other", { onSelect("other") })
+    }
+}
+
+@Composable
 private fun TransactionRow(
     row: PaymentTransaction,
     downloading: Boolean,
@@ -372,7 +391,7 @@ private fun TransactionRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (row.kind == PaymentKind.Printing) Lucide.Printer else Lucide.Receipt,
+                    if (row.kind == PaymentKind.Printing || row.kind == PaymentKind.PrintingRefund) Lucide.Printer else Lucide.Receipt,
                     contentDescription = null,
                     tint = linkInk(),
                     modifier = Modifier.size(20.dp),
@@ -401,6 +420,14 @@ private fun TransactionRow(
             fontSize = 18.sp,
         )
         Text(transactionFeeNote(row), color = muted, fontSize = 12.sp)
+        if (row.receiptDeliveryId != null) {
+            Spacer(modifier = Modifier.height(6.dp))
+            StatusBadge("Proof receipt sent", StatusTone.Success)
+        }
+        (row.meta as? TransactionMeta.GcashSubmission)?.reviewNote?.let { note ->
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(note, color = muted, fontSize = 13.sp)
+        }
         if (payment != null || hasReceipt) {
             Spacer(modifier = Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

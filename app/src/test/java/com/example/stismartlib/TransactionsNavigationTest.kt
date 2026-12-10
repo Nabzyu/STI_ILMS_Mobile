@@ -57,5 +57,6 @@ class TransactionsNavigationTest {
         assertFalse(transactionsFiltered(TransactionFilter()))
         assertTrue(transactionsFiltered(TransactionFilter("Online", "")))
         assertTrue(transactionsFiltered(TransactionFilter("all", "OR")))
+        assertTrue(transactionsFiltered(TransactionFilter("all", "", "paid")))
     }
 }

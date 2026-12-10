@@ -1,5 +1,7 @@
 package com.example.stismartlib.network.dto
 
+import com.google.gson.JsonElement
+
 /** Payment method advertised by `GET api/v1/user/payments/options`. */
 data class PaymentMethodDto(
     val channelCode: String? = null,
@@ -82,7 +84,21 @@ data class PaymentSyncDto(
     val failed: Int? = null,
 )
 
-/** One row of `GET api/v1/user/payments/transactions` (online and onsite payments). */
+/** Summary counters returned by `GET api/v1/user/payments/transactions`. */
+data class TransactionSummaryDto(
+    val totalRecords: Int? = null,
+    val paidCount: Int? = null,
+    val paidCentavos: Long? = null,
+    val pendingCount: Int? = null,
+    val pendingCentavos: Long? = null,
+    val returnedCount: Int? = null,
+)
+
+/**
+ * One row of `GET api/v1/user/payments/transactions` (online, onsite, GCash submission, mock checkout, refund, open charge).
+ * [payment] stays [JsonElement] so Gson accepts JSON `null` (`JsonNull`) as well as either a legacy `PaymentDto` or
+ * polymorphic metadata objects returned on `main`.
+ */
 data class TransactionDto(
     val id: String? = null,
     val channel: String? = null,
@@ -96,7 +112,10 @@ data class TransactionDto(
     val principalCentavos: Long? = null,
     val feeCentavos: Long? = null,
     val receiptId: Long? = null,
-    val payment: PaymentDto? = null,
+    val receiptDeliveryId: String? = null,
+    val receiptSentAt: String? = null,
+    val hasStaffProofImage: Boolean? = null,
+    val payment: JsonElement? = null,
 )
 
 data class TransactionsPaginationDto(
@@ -108,6 +127,7 @@ data class TransactionsPaginationDto(
 /** Response data for `GET api/v1/user/payments/transactions`. */
 data class TransactionsPageDto(
     val items: List<TransactionDto>? = null,
+    val summary: TransactionSummaryDto? = null,
     val pagination: TransactionsPaginationDto? = null,
 )
 

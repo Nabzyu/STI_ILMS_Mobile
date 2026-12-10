@@ -231,7 +231,6 @@ fun PrintingHistoryScreen(
                     footer = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             PrintReviewBlock(request, onReview = { reviewingId = request.id })
-                            PayLaterNotice(request)
                             if (printShowsCashNotice(request)) {
                                 Text(cashNoticeText(), color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
                             }

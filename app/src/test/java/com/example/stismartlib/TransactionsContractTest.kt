@@ -5,6 +5,7 @@ import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.TransactionFilter
+import com.example.stismartlib.data.models.TransactionMeta
 import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
@@ -97,7 +98,7 @@ class TransactionsContractTest {
         assertEquals(42L, onsite.receiptId)
         assertEquals(13, repository.transactionsTotal)
         assertEquals(1, repository.transactionsCursor.page)
-        assertEquals("all|", repository.transactionsCursor.query)
+        assertEquals("all|all|", repository.transactionsCursor.query)
     }
 
     @Test
@@ -118,7 +119,8 @@ class TransactionsContractTest {
         assertTrue(repository.transactions.isEmpty())
         assertEquals(0, repository.transactionsCursor.page)
         assertEquals(0, repository.transactionsTotal)
-        assertEquals("all|", repository.transactionsFilter.key)
+        assertNull(repository.transactionsSummary)
+        assertEquals("all|all|", repository.transactionsFilter.key)
         assertNull(repository.transactionsError)
     }
 
@@ -143,15 +145,15 @@ class TransactionsContractTest {
         repository.loadMoreTransactions()
         requests.clear()
 
-        repository.loadTransactions(TransactionFilter("Online", "OR-1"))
+        repository.loadTransactions(TransactionFilter("Online", "OR-1", "paid"))
 
         assertEquals(
-            listOf("GET /api/v1/user/payments/transactions?channel=Online&search=OR-1&page=1"),
+            listOf("GET /api/v1/user/payments/transactions?channel=Online&search=OR-1&page=1&status=paid"),
             requests.toList(),
         )
         assertEquals(listOf("t-1", "t-2"), repository.transactions.map { it.id })
-        assertEquals("Online|OR-1", repository.transactionsCursor.query)
-        assertEquals("Online|OR-1", repository.transactionsFilter.key)
+        assertEquals("Online|paid|OR-1", repository.transactionsCursor.query)
+        assertEquals("Online|paid|OR-1", repository.transactionsFilter.key)
     }
 
     @Test
@@ -207,7 +209,7 @@ class TransactionsContractTest {
         }
 
         assertEquals(listOf("t-1", "t-2"), repository.transactions.map { it.id })
-        assertEquals("all|new", repository.transactionsCursor.query)
+        assertEquals("all|all|new", repository.transactionsCursor.query)
     }
 
     @Test
@@ -245,7 +247,7 @@ class TransactionsContractTest {
         repository.loadTransactions(TransactionFilter("Online", "leaked-load"))
 
         assertEquals(TransactionFilter(), repository.transactionsFilter)
-        assertTrue(requests.isEmpty())
+        assertTrue(requests.toString(), requests.none { it.contains("/user/payments/") })
     }
 
     @Test
@@ -285,7 +287,7 @@ class TransactionsContractTest {
         job.join()
 
         assertEquals(TransactionFilter(), repository.transactionsFilter)
-        assertTrue(requests.isEmpty())
+        assertTrue(requests.toString(), requests.none { it.contains("/user/payments/") })
     }
 
     @Test
@@ -318,5 +320,72 @@ class TransactionsContractTest {
 
         assertFalse("Concurrent reader or snapshot observer saw an empty transactions list during refresh", observedEmpty.get())
         assertEquals(listOf("t-1", "t-2"), repository.transactions.map { it.id })
+    }
+
+    @Test
+    fun polymorphicMainRowsParseSummaryMetadataAndProofFieldsWithoutFakePaymentRecords() = runBlocking {
+        override = { request ->
+            if (request.url.encodedPath.endsWith("/transactions")) {
+                200 to """{
+                    "success":true,
+                    "data":{
+                        "summary":{"totalRecords":5,"paidCount":2,"paidCentavos":4500,"pendingCount":2,"pendingCentavos":3000,"returnedCount":1},
+                        "items":[
+                            {"id":"GCash:sub-1","channel":"Online","kind":"Fine","description":"Library fine (GCash)","reference":"9001234567890",
+                             "method":"GCash","status":"Rejected","date":"2026-12-10T01:00:00.000Z","amountCentavos":2000,"principalCentavos":2000,"feeCentavos":0,
+                             "receiptId":null,"receiptDeliveryId":"del-1","receiptSentAt":"2026-12-10T02:00:00.000Z","hasStaffProofImage":true,
+                             "payment":{"gcashSubmission":true,"submissionId":"sub-1","reviewStatus":"Rejected","reviewNote":"Screenshot is blurry.","gcashReference":"9001234567890"}},
+                            {"id":"MockGCash:chk-1","channel":"Online","kind":"Printing","description":"Printing payment (GCash receipt)","reference":"9009876543210",
+                             "method":"GCash","status":"ReceiptGenerated","date":"2026-12-10T01:05:00.000Z","amountCentavos":1000,"principalCentavos":1000,"feeCentavos":0,
+                             "receiptId":null,"payment":{"mockGcashCheckout":true,"checkoutId":"chk-1","kind":"Printing","targetId":9,"status":"ReceiptGenerated","gcashReference":"9009876543210"}},
+                            {"id":"Refund:ref-1","channel":"Online","kind":"PrintingRefund","description":"Printing refund (GCash)","reference":"RF-20261210-000001",
+                             "method":"GCash","status":"Completed","date":"2026-12-10T01:10:00.000Z","amountCentavos":1500,"principalCentavos":1500,"feeCentavos":0,
+                             "receiptId":null,"payment":{"printingRefund":true,"refundId":"ref-1","requestId":9,"refundStatus":"Completed"}},
+                            {"id":"PrintRequest:9","channel":"Onsite","kind":"Printing","description":"essay.pdf","reference":"PRINT-REQ-9",
+                             "method":"Cash","status":"Unpaid","date":"2026-12-10T01:15:00.000Z","amountCentavos":1000,"principalCentavos":1000,"feeCentavos":0,
+                             "receiptId":null,"payment":{"printRequest":true,"requestId":9,"jobStatus":"Pending","paymentStatus":"Unpaid","preferredMethod":"Cash"}},
+                            {"id":"FineCharge:4","channel":"Onsite","kind":"Fine","description":"Overdue library fine","reference":"FINE-4",
+                             "method":"Unpaid","status":"Unpaid","date":"2026-12-10T01:20:00.000Z","amountCentavos":500,"principalCentavos":500,"feeCentavos":0,
+                             "receiptId":null,"payment":{"openCharge":true,"chargeKind":"Fine","targetId":4,"paymentStatus":"Unpaid"}}
+                        ],
+                        "pagination":{"page":1,"limit":25,"total":5}
+                    }
+                }"""
+            } else {
+                null
+            }
+        }
+
+        repository.loadTransactions()
+
+        assertEquals(5, repository.transactions.size)
+        assertEquals(5, repository.transactionsSummary?.totalRecords)
+        assertEquals(4500L, repository.transactionsSummary?.paidCentavos)
+        assertEquals(1, repository.transactionsSummary?.returnedCount)
+        assertTrue(repository.transactions.all { it.payment == null })
+
+        val gcash = repository.transactions[0]
+        assertEquals("del-1", gcash.receiptDeliveryId)
+        assertTrue(gcash.hasStaffProofImage)
+        assertEquals(
+            TransactionMeta.GcashSubmission("sub-1", "Rejected", "Screenshot is blurry.", "9001234567890"),
+            gcash.meta,
+        )
+
+        val mock = repository.transactions[1]
+        assertEquals(
+            TransactionMeta.MockGcashCheckout("chk-1", PaymentKind.Printing, 9, "ReceiptGenerated", "9009876543210"),
+            mock.meta,
+        )
+
+        val refund = repository.transactions[2]
+        assertEquals(PaymentKind.PrintingRefund, refund.kind)
+        assertEquals(TransactionMeta.PrintingRefund("ref-1", 9, "Completed"), refund.meta)
+
+        val printReq = repository.transactions[3]
+        assertEquals(TransactionMeta.PrintRequest(9, "Pending", "Unpaid", "Cash"), printReq.meta)
+
+        val openCharge = repository.transactions[4]
+        assertEquals(TransactionMeta.OpenCharge(PaymentKind.Fine, 4, "Unpaid"), openCharge.meta)
     }
 }

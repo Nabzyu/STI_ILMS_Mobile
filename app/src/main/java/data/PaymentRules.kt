@@ -5,6 +5,7 @@ import com.example.stismartlib.data.models.PaymentOptions
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTransaction
 import com.example.stismartlib.data.models.TransactionFilter
+import com.example.stismartlib.data.models.TransactionMeta
 import com.example.stismartlib.ui.format.formatPeso
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -165,6 +166,7 @@ fun formatPaymentResultHeading(payment: PaymentRecord?, error: String?): String 
 /** Exact service label from web `PaymentResultPage.tsx:67, 72` (`forSubtitle = true` uses `"Printing bill"`). */
 fun formatPaymentServiceLabel(kind: PaymentKind?, forSubtitle: Boolean = false): String = when (kind) {
     PaymentKind.Printing -> if (forSubtitle) "Printing bill" else "Printing"
+    PaymentKind.PrintingRefund -> "Printing refund"
     PaymentKind.LostBook -> "Replacement charge"
     PaymentKind.Other -> "Library service"
     PaymentKind.Fine, null -> "Library fine"
@@ -217,18 +219,21 @@ suspend fun runPaymentAutoChecks(
 private const val DEFAULT_TRANSACTIONS_LIMIT = 12
 private const val MAX_TRANSACTIONS_SEARCH = 120
 private val TRANSACTION_CHANNELS = setOf("all", "Online", "Onsite")
+private val TRANSACTION_STATUS_FILTERS = setOf("all", "paid", "pending", "other")
+private val TRANSACTION_SUCCESS_STATUSES = setOf("Issued", "Succeeded", "Verified", "Completed")
 
-/** Page count for the Transactions list; at least 1, Long arithmetic, limit falls back to the server's 12. */
+/** Page count for the Transactions list; at least 1, Long arithmetic, limit falls back to 12. */
 fun transactionPageCount(total: Int?, limit: Int?): Int {
     val size = (limit?.takeIf { it > 0 } ?: DEFAULT_TRANSACTIONS_LIMIT).toLong()
     val rows = (total ?: 0).coerceAtLeast(0).toLong()
     return maxOf(1L, (rows + size - 1L) / size).toInt()
 }
 
-/** Unknown channel becomes "all"; search is cut to the web's 120-character limit and not trimmed. */
+/** Unknown channel or status becomes "all"; search is cut to the web's 120-character limit and not trimmed. */
 fun normalizedTransactionFilter(filter: TransactionFilter): TransactionFilter = TransactionFilter(
     channel = filter.channel.takeIf { it in TRANSACTION_CHANNELS } ?: "all",
     search = filter.search.take(MAX_TRANSACTIONS_SEARCH),
+    status = filter.status.takeIf { it in TRANSACTION_STATUS_FILTERS } ?: "all",
 )
 
 /** Which server PDF a receipt id or payment record maps to (D-08). */
@@ -250,7 +255,7 @@ fun receiptPdfTarget(kind: PaymentKind?, receiptId: Long?, payment: PaymentRecor
             PaymentKind.Printing -> id.takeIf { it <= Int.MAX_VALUE }?.let { ReceiptPdfTarget.PrintReceipt(it.toInt()) }
             PaymentKind.Other -> ReceiptPdfTarget.ServiceChargeReceipt(id)
             PaymentKind.Fine, PaymentKind.LostBook -> ReceiptPdfTarget.FineReceipt(id)
-            null -> null
+            PaymentKind.PrintingRefund, null -> null
         }
     }
     return if (kind == PaymentKind.Printing && payment?.state == "Succeeded" && isValidPaymentUuid(payment.paymentId)) {
@@ -268,6 +273,7 @@ fun transactionTitle(row: PaymentTransaction): String {
     if (row.payment?.localPreview != true) return row.description
     return when (row.kind) {
         PaymentKind.Printing -> "Printing payment"
+        PaymentKind.PrintingRefund -> "Printing refund"
         PaymentKind.LostBook -> "Replacement charge"
         PaymentKind.Other -> "Library service payment"
         PaymentKind.Fine -> "Library fine payment"
@@ -277,11 +283,32 @@ fun transactionTitle(row: PaymentTransaction): String {
 
 fun transactionStatusLabel(row: PaymentTransaction): String = when {
     row.payment != null -> formatPaymentStatus(row.payment)
+    row.meta is TransactionMeta.GcashSubmission -> when (row.status) {
+        "Pending" -> "GCash awaiting review"
+        "Verified" -> "Verified & recorded"
+        "Rejected" -> "Returned for correction"
+        else -> row.status
+    }
+    row.meta is TransactionMeta.MockGcashCheckout -> when (row.status) {
+        "ReceiptGenerated" -> "Receipt ready"
+        "SentToAdmin" -> "GCash awaiting review"
+        "Settled" -> "Paid"
+        else -> row.status
+    }
+    row.meta is TransactionMeta.PrintingRefund -> when (row.status) {
+        "Requested" -> "Refund requested"
+        "Approved" -> "Refund approved"
+        "Completed" -> "Refund completed"
+        "Rejected" -> "Refund rejected"
+        "Cancelled" -> "Refund cancelled"
+        else -> row.status
+    }
     row.status == "Issued" -> "Payment received"
+    row.status == "Verified" -> "Verified & recorded"
     else -> row.status
 }
 
-fun transactionStatusIsSuccess(row: PaymentTransaction): Boolean = row.status == "Issued" || row.status == "Succeeded"
+fun transactionStatusIsSuccess(row: PaymentTransaction): Boolean = row.status in TRANSACTION_SUCCESS_STATUSES
 
 fun transactionFeeNote(row: PaymentTransaction): String =
     if (row.feeCentavos > 0L) "Includes ${formatCentavos(row.feeCentavos)} transaction fee" else "No online transaction fee"

@@ -23,6 +23,7 @@ import com.example.stismartlib.data.models.PaymentTransaction
 import com.example.stismartlib.data.models.RefundOptions
 import com.example.stismartlib.data.models.RefundRequest
 import com.example.stismartlib.data.models.TransactionFilter
+import com.example.stismartlib.data.models.TransactionSummary
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintRequest
 import com.example.stismartlib.data.models.ProfileAvatar
@@ -233,8 +234,6 @@ class LibraryRepository(
 
     suspend fun acceptPrintPrice(request: PrintRequest) = printing.acceptPrice(request)
 
-    suspend fun acknowledgePayLater(request: PrintRequest) = printing.acknowledgePayLater(request)
-
     val borrowingHistory get() = lists.borrowingHistory
     val historyError: String? get() = lists.historyError
     val fines get() = lists.fines
@@ -300,6 +299,7 @@ class LibraryRepository(
     val transactions: List<PaymentTransaction> get() = payments.transactions
     val transactionsCursor: PageCursor get() = payments.transactionsCursor
     val transactionsTotal: Int get() = payments.transactionsTotal
+    val transactionsSummary: TransactionSummary? get() = payments.transactionsSummary
     val transactionsFilter: TransactionFilter get() = payments.transactionsFilter
     val transactionsError: String? get() = payments.transactionsError
 
