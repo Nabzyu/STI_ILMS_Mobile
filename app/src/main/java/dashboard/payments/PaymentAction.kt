@@ -507,7 +507,9 @@ fun PaymentActionSection(
     }
 
     val showPayButton = canStart && (activePayment == null || closed)
-    val showAnyContent = activePayment != null || showPayButton || closed || optionsState?.error != null
+    // A failed GCash options call must be visible too, or Pay looks dead with no reason given.
+    val optionsError = optionsState?.error ?: gcashState?.error
+    val showAnyContent = activePayment != null || showPayButton || closed || optionsError != null
     if (!showAnyContent) return
 
     Column(
@@ -552,7 +554,7 @@ fun PaymentActionSection(
             )
         }
 
-        optionsState?.error?.let { message ->
+        optionsError?.let { message ->
             ElmsBanner(
                 message = message,
                 tone = ElmsBannerTone.Error,
