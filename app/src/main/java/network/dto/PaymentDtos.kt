@@ -156,3 +156,18 @@ data class MoneyOutRecordDto(
     val reference: String? = null,
     val createdAt: String? = null,
 )
+
+/**
+ * Request body for `POST api/v1/user/payments/{paymentId}/refund-requests`. The server accepts exactly these
+ * five keys; no nullable members, so Gson always emits all of them and nothing else.
+ */
+data class RefundRequestBody(
+    val amount: String,
+    val reasonCode: String,
+    val reason: String,
+    val requestKey: String,
+    val expectedTotalCentavos: Long,
+)
+
+/** Request body for `POST api/v1/user/payments/refund-requests/{requestId}/withdraw` (exactly one key). */
+data class WithdrawRefundBody(val version: Int)

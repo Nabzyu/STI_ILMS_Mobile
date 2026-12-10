@@ -101,6 +101,24 @@ fun userFacingMessage(
                 "Payment provider is temporarily unavailable."
             "PAYMENT_EVIDENCE_MISMATCH" ->
                 "This payment needs library review."
+            "MONEY_OUT_SETUP_REQUIRED" ->
+                "Refunds and transfers are not enabled for this installation."
+            "REFUND_REQUEST_CONFLICT" ->
+                "This request was already used. Open the saved refund request."
+            "REFUND_REQUEST_PENDING" ->
+                "A refund request for this bill is already pending."
+            "REFUND_REQUEST_REJECTED" ->
+                "Contact the librarian about the rejected request before submitting again."
+            "REFUND_REQUEST_LIMIT" ->
+                "Contact the librarian before making more refund requests today."
+            "REFUND_QUOTE_CHANGED" ->
+                "The refundable amount changed. Review the updated total first."
+            "REFUND_REQUEST_CHANGED" ->
+                "This request changed. Refresh before continuing."
+            "REFUND_PAYMENT_UNAVAILABLE" ->
+                "Choose a confirmed online payment."
+            "PRINT_REVIEW_REQUIRED" ->
+                "This price changed. Refresh and review it again."
             in SessionEndingCodes, SESSION_IDLE_CODE ->
                 sessionEndedMessage(error.code)
             "JWT_ROLE_FORBIDDEN" ->

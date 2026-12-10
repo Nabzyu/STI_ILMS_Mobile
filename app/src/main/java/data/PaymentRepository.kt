@@ -25,6 +25,8 @@ import com.example.stismartlib.network.dto.PaymentMethodDto
 import com.example.stismartlib.network.dto.PaymentOptionsDto
 import com.example.stismartlib.network.dto.MoneyOutRecordDto
 import com.example.stismartlib.network.dto.PaymentQuoteRequest
+import com.example.stismartlib.network.dto.RefundRequestBody
+import com.example.stismartlib.network.dto.WithdrawRefundBody
 import com.example.stismartlib.network.dto.RefundRequestDto
 import com.example.stismartlib.network.dto.RefundRequestOptionsDto
 import com.example.stismartlib.network.dto.TransactionDto
@@ -229,6 +231,47 @@ class PaymentRepository(
         val normalizedAmount = amount?.trim()?.takeIf { it.isNotEmpty() }
         ApiClient.unwrap(ApiClient.api.refundOptions(paymentId, normalizedAmount)).toRefundOptions()
     }
+
+    /**
+     * Sends one refund request. The caller owns [requestKey] and reuses it across retries for the dialog's life,
+     * so the server returns the saved request instead of a duplicate (D-09); this method never generates one.
+     * [expectedTotalCentavos] is the total from the latest server quote; the device never computes it.
+     */
+    suspend fun createRefundRequest(
+        paymentId: String,
+        amount: String,
+        reasonCode: String,
+        reason: String,
+        requestKey: String,
+        expectedTotalCentavos: Long,
+    ): RefundRequest? = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        requireConfirmedPaymentId(paymentId)
+        if (!isValidPaymentUuid(requestKey)) throw ApiException("Choose a confirmed online payment.")
+        if (refundReasonLabel(reasonCode) == null) throw ApiException("Choose a refund reason.")
+        if (!refundExplanationValid(reason)) {
+            throw ApiException("Enter a refund explanation with at least 10 characters.")
+        }
+        if (amount.isBlank()) throw ApiException("Enter an amount to refund.")
+        val body = RefundRequestBody(amount.trim(), reasonCode, sanitizeRefundExplanation(reason), requestKey, expectedTotalCentavos)
+        val saved = ApiClient.unwrap(ApiClient.api.createRefundRequest(paymentId, body)).toRefundRequest()
+        reloadAfterWrite { reloadLoadedTransactions() }
+        saved
+    }
+
+    /** Withdraws a pending request; Transactions reload after success and after a version conflict (D-12). */
+    suspend fun withdrawRefundRequest(requestId: String, version: Int): RefundRequest? = withContext(Dispatchers.IO) {
+        requireAuthenticated()
+        if (!isValidPaymentUuid(requestId)) throw ApiException("Choose a confirmed online payment.")
+        try {
+            ApiClient.unwrap(ApiClient.api.withdrawRefundRequest(requestId, WithdrawRefundBody(version))).toRefundRequest()
+        } finally {
+            reloadAfterWrite { reloadLoadedTransactions() }
+        }
+    }
+
+    private suspend fun reloadLoadedTransactions() =
+        loadTransactions(transactionsFilter, pages = transactionsCursor.page.coerceAtLeast(1))
 
     suspend fun checkoutPayment(
         quoteId: String,

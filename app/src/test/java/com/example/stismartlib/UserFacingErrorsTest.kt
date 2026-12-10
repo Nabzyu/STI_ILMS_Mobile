@@ -62,4 +62,29 @@ class UserFacingErrorsTest {
             "and cannot submit borrowing, check-in, reservation, or printing transactions until the library reopens."
         assertEquals(message, userFacingMessage(ApiException(message, "LIBRARY_CLOSED_VIEW_ONLY")))
     }
+
+    @Test
+    fun refundAndPrintReviewCodesShowTheServerSentences() {
+        val expected = mapOf(
+            "MONEY_OUT_SETUP_REQUIRED" to "Refunds and transfers are not enabled for this installation.",
+            "REFUND_REQUEST_CONFLICT" to "This request was already used. Open the saved refund request.",
+            "REFUND_REQUEST_PENDING" to "A refund request for this bill is already pending.",
+            "REFUND_REQUEST_REJECTED" to "Contact the librarian about the rejected request before submitting again.",
+            "REFUND_REQUEST_LIMIT" to "Contact the librarian before making more refund requests today.",
+            "REFUND_QUOTE_CHANGED" to "The refundable amount changed. Review the updated total first.",
+            "REFUND_REQUEST_CHANGED" to "This request changed. Refresh before continuing.",
+            "REFUND_PAYMENT_UNAVAILABLE" to "Choose a confirmed online payment.",
+            "PRINT_REVIEW_REQUIRED" to "This price changed. Refresh and review it again.",
+        )
+        expected.forEach { (code, sentence) ->
+            assertEquals(code, sentence, userFacingMessage(ApiException("raw server text", code)))
+        }
+    }
+
+    @Test
+    fun unmappedRefundWindowSentencePassesThrough() {
+        val message = "The refund window has ended."
+        assertEquals(message, userFacingMessage(ApiException(message, "REFUND_REQUEST_UNAVAILABLE")))
+    }
 }
+

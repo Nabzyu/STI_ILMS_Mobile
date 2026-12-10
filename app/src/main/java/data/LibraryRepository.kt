@@ -21,6 +21,7 @@ import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PaymentTransaction
 import com.example.stismartlib.data.models.RefundOptions
+import com.example.stismartlib.data.models.RefundRequest
 import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.data.models.PrintQuote
 import com.example.stismartlib.data.models.PrintRequest
@@ -329,6 +330,19 @@ class LibraryRepository(
 
     suspend fun loadRefundOptions(paymentId: String, amount: String? = null): RefundOptions =
         payments.loadRefundOptions(paymentId, amount)
+
+    suspend fun createRefundRequest(
+        paymentId: String,
+        amount: String,
+        reasonCode: String,
+        reason: String,
+        requestKey: String,
+        expectedTotalCentavos: Long,
+    ): RefundRequest? =
+        payments.createRefundRequest(paymentId, amount, reasonCode, reason, requestKey, expectedTotalCentavos)
+
+    suspend fun withdrawRefundRequest(requestId: String, version: Int): RefundRequest? =
+        payments.withdrawRefundRequest(requestId, version)
 
     suspend fun checkoutPayment(quoteId: String, requestKey: String): PaymentRecord =
         payments.checkoutPayment(quoteId, requestKey)

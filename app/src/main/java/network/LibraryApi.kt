@@ -45,7 +45,10 @@ import com.example.stismartlib.network.dto.PaymentDto
 import com.example.stismartlib.network.dto.PaymentOptionsDto
 import com.example.stismartlib.network.dto.PaymentQuoteRequest
 import com.example.stismartlib.network.dto.PaymentSyncDto
+import com.example.stismartlib.network.dto.RefundRequestBody
+import com.example.stismartlib.network.dto.RefundRequestDto
 import com.example.stismartlib.network.dto.RefundRequestOptionsDto
+import com.example.stismartlib.network.dto.WithdrawRefundBody
 import com.example.stismartlib.network.dto.PrintPricingDto
 import com.example.stismartlib.network.dto.PrintQuoteDto
 import com.example.stismartlib.network.dto.PrintReceiptDto
@@ -279,6 +282,18 @@ interface LibraryApi {
         @Path("paymentId") paymentId: String,
         @Query("amount") amount: String? = null,
     ): Response<ApiEnvelope<RefundRequestOptionsDto>>
+
+    @POST("api/v1/user/payments/{paymentId}/refund-requests")
+    suspend fun createRefundRequest(
+        @Path("paymentId") paymentId: String,
+        @Body body: RefundRequestBody,
+    ): Response<ApiEnvelope<RefundRequestDto>>
+
+    @POST("api/v1/user/payments/refund-requests/{requestId}/withdraw")
+    suspend fun withdrawRefundRequest(
+        @Path("requestId") requestId: String,
+        @Body body: WithdrawRefundBody,
+    ): Response<ApiEnvelope<RefundRequestDto>>
 
     @POST("api/v1/user/payments/sync")
     suspend fun syncPayments(

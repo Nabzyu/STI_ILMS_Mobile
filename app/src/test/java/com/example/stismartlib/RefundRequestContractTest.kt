@@ -7,6 +7,8 @@ import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
+import com.example.stismartlib.ui.feedback.userFacingMessage
+import com.google.gson.JsonParser
 import okhttp3.Request
 import okio.Buffer
 import org.junit.After
@@ -64,8 +66,22 @@ class RefundRequestContractTest {
          "quote":{"principalCentavos":1550,"feeCentavos":15,"totalCentavos":1565}}}
     """.trimIndent()
 
+    private val requestKey = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+    private val requestId = "99999999-8888-7777-6666-555555555555"
+    private val transactionsGet = "GET /api/v1/user/payments/transactions?channel=all&search=&page=1"
+
+    private val savedRequest = """
+        {"success":true,"data":{"id":"$requestId","reference":"RR-1","version":1,"state":"PendingReview",
+         "status":"Pending review","requestedPrincipalCentavos":1550,"requestedFeeCentavos":15,
+         "reasonCode":"DUPLICATE","reason":"Printed twice by mistake"}}
+    """.trimIndent()
+
     private fun defaultReply(request: Request): Pair<Int, String> = when {
         request.url.encodedPath.endsWith("/refund-options") -> 200 to allowedOptions
+        request.url.encodedPath.endsWith("/refund-requests") || request.url.encodedPath.endsWith("/withdraw") ->
+            200 to savedRequest
+        request.url.encodedPath.endsWith("/transactions") ->
+            200 to """{"success":true,"data":{"items":[],"pagination":{"page":1,"limit":12,"total":0}}}"""
         else -> 404 to """{"success":false,"message":"Not found"}"""
     }
 
@@ -152,5 +168,141 @@ class RefundRequestContractTest {
     fun signedOutMakesZeroRequests() {
         repository.session = LibrarySession(isAuthenticated = false)
         assertRejected { repository.loadRefundOptions(paymentId) }
+    }
+
+    private suspend fun create(
+        id: String = paymentId,
+        amount: String = "15.50",
+        code: String = "DUPLICATE",
+        reason: String = "Printed twice\nby mistake",
+        key: String = requestKey,
+    ) = repository.createRefundRequest(id, amount, code, reason, key, 1565L)
+
+    private fun createBodies() = postBodies.filter { it.first.endsWith("/refund-requests") }.map { it.second }
+
+    @Test
+    fun createSendsExactlyTheFiveServerKeysAndReloadsTransactions() = runBlocking {
+        repository.loadTransactions()
+        requests.clear()
+
+        val saved = create()
+
+        assertEquals(requestId, saved?.id)
+        val body = createBodies().single()
+        val json = JsonParser.parseString(body).asJsonObject
+        assertEquals(
+            setOf("amount", "reasonCode", "reason", "requestKey", "expectedTotalCentavos"),
+            json.keySet(),
+        )
+        assertEquals("15.50", json["amount"].asString)
+        assertTrue(json["amount"].asJsonPrimitive.isString)
+        assertEquals("DUPLICATE", json["reasonCode"].asString)
+        assertEquals("Printed twice by mistake", json["reason"].asString)
+        assertEquals(requestKey, json["requestKey"].asString)
+        assertTrue(body, body.contains(""""expectedTotalCentavos":1565}"""))
+        assertEquals(
+            listOf("POST /api/v1/user/payments/$paymentId/refund-requests", transactionsGet),
+            requests.toList(),
+        )
+    }
+
+    @Test
+    fun aRetryAfterAServerErrorReusesTheSameKey() {
+        var first = true
+        override = { request ->
+            if (request.url.encodedPath.endsWith("/refund-requests") && first) {
+                first = false
+                500 to """{"success":false,"code":"SERVER_ERROR","message":"Try again."}"""
+            } else {
+                null
+            }
+        }
+        runBlocking {
+            try {
+                create()
+                fail("Expected the first create to fail")
+            } catch (_: ApiException) {
+                // expected
+            }
+            create()
+        }
+
+        val bodies = createBodies()
+        assertEquals(2, bodies.size)
+        assertEquals(bodies[0], bodies[1])
+        assertEquals(requestKey, JsonParser.parseString(bodies[1]).asJsonObject["requestKey"].asString)
+    }
+
+    @Test
+    fun createGuardsMakeZeroRequests() {
+        assertRejected { create(id = "nope") }
+        assertRejected { create(key = "nope") }
+        assertRejected { create(code = "NOPE") }
+        assertRejected { create(code = "") }
+        assertRejected { create(reason = "too short") }
+        assertRejected { create(reason = "a".repeat(501)) }
+        assertRejected { create(amount = "  ") }
+        repository.session = LibrarySession(isAuthenticated = false)
+        assertRejected { create() }
+    }
+
+    @Test
+    fun aQuoteChangedConflictRethrowsWithItsCodeAndSentence() {
+        override = { request ->
+            if (request.url.encodedPath.endsWith("/refund-requests")) {
+                409 to """{"success":false,"code":"REFUND_QUOTE_CHANGED","message":"raw"}"""
+            } else {
+                null
+            }
+        }
+        try {
+            runBlocking { create() }
+            fail("Expected an ApiException")
+        } catch (error: ApiException) {
+            assertEquals("REFUND_QUOTE_CHANGED", error.code)
+            assertEquals("The refundable amount changed. Review the updated total first.", userFacingMessage(error))
+        }
+        assertTrue(requests.toString(), requests.none { it.contains("transactions") })
+    }
+
+    @Test
+    fun withdrawSendsOnlyTheVersionAsANumberThenReloads() = runBlocking {
+        requests.clear()
+
+        repository.withdrawRefundRequest(requestId, 3)
+
+        assertEquals("""{"version":3}""", postBodies.single().second)
+        assertEquals(
+            listOf("POST /api/v1/user/payments/refund-requests/$requestId/withdraw", transactionsGet),
+            requests.toList(),
+        )
+    }
+
+    @Test
+    fun aWithdrawVersionConflictStillReloadsTransactions() {
+        override = { request ->
+            if (request.url.encodedPath.endsWith("/withdraw")) {
+                409 to """{"success":false,"code":"REFUND_REQUEST_CHANGED","message":"raw"}"""
+            } else {
+                null
+            }
+        }
+        try {
+            runBlocking { repository.withdrawRefundRequest(requestId, 3) }
+            fail("Expected an ApiException")
+        } catch (error: ApiException) {
+            assertEquals("REFUND_REQUEST_CHANGED", error.code)
+        }
+        assertEquals(
+            listOf("POST /api/v1/user/payments/refund-requests/$requestId/withdraw", transactionsGet),
+            requests.toList(),
+        )
+    }
+
+    @Test
+    fun withdrawGuardsMakeZeroRequests() {
+        assertRejected { repository.withdrawRefundRequest("nope", 1) }
+        repository.session = LibrarySession(isAuthenticated = false)
+        assertRejected { repository.withdrawRefundRequest(requestId, 1) }
     }
 }
