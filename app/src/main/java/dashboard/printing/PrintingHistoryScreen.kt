@@ -24,7 +24,16 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.composables.icons.lucide.ArrowRight
+import com.composables.icons.lucide.Lucide
+import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.PaymentTargetKey
 import com.example.stismartlib.data.models.PrintReceipt
+import com.example.stismartlib.data.orNullOnFailure
+import com.example.stismartlib.data.printPayTarget
+import com.example.stismartlib.ui.dashboard.account.loadUnpaidPaymentOptions
+import com.example.stismartlib.ui.dashboard.payments.PaymentActionSection
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
@@ -40,7 +49,11 @@ import com.example.stismartlib.ui.files.sharePdf
 import kotlinx.coroutines.launch
 
 @Composable
-fun PrintingHistoryScreen(onBack: () -> Unit) {
+fun PrintingHistoryScreen(
+    onBack: () -> Unit,
+    onOpenPaymentResult: (String) -> Unit = {},
+    onOpenTransactions: (String?) -> Unit = {},
+) {
     val repository = rememberLibraryRepository()
     val history = repository.printHistory
     val receipts = repository.printReceipts
@@ -58,8 +71,13 @@ fun PrintingHistoryScreen(onBack: () -> Unit) {
     val loadFailed = history.isEmpty() && (loadError != null || refreshError != null)
 
     LaunchedEffect(Unit) {
-        runCatching { repository.loadPrintHistory() }
-        runCatching { repository.loadPrintReceipts() }
+        loadHistoryAndReceipts(repository)
+    }
+
+    // Options load for eligible rows only, four at a time, and rerun when the set of payable rows changes (D-00c).
+    val payTargetIds = history.toList().mapNotNull(::printPayTarget)
+    LaunchedEffect(repository.session.accountId, payTargetIds) {
+        loadUnpaidPaymentOptions(repository, payTargetIds.map { PaymentTargetKey(PaymentKind.Printing, it) })
     }
 
     selectedReceipt?.let { receipt ->
@@ -113,8 +131,8 @@ fun PrintingHistoryScreen(onBack: () -> Unit) {
 
     ElmsPullRefresh(
         onRefresh = {
-            repository.loadPrintHistory()
-            runCatching { repository.loadPrintReceipts() }
+            repository.refreshPrintHistory()
+            orNullOnFailure { repository.loadPrintReceipts() }
         },
         onRefreshError = { refreshError = it },
     ) {
@@ -163,6 +181,33 @@ fun PrintingHistoryScreen(onBack: () -> Unit) {
                     request = request,
                     footer = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            printPayTarget(request)?.let { targetId ->
+                                PaymentActionSection(
+                                    kind = PaymentKind.Printing,
+                                    targetId = targetId,
+                                    title = request.fileName,
+                                    allowNew = true,
+                                    onOpenPaymentResult = onOpenPaymentResult,
+                                )
+                            }
+                            request.localPaymentId?.let { paymentId ->
+                                PortalButton(
+                                    text = "View payment",
+                                    onClick = { onOpenPaymentResult(paymentId) },
+                                    variant = PortalButtonVariant.Secondary,
+                                    leadingIcon = Lucide.ArrowRight,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
+                            if (request.printReceiptId != null) {
+                                PortalButton(
+                                    text = "View transaction",
+                                    onClick = { onOpenTransactions(request.receiptNumber) },
+                                    variant = PortalButtonVariant.Secondary,
+                                    leadingIcon = Lucide.ArrowRight,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                             PortalButton(
                                 text = if (downloadingId == invoiceKey) "Preparing…" else "Share invoice PDF",
                                 variant = PortalButtonVariant.Secondary,
@@ -265,4 +310,10 @@ fun PrintingHistoryScreen(onBack: () -> Unit) {
         }
     }
     }
+}
+
+/** Sync then load history (web order, D-04), then receipts. Failures surface through the repository error fields. */
+private suspend fun loadHistoryAndReceipts(repository: LibraryRepository) {
+    orNullOnFailure { repository.refreshPrintHistory() }
+    orNullOnFailure { repository.loadPrintReceipts() }
 }

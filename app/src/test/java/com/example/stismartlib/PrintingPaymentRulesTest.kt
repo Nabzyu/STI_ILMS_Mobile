@@ -12,6 +12,7 @@ import com.example.stismartlib.data.payLaterNoticeVisible
 import com.example.stismartlib.data.printCostCentavos
 import com.example.stismartlib.data.printDueAmount
 import com.example.stismartlib.data.printPayEligible
+import com.example.stismartlib.data.printPayTarget
 import com.example.stismartlib.data.printPayTargetId
 import com.example.stismartlib.data.printReviewHeading
 import com.example.stismartlib.data.printShowsCashNotice
@@ -128,5 +129,14 @@ class PrintingPaymentRulesTest {
         assertEquals("12.50", acceptPriceAmountParam(row(cost = 12.5)))
         assertEquals("100.00", acceptPriceAmountParam(row(cost = 100.0)))
         assertTrue(Regex("^\\d+(\\.\\d{1,2})?$").matches(acceptPriceAmountParam(row(cost = 1234.5))))
+    }
+
+    @Test
+    fun payTargetNeedsEligibleNumericOnlineRow() {
+        assertEquals(42, printPayTarget(row()))
+        assertNull(printPayTarget(row(method = "Cash")))
+        assertNull(printPayTarget(row(review = "Pending")))
+        assertNull(printPayTarget(row(id = "preview-1")))
+        assertNull(printPayTarget(row(payment = "Paid")))
     }
 }

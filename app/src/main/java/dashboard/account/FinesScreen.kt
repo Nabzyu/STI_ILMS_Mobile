@@ -501,7 +501,7 @@ internal fun unpaidPaymentTargetSnapshots(
     }
 }.distinct()
 
-private suspend fun loadUnpaidPaymentOptions(
+internal suspend fun loadUnpaidPaymentOptions(
     repository: LibraryRepository,
     targets: List<PaymentTargetKey>,
 ) {

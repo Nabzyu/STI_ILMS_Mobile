@@ -69,6 +69,7 @@ import androidx.navigation.navArgument
 import com.example.stismartlib.R
 import com.example.stismartlib.data.LiveRefresh
 import com.example.stismartlib.data.rememberLibraryRepository
+import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.data.models.UserType
 import com.example.stismartlib.ui.components.ElmsCountBadge
 import com.example.stismartlib.ui.components.ShapeXl
@@ -711,7 +712,11 @@ fun DashboardScreen(
                         )
                     }
                     composable(DashboardRoute.PrintingHistory.route) {
-                        PrintingHistoryScreen(onBack = { dashboardNavController.popBackStack() })
+                        PrintingHistoryScreen(
+                            onBack = { dashboardNavController.popBackStack() },
+                            onOpenPaymentResult = { id -> dashboardNavController.navigate(DashboardRoute.PaymentResult.create(id)) },
+                            onOpenTransactions = { search -> repository.setTransactionsFilter(TransactionFilter(search = search.orEmpty())); dashboardNavController.openStackedRoute(DashboardRoute.Transactions.route) },
+                        )
                     }
                     composable(DashboardRoute.Fines.route) {
                         FinesScreen(

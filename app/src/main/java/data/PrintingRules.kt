@@ -61,6 +61,10 @@ fun printShowsCashNotice(request: PrintRequest): Boolean =
 /** The payment target id for a row; ids that are not positive integers (previews) cannot be paid. */
 fun printPayTargetId(request: PrintRequest): Int? = request.id.toIntOrNull()?.takeIf { it > 0 }
 
+/** The id the Pay action targets: eligible rows with a numeric id and no Cash preference notice (D-04, D-00c). */
+fun printPayTarget(request: PrintRequest): Int? =
+    if (printPayEligible(request) && !printShowsCashNotice(request)) printPayTargetId(request) else null
+
 /** Page numbers matching [flag] in server order, or "None" (web `PrintAnalysisSummary`). */
 fun pageListText(pages: List<PageFinding>, flag: (PageFinding) -> Boolean): String =
     pages.filter(flag).joinToString(", ") { it.page.toString() }.ifEmpty { "None" }
