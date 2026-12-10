@@ -2,18 +2,18 @@
 gsd_state_version: "1.0"
 current_phase: 15
 current_phase_name: Online Payments
-current_plan: 8
+current_plan: 2
 status: executing
-stopped_at: Phase 17 context gathered
-last_updated: "2026-12-10T02:20:28.924Z"
+stopped_at: Completed 15-01-PLAN.md
+last_updated: "2026-12-10T02:33:27.373Z"
 last_activity: 2026-12-10
-last_activity_desc: Phase 13 execution resumed (wave continue)
-state_head: 5722ab79929920525543a725cdcee5e755a51447
+last_activity_desc: Phase 15 execution started
+state_head: 1071c324d2ef798c04ecd40d8c700aea114a0804
 progress:
   total_phases: 17
   completed_phases: 6
-  total_plans: 76
-  completed_plans: 69
+  total_plans: 79
+  completed_plans: 70
   percent: 35
 ---
 
@@ -24,16 +24,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-11-12)
 
 **Core value:** A student can sign in, see their own library data and borrow books reliably, with one account's data never leaking to another and the session token never left unprotected.
-**Current focus:** Phase 13 — Screen Content and Live Status Parity
+**Current focus:** Phase 15 — Online Payments
 
 ## Current Position
 
-Current Plan: 8
+Current Plan: 2
 Total Plans in Phase: 5
-Phase: 15 (Online Payments) — READY TO EXECUTE
-Plan: 8 of 8
+Phase: 15 (Online Payments) — EXECUTING
+Plan: 2 of 5
 Status: Ready to execute
-Last activity: 2026-12-10 — Phase 13 execution resumed (wave continue)
+Last activity: 2026-12-10 — Phase 15 execution started
 
 Progress: [████░░░░░░] 35%
 
@@ -117,6 +117,7 @@ Progress: [████░░░░░░] 35%
 | Phase 13 P06 | 40min | 3 tasks | 12 files |
 | Phase 13 P07 | 50min | 3 tasks | 17 files |
 | Phase 13 P08 | 45min | 3 tasks | 7 files |
+| Phase 15 P01 | 6min | 2 tasks | 10 files |
 
 ## Accumulated Context
 
@@ -189,6 +190,7 @@ Recent decisions affecting current work:
 - [Phase 13]: 13-07: recommendations banner uses the web's longer wording (borrowBlockBanner); map link label follows the web but always opens the in-app floor plan
 - [Phase 13]: 13-07: old dashboard summary path deleted; occupancyPercent stays in data/DashboardSummary.kt
 - [Phase 13]: 13-08: drawer lists the same items for students and faculty (D-11); order, labels and sections kept; Transactions waits for Phase 16
+- [Phase 15]: 15-01: pinned androidx.browser:browser:1.9.0 (pure Java, avoids Kotlin 2.1.20 metadata mismatch), omitted demoAccounts from PaymentOptionsDto, corrected service-charge receipt PDF route to api/v1/user/service-charges/receipts/{receiptId}/pdf, and hardened validateProviderCheckoutUrl against degenerate authority/fragment URIs
 
 ### Roadmap Evolution
 
@@ -236,6 +238,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-12-10T01:59:44.325Z
-Stopped at: Phase 17 context gathered
-Resume file: .planning/phases/17-floor-plan-map/17-CONTEXT.md
+Last session: 2026-12-10T02:33:25.579Z
+Stopped at: Completed 15-01-PLAN.md
+Resume file: None

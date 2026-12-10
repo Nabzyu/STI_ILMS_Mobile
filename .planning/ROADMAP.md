@@ -203,9 +203,9 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 12. Account and Sign-in Parity | 3/4 | In Progress | - |
 | 13. Screen Content and Live Status Parity | 8/8 | In Progress | - |
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
-| 15. Online Payments | 0/5 | Planned | - |
+| 15. Online Payments | 1/5 | In Progress | - |
 | 16. Printing Payment, Transactions and Refunds | 0/TBD | Not started | - |
-| 17. Floor Plan Map | 0/TBD | Not started | - |
+| 17. Floor Plan Map | 0/3 | Planned | - |
 
 ### Phase 7: Mobile Session Refresh Token
 
@@ -404,11 +404,11 @@ Plans:
   3. Pay opens the web's checkout (GCash or the online gateway) in a Custom Tab, never in a WebView, and the app never asks for card or wallet details
   4. Back in the app, the student sees paid, pending, failed or expired as read from the server, never from the redirect alone. A completed payment updates fines and printing without a manual refresh, and tapping Pay again or retrying never creates a second payment for the same charge
   5. Every payment check runs against the fake server and the gateway's test mode only. The app work never opens a real payment against production; any real payment on production is Ethan's own call on a device
-**Plans**: 5 plans
+**Plans**: 1/5 plans executed
 
 Plans:
 **Wave 1**
-- [ ] 15-01-PLAN.md — Payment foundation: `androidx.browser:browser:1.9.0`, payment DTOs/API/models, Fine & ServiceCharge extensions, pure `PaymentRules` (URL allowlist, centavo math, checkout branching, eligibility), Wave 0 unit tests (PAY-01, PAY-02, PAY-07)
+- [x] 15-01-PLAN.md — Payment foundation: `androidx.browser:browser:1.9.0`, payment DTOs/API/models, Fine & ServiceCharge extensions, pure `PaymentRules` (URL allowlist, centavo math, checkout branching, eligibility), Wave 0 unit tests (PAY-01, PAY-02, PAY-07)
 
 **Wave 2** *(blocked on Wave 1 completion)*
 - [ ] 15-02-PLAN.md — `PaymentRepository` behind `LibraryRepository`, 5-list parallel `reloadAfterWrite`, 18 payment error codes, `DashboardListsRepository` mappers & receipt PDFs, `LogoutClearsStateTest` + `LibraryRepositoryFacadeTest` + `PaymentRepositoryContractTest` (PAY-01, PAY-02, PAY-03, PAY-05, PAY-07)
@@ -445,5 +445,13 @@ Plans:
   2. The floor plan screen shows the same floor image as the web, readable on a phone in light and dark theme
   3. "View location" on a book opens the floor plan with that book's shelf highlighted, as the web's `ViewLocationButton` does
   4. A book with no coordinates falls back to today's text location, with no empty or broken map
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+**Wave 1**
+- [ ] 17-01-PLAN.md — Tracer zoom toolbar (Zoom in, Zoom out, Reset view) on shared clamped zoom state, dark-only `LightSurface` backing, 2048 px decode cap, tested `shelfText` fallback (MAP-01, MAP-02)
+- [ ] 17-02-PLAN.md — Read-only checks D-03 (a) server source and (b) SELECT-only SQL in `17-CHECKS.md` with the stop rule, and the untracked FOR-JOHN coordinates note (MAP-01, MAP-02)
+
+**Wave 2** *(blocked on Wave 1 completion)*
+- [ ] 17-03-PLAN.md — PreviewActivity renders in light, dark, 1.3x and API 26, Ethan signs in, production smoke test D-03 (c), teardown, validation sign-off (MAP-01, MAP-02)
 **UI hint**: yes
