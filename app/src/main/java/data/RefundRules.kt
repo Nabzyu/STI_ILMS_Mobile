@@ -1,5 +1,8 @@
 package com.example.stismartlib.data
 
+import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.data.models.RefundRequest
+
 /** Refund reason codes and labels from web `RefundRequestDialog.tsx`, in the web's order. */
 val REFUND_REASONS: List<Pair<String, String>> = listOf(
     "REQUESTED_BY_CUSTOMER" to "Cancel unstarted printing / requested cancellation",
@@ -71,3 +74,10 @@ fun moneyOutKeepsPaymentApplied(state: String): Boolean = state == "Processing" 
 /** Step 1 subtitle: the payment description (or "Library payment") and its short PAY- code. */
 fun refundPaymentSubtitle(description: String?, paymentId: String): String =
     "${description?.takeIf { it.isNotBlank() } ?: "Library payment"} · PAY-${paymentId.take(8).uppercase()}"
+
+/** Only a request still waiting for the librarian can be withdrawn. */
+fun refundCanWithdraw(request: RefundRequest): Boolean = request.state == "PendingReview"
+
+/** The "why not refundable" note shows for a succeeded payment the server will not refund. */
+fun refundReasonNoteVisible(payment: PaymentRecord): Boolean =
+    payment.state == "Succeeded" && !payment.refundRequestAllowed && !payment.refundRequestReason.isNullOrBlank()

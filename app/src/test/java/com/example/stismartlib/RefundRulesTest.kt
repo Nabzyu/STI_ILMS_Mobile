@@ -7,10 +7,13 @@ import com.example.stismartlib.data.canReviewRefund
 import com.example.stismartlib.data.formatPaymentStatus
 import com.example.stismartlib.data.models.MoneyOutRecord
 import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.data.models.RefundRequest
 import com.example.stismartlib.data.moneyOutKeepsPaymentApplied
 import com.example.stismartlib.data.moneyOutStatusLabel
 import com.example.stismartlib.data.refundAmountError
 import com.example.stismartlib.data.refundAmountParam
+import com.example.stismartlib.data.refundCanWithdraw
+import com.example.stismartlib.data.refundReasonNoteVisible
 import com.example.stismartlib.data.refundDecisionNote
 import com.example.stismartlib.data.refundExplanationValid
 import com.example.stismartlib.data.refundMinimumNote
@@ -174,5 +177,23 @@ class RefundRulesTest {
         assertEquals("Printing request #42 · PAY-1A2B3C4D", refundPaymentSubtitle("Printing request #42", id))
         assertEquals("Library payment · PAY-1A2B3C4D", refundPaymentSubtitle("  ", id))
         assertEquals("Library payment · PAY-1A2B3C4D", refundPaymentSubtitle(null, id))
+    }
+
+    private fun request(state: String) = RefundRequest("id", "RR-1", 1, state, state, null, 100L, null, "OTHER", "reason", null)
+
+    @Test
+    fun onlyPendingReviewCanBeWithdrawn() {
+        assertTrue(refundCanWithdraw(request("PendingReview")))
+        listOf("Approved", "Rejected", "Withdrawn", "").forEach { assertFalse(it, refundCanWithdraw(request(it))) }
+    }
+
+    @Test
+    fun notRefundableNoteShowsOnlyForSucceededPaymentsWithAReason() {
+        val base = PaymentRecord(paymentId = "p", state = "Succeeded", refundRequestAllowed = false, refundRequestReason = "Window ended.")
+        assertTrue(refundReasonNoteVisible(base))
+        assertFalse(refundReasonNoteVisible(base.copy(refundRequestAllowed = true)))
+        assertFalse(refundReasonNoteVisible(base.copy(refundRequestReason = null)))
+        assertFalse(refundReasonNoteVisible(base.copy(refundRequestReason = "  ")))
+        assertFalse(refundReasonNoteVisible(base.copy(state = "Pending")))
     }
 }

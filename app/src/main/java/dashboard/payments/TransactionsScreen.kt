@@ -55,6 +55,7 @@ import com.example.stismartlib.data.formatPaymentChannelLabel
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentTransaction
 import com.example.stismartlib.data.models.TransactionFilter
+import com.example.stismartlib.data.refundReasonNoteVisible
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.data.transactionFeeNote
 import com.example.stismartlib.data.transactionReceiptTarget
@@ -424,6 +425,16 @@ private fun TransactionRow(
         if (error != null) {
             Spacer(modifier = Modifier.height(8.dp))
             Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+        }
+        if (payment != null) {
+            if (refundReasonNoteVisible(payment)) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(payment.refundRequestReason.orEmpty(), color = muted, fontSize = 13.sp)
+            }
+            if (payment.refundRequests.isNotEmpty() || payment.refunds.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                RefundRequestHistory(payment)
+            }
         }
     }
 }
