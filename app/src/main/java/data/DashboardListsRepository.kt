@@ -18,6 +18,8 @@ import com.example.stismartlib.data.models.ClearanceOverride
 import com.example.stismartlib.data.models.ClearanceSchedule
 import com.example.stismartlib.data.models.ClearanceStanding
 import com.example.stismartlib.data.models.ClearanceWindow
+import com.example.stismartlib.data.models.CustomSettlementOption
+import com.example.stismartlib.data.models.LostBookPolicy
 import com.example.stismartlib.data.models.FineReceipt
 import com.example.stismartlib.data.models.FineRecord
 import com.example.stismartlib.data.models.FineStatus
@@ -41,6 +43,7 @@ import com.example.stismartlib.network.dto.BorrowingSummaryDto
 import com.example.stismartlib.network.dto.CancelBorrowRequestDto
 import com.example.stismartlib.network.dto.ClearanceLostBookDto
 import com.example.stismartlib.network.dto.ClearanceRecordDto
+import com.example.stismartlib.network.dto.LostBookPolicyDto
 import com.example.stismartlib.network.dto.FineObligationDto
 import com.example.stismartlib.network.dto.FineReceiptDto
 import com.example.stismartlib.network.dto.InLibraryUseDto
@@ -97,6 +100,8 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
     var attendancePass by mutableStateOf<AttendancePass?>(null)
         private set
     var clearance by mutableStateOf<ClearanceStanding?>(null)
+        private set
+    var lostBookPolicy by mutableStateOf<LostBookPolicy?>(null)
         private set
     var isClearanceLoading by mutableStateOf(false)
         private set
@@ -501,6 +506,21 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         }
     }
 
+    /** Loads read-only lost-book rules (`GET api/v1/clearance/lost-book-policy`); failures stay silent so clearance always renders. */
+    suspend fun loadLostBookPolicy() = withContext(Dispatchers.IO) {
+        if (!auth.session.isAuthenticated) return@withContext
+        try {
+            auth.tracked(
+                fetch = { ApiClient.unwrap(ApiClient.api.lostBookPolicy()).toLostBookPolicy() },
+                fallback = "Unable to load lost-book rules.",
+            ) { lostBookPolicy = it }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // Optional policy card stays hidden when route is absent or unreachable.
+        }
+    }
+
     suspend fun loadAttendancePass() = withContext(Dispatchers.IO) {
         auth.tracked(
             fetch = {
@@ -561,6 +581,7 @@ class DashboardListsRepository(private val auth: AuthSessionRepository) {
         notificationsError = null
         attendancePass = null
         clearance = null
+        lostBookPolicy = null
         clearanceError = null
         isClearanceLoading = false
     }
@@ -663,6 +684,10 @@ internal fun ClearanceRecordDto.toClearanceStanding(now: Instant = Instant.now()
                 resolution.equals("Book Price", ignoreCase = true)) &&
             it.paymentStatus.equals("Unpaid", ignoreCase = true)
     }
+    val pendingReplacements = lost.filter {
+        it.status.equals("Confirmed", ignoreCase = true) &&
+            lostBookResolution(it).equals("Awaiting Replacement", ignoreCase = true)
+    }
     val mappedSchedule = schedule?.let { dto ->
         ClearanceSchedule(
             group = dto.group?.takeIf { it.isNotBlank() },
@@ -742,6 +767,17 @@ internal fun ClearanceRecordDto.toClearanceStanding(now: Instant = Instant.now()
                 replacementCharge = item.replacementCharge ?: 0.0,
                 paymentStatus = item.paymentStatus.orEmpty(),
                 verifiedAt = item.verifiedAt?.takeIf { it.isNotBlank() },
+                replacementDueAt = item.replacementDueAt?.takeIf { it.isNotBlank() },
+            )
+        },
+        pendingReplacements = pendingReplacements.map { item ->
+            ClearanceLostBookItem(
+                title = item.title.orEmpty().ifBlank { "Lost item" },
+                status = item.status.orEmpty(),
+                replacementCharge = item.replacementCharge ?: 0.0,
+                paymentStatus = item.paymentStatus.orEmpty(),
+                verifiedAt = item.verifiedAt?.takeIf { it.isNotBlank() },
+                replacementDueAt = item.replacementDueAt?.takeIf { it.isNotBlank() },
             )
         },
         activeOverrideReason = activeOverride?.reason,
@@ -752,3 +788,24 @@ internal fun ClearanceRecordDto.toClearanceStanding(now: Instant = Instant.now()
         },
     )
 }
+
+internal fun LostBookPolicyDto.toLostBookPolicy(): LostBookPolicy = LostBookPolicy(
+    allowReplaceCopy = allowReplaceCopy != false,
+    allowPayBookPrice = allowPayBookPrice != false,
+    requireSameTitleEdition = requireSameTitleEdition != false,
+    replacementDeadlineDays = replacementDeadlineDays?.takeIf { it > 0 },
+    allowSupplierQuotationFallback = allowSupplierQuotationFallback != false,
+    borrowerInstructions = sanitizeApiMessage(borrowerInstructions),
+    customSettlementOptions = customSettlementOptions.orEmpty().mapNotNull { opt ->
+        val id = opt.id?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        val label = sanitizeApiMessage(opt.label) ?: return@mapNotNull null
+        if (opt.enabled == false) return@mapNotNull null
+        CustomSettlementOption(
+            id = id,
+            label = label,
+            description = sanitizeApiMessage(opt.description),
+            enabled = true,
+        )
+    },
+    updatedAt = updatedAt?.takeIf { it.isNotBlank() },
+)

@@ -11,6 +11,7 @@ import com.example.stismartlib.data.models.BorrowingScheduleDates
 import com.example.stismartlib.data.models.BorrowingSummary
 import com.example.stismartlib.data.models.CatalogViewer
 import com.example.stismartlib.data.models.ClearanceStanding
+import com.example.stismartlib.data.models.LostBookPolicy
 import com.example.stismartlib.data.models.FineSummary
 import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.LibrarySession
@@ -281,6 +282,7 @@ class LibraryRepository(
     val notificationsError: String? get() = lists.notificationsError
     val attendancePass: AttendancePass? get() = lists.attendancePass
     val clearance: ClearanceStanding? get() = lists.clearance
+    val lostBookPolicy: LostBookPolicy? get() = lists.lostBookPolicy
     val isClearanceLoading: Boolean get() = lists.isClearanceLoading
     val clearanceError: String? get() = lists.clearanceError
 
@@ -506,6 +508,8 @@ class LibraryRepository(
     suspend fun reloadAfterRenewal() = lists.reloadAfterRenewal()
 
     suspend fun loadClearance() = lists.loadClearance()
+
+    suspend fun loadLostBookPolicy() = lists.loadLostBookPolicy()
 
     suspend fun loadAttendancePass() = lists.loadAttendancePass()
 

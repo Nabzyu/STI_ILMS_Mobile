@@ -501,6 +501,7 @@ data class ClearanceStanding(
     val loans: List<ClearanceLoanItem> = emptyList(),
     val fines: List<ClearanceFineItem> = emptyList(),
     val lostBooks: List<ClearanceLostBookItem> = emptyList(),
+    val pendingReplacements: List<ClearanceLostBookItem> = emptyList(),
     val activeOverrideReason: String? = null,
     val activeOverride: ClearanceOverride? = null,
     val schedule: ClearanceSchedule? = null,
@@ -537,6 +538,27 @@ data class ClearanceLostBookItem(
     val replacementCharge: Double,
     val paymentStatus: String,
     val verifiedAt: String? = null,
+    val replacementDueAt: String? = null,
+)
+
+/** One enabled custom lost-book settlement option (`main` migration 095). */
+data class CustomSettlementOption(
+    val id: String,
+    val label: String,
+    val description: String? = null,
+    val enabled: Boolean = true,
+)
+
+/** Live library lost-book policy (`GET api/v1/clearance/lost-book-policy`). */
+data class LostBookPolicy(
+    val allowReplaceCopy: Boolean = true,
+    val allowPayBookPrice: Boolean = true,
+    val requireSameTitleEdition: Boolean = true,
+    val replacementDeadlineDays: Int? = null,
+    val allowSupplierQuotationFallback: Boolean = true,
+    val borrowerInstructions: String? = null,
+    val customSettlementOptions: List<CustomSettlementOption> = emptyList(),
+    val updatedAt: String? = null,
 )
 
 enum class PrintStatus(val label: String) {

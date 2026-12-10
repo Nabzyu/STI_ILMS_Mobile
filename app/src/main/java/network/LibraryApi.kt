@@ -34,6 +34,7 @@ import com.example.stismartlib.network.dto.RenewalDecisionDto
 import com.example.stismartlib.network.dto.RenewalPreflightDto
 import com.example.stismartlib.network.dto.RenewalRequestDto
 import com.example.stismartlib.network.dto.ClearanceRecordDto
+import com.example.stismartlib.network.dto.LostBookPolicyDto
 import com.example.stismartlib.network.dto.RefreshRequest
 import com.example.stismartlib.network.dto.ChangePasswordData
 import com.example.stismartlib.network.dto.ChangePasswordRequest
@@ -545,6 +546,9 @@ interface LibraryApi {
 
     @GET("api/v1/clearance/me")
     suspend fun clearanceMe(): Response<ApiEnvelope<ClearanceRecordDto>>
+
+    @GET("api/v1/clearance/lost-book-policy")
+    suspend fun lostBookPolicy(): Response<ApiEnvelope<LostBookPolicyDto>>
 
     @POST("api/v1/clearance/lost-books/{transactionId}/report")
     suspend fun reportLostBook(

@@ -96,6 +96,10 @@ data class ClearanceLostBookDto(
     val verifiedAt: String? = null,
     @SerializedName(value = "charge_resolution", alternate = ["chargeResolution"])
     val chargeResolution: String? = null,
+    @SerializedName(value = "replacement_due_at", alternate = ["replacementDueAt"])
+    val replacementDueAt: String? = null,
+    @SerializedName(value = "replacement_deadline_days", alternate = ["replacementDeadlineDays"])
+    val replacementDeadlineDays: Int? = null,
 )
 
 data class ClearanceOverrideDto(
@@ -133,4 +137,24 @@ data class ClearanceScheduleDto(
     val windows: List<ClearanceWindowDto>? = null,
     val selected: ClearanceWindowDto? = null,
     val version: Int? = null,
+)
+
+/** One Librarian-configured custom lost-book settlement option (`main` migration 095). */
+data class CustomSettlementOptionDto(
+    val id: String? = null,
+    val label: String? = null,
+    val description: String? = null,
+    val enabled: Boolean? = null,
+)
+
+/** Read-only lost-book rules returned by `GET api/v1/clearance/lost-book-policy` (`main` migrations 093 & 095). */
+data class LostBookPolicyDto(
+    val allowReplaceCopy: Boolean? = null,
+    val allowPayBookPrice: Boolean? = null,
+    val requireSameTitleEdition: Boolean? = null,
+    val replacementDeadlineDays: Int? = null,
+    val allowSupplierQuotationFallback: Boolean? = null,
+    val borrowerInstructions: String? = null,
+    val customSettlementOptions: List<CustomSettlementOptionDto>? = null,
+    val updatedAt: String? = null,
 )

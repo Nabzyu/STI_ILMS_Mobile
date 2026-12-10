@@ -88,10 +88,14 @@ fun ClearanceScreen(
         } catch (_: Exception) {
             // repository.clearanceError already captures load errors
         }
+        repository.loadLostBookPolicy()
     }
 
     ElmsPullRefresh(
-        onRefresh = { repository.loadClearance() },
+        onRefresh = {
+            repository.loadClearance()
+            repository.loadLostBookPolicy()
+        },
         onRefreshError = { refreshError = it },
     ) {
         LazyColumn(
@@ -549,6 +553,101 @@ fun ClearanceScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                    }
+                }
+                if (standing.pendingReplacements.isNotEmpty()) {
+                    item {
+                        ElmsSectionCard {
+                            Text(
+                                text = "Replacement copy pending",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                standing.pendingReplacements.forEach { item ->
+                                    val deadlineSuffix = item.replacementDueAt?.let {
+                                        " (target deadline: ${formatDateOrDash(it)})."
+                                    } ?: "."
+                                    Text(
+                                        text = "${item.title} — bring a replacement copy to the library desk to complete clearance$deadlineSuffix",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+                repository.lostBookPolicy?.let { policy ->
+                    item {
+                        ElmsSectionCard {
+                            Row(
+                                verticalAlignment = Alignment.Top,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Lucide.ShieldAlert,
+                                    contentDescription = null,
+                                    tint = linkInk(),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(
+                                        text = "Lost-book rules",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                    if (policy.allowReplaceCopy) {
+                                        val editionNote = if (policy.requireSameTitleEdition) {
+                                            " (same title and edition required)"
+                                        } else {
+                                            ""
+                                        }
+                                        val deadlineNote = policy.replacementDeadlineDays?.let { days ->
+                                            " within $days ${if (days == 1) "day" else "days"} of confirmation"
+                                        }.orEmpty()
+                                        Text(
+                                            text = "• Replace the lost book with a physical copy$editionNote$deadlineNote.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    if (policy.allowPayBookPrice) {
+                                        val fallbackNote = if (policy.allowSupplierQuotationFallback) {
+                                            " (or a verified supplier quotation if no price is listed)."
+                                        } else {
+                                            "."
+                                        }
+                                        Text(
+                                            text = "• Pay the original book price with no extra penalty$fallbackNote",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    policy.customSettlementOptions.forEach { option ->
+                                        val desc = option.description?.let { " — $it" }.orEmpty()
+                                        Text(
+                                            text = "• ${option.label}$desc",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    policy.borrowerInstructions?.let { instructions ->
+                                        Text(
+                                            text = instructions,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
