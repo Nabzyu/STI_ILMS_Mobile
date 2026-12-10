@@ -203,7 +203,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 12. Account and Sign-in Parity | 3/4 | In Progress | - |
 | 13. Screen Content and Live Status Parity | 8/8 | In Progress | - |
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
-| 15. Online Payments | 4/5 | In Progress | - |
+| 15. Online Payments | 5/5 | In Progress | - |
 | 16. Printing Payment, Transactions and Refunds | 0/TBD | Not started | - |
 | 17. Floor Plan Map | 2/3 | In Progress | - |
 
@@ -420,7 +420,7 @@ Plans:
 - [x] 15-04-PLAN.md — `DashboardRoute.PaymentResult`, `PaymentResultScreen` (UUID guard, `ON_STOP`→`ON_RESUME` verification, 4×15 s foreground auto-checks, clean return to `Fines`), `DashboardScreen` wiring, and `PaymentResultContractTest` (PAY-03, PAY-05)
 
 **Wave 5** *(blocked on Wave 4 completion)*
-- [ ] 15-05-PLAN.md — Seeded offline Light & Dark previews (`PreviewScaffold` + `ScreenPreviews`), full debug + release unit test suite, `Pixel_5` `PreviewActivity` visual verification in Light, Dark, and `1.3x` font scale with zero production writes, clean teardown, and `graphify update .` (PAY-01, PAY-02, PAY-03, PAY-05, PAY-07)
+- [x] 15-05-PLAN.md — Seeded offline Light & Dark previews (`PreviewScaffold` + `ScreenPreviews`), full debug + release unit test suite, `Pixel_5` `PreviewActivity` visual verification in Light, Dark, and `1.3x` font scale with zero production writes, clean teardown, and `graphify update .` (PAY-01, PAY-02, PAY-03, PAY-05, PAY-07)
 **UI hint**: yes
 
 ### Phase 16: Printing Payment, Transactions and Refunds

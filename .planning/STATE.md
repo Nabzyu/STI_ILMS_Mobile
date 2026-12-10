@@ -13,7 +13,7 @@ progress:
   total_phases: 17
   completed_phases: 6
   total_plans: 79
-  completed_plans: 75
+  completed_plans: 76
   percent: 35
 ---
 
@@ -121,6 +121,7 @@ Progress: [████░░░░░░] 35%
 | Phase 15 P02 | 6min | 2 tasks | 7 files |
 | Phase 15 P03 | 6min | 2 tasks | 6 files |
 | Phase 15 P04 | 4min | 2 tasks | 4 files |
+| Phase 15 P05 | ~36min | 2 tasks | 3 files |
 | Phase 17 P01 | 15min | 2 tasks | 3 files |
 | Phase 17 P02 | 2 sessions | 2 tasks | 2 files |
 
@@ -199,6 +200,7 @@ Recent decisions affecting current work:
 - [Phase 15]: 15-02: PaymentRepository uses MutableState-only state (optionsByTarget, activeResult, succeededReloadedIds) behind LibraryRepository, short-circuits loadPaymentOptions/syncPayments when unauthenticated, guards check->GET fallback against both session end and 401/SessionEndingCodes, and deduplicates 5-list parallel reloadAfterWrite per Succeeded paymentId
 - [Phase 15]: 15-03: CheckoutTabLauncher validates URLs before CustomTabsIntent/ACTION_VIEW fallback (zero WebView); PaymentReviewDialog and PaymentStatusPanel check launchError before dismissing/navigating; FinesScreen guards reload, LiveRefresh, and Semaphore(4) options loader on isAuthenticated
 - [Phase 15]: 15-04: PaymentResultScreen tracks ON_STOP->ON_RESUME for Custom Tab return checks without initial double-fire, caps repeatOnLifecycle(STARTED) polling at 4x15s under a single-flight lock, passes a no-op onOpenPaymentResult to embedded PaymentStatusPanel, and relies on PaymentRepository.succeededReloadedIds for single-shot 5-list reloads
+- [Phase 15]: 15-05: offline PreviewScaffold payment fixtures + 10 Light/Dark payment previews; Pixel_5 PreviewActivity Light/Dark/1.3x verification (16 required + 6 scrolled PNGs, zero production writes, clean teardown); 15-VALIDATION.md signed off (nyquist_compliant: true). Phase 15 plans 5/5 executed, awaiting verify-work
 - [Phase 17]: ZOOM_STEP 1.5x with snap zoom; LightSurface backing in dark theme only; Coil decode bounded at 2048 px
 - [Phase 17]: D-03 fired (26 published layout objects, 4 versions, no mounted route serves them); Ethan chose to continue; John note asks for a read-only Student/Faculty route for shelf coordinates
 
