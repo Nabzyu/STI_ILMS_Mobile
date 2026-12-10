@@ -13,6 +13,7 @@ import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
+import com.example.stismartlib.ui.dashboard.account.isViolationFine
 import com.example.stismartlib.ui.dashboard.account.unpaidPaymentTargetSnapshots
 import com.example.stismartlib.ui.format.formatManilaDateTime
 import com.example.stismartlib.ui.format.formatPeso
@@ -91,6 +92,23 @@ class FinesParityTest {
         runBlocking { repository.loadFines() }
 
         assertEquals(FineSummary(assessed = 150.0, outstanding = 100.0, collected = 40.0), repository.fineSummary)
+    }
+
+    @Test
+    fun violationFinesSplitFromBookFinesLikeTheWeb() {
+        val items = """[
+            {"id":"a","fineId":1,"type":"overdue","typeLabel":"Overdue fine","title":"Test Book One","balance":50.0},
+            {"id":"v1","fineId":3,"type":"Infraction","typeLabel":"Noise","title":"Noise in reading area","balance":20.0},
+            {"id":"b","fineId":2,"type":"lost","typeLabel":"Lost book","title":"Test Book Two","balance":50.0},
+            {"id":"v2","fineId":4,"type":"other","typeLabel":"Library VIOLATION fine","title":"Food inside","balance":10.0}
+        ]"""
+        serve(finesReply("", items))
+
+        runBlocking { repository.loadFines() }
+
+        val (violations, bookFines) = repository.fines.partition { it.isViolationFine() }
+        assertEquals(listOf("v1", "v2"), violations.map { it.id })
+        assertEquals(listOf("a", "b"), bookFines.map { it.id })
     }
 
     @Test

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -125,6 +126,8 @@ fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}, onOpenTransactions: 
         loadUnpaidPaymentOptions(repository, unpaidTargetSnapshots.map { it.first }.distinct())
     }
 
+    val (violationFines, bookFines) = remember(fines.toList()) { fines.partition { it.isViolationFine() } }
+
     ElmsPullRefresh(
         onRefresh = reload,
         onRefreshError = { refreshError = it },
@@ -159,27 +162,25 @@ fun FinesScreen(onOpenPaymentResult: (String) -> Unit = {}, onOpenTransactions: 
                     onAction = onOpenTransactions,
                 )
             }
-            item {
-                Column {
-                    Text("Fine and replacement-charge history", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text(
-                        "All overdue fines, infractions, and replacement charges on your account",
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
-                        fontSize = 13.sp,
-                    )
-                }
-            }
-            when {
-                loading -> item { ElmsLoadingBlock() }
-                fines.isEmpty() && (repository.finesError != null || refreshError != null) -> Unit
-                fines.isEmpty() -> item { ElmsEmptyState(title = "You have no fine records.", description = "") }
-                else -> items(fines, key = { it.id }) { fine ->
-                    FineRow(
-                        fine = fine,
-                        onOpenPaymentResult = onOpenPaymentResult,
-                    )
-                }
-            }
+            val finesFailed = repository.finesError != null || refreshError != null
+            fineSection(
+                title = "Book & replacement fines",
+                subtitle = "Overdue book fines, lost book charges, and damage replacement charges",
+                rows = bookFines,
+                emptyTitle = "You have no book fine records.",
+                loading = loading,
+                failed = finesFailed,
+                onOpenPaymentResult = onOpenPaymentResult,
+            )
+            fineSection(
+                title = "Violation fines",
+                subtitle = "Library conduct violation fines (separate from book fines)",
+                rows = violationFines,
+                emptyTitle = "You have no violation fine records.",
+                loading = loading,
+                failed = finesFailed,
+                onOpenPaymentResult = onOpenPaymentResult,
+            )
             item {
                 ServiceChargesSection(
                     charges = repository.serviceCharges,
@@ -475,6 +476,33 @@ private fun FineReceiptsSection(
             Spacer(modifier = Modifier.height(8.dp))
             ElmsBanner(message = actionError, tone = ElmsBannerTone.Error)
         }
+    }
+}
+
+/** Same rule as the web's StudentFinesPage: conduct violations get their own table. */
+internal fun FineRecord.isViolationFine(): Boolean =
+    type == "Infraction" || typeLabel.contains("violation", ignoreCase = true)
+
+private fun LazyListScope.fineSection(
+    title: String,
+    subtitle: String,
+    rows: List<FineRecord>,
+    emptyTitle: String,
+    loading: Boolean,
+    failed: Boolean,
+    onOpenPaymentResult: (String) -> Unit,
+) {
+    item(key = "header-$title") {
+        Column {
+            Text(title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(subtitle, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f), fontSize = 13.sp)
+        }
+    }
+    when {
+        loading -> item(key = "loading-$title") { ElmsLoadingBlock() }
+        rows.isEmpty() && failed -> Unit
+        rows.isEmpty() -> item(key = "empty-$title") { ElmsEmptyState(title = emptyTitle, description = "") }
+        else -> items(rows, key = { it.id }) { fine -> FineRow(fine = fine, onOpenPaymentResult = onOpenPaymentResult) }
     }
 }
 
