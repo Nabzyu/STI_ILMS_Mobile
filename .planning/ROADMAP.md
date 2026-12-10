@@ -443,7 +443,7 @@ Plans:
 **Success Criteria** (what must be TRUE):
   1. Read-only checks confirm production serves the floor image and the shelf coordinates that the web's `FloorPlanImagePage` and `FloorMap` use, before the map is built
   2. The floor plan screen shows the same floor image as the web, readable on a phone in light and dark theme
-  3. "View location" on a book opens the floor plan with that book's shelf highlighted, as the web's `ViewLocationButton` does
+  3. "View location" on a book opens the floor plan with that book's shelf highlighted, as the web's `ViewLocationButton` does. **Deferred (D-01, accepted by Ethan 2026-12-10):** production serves no shelf coordinates to students or faculty (17-CHECKS.md, D-03 stop rule fired); "View location" opens the floor plan with the text shelf card, and the highlight waits for the read-only server route asked for in `FOR-JOHN-floor-plan-coordinates.md`
   4. A book with no coordinates falls back to today's text location, with no empty or broken map
 **Plans**: 3/3 plans executed
 

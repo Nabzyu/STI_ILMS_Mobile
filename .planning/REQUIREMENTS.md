@@ -142,7 +142,7 @@ Source: `.planning/codebase/CONCERNS.md` "Web parity gaps" and the screen-to-pag
 **Floor plan**
 
 - [x] **MAP-01**: The floor plan screen shows the library floor image the web shows
-- [x] **MAP-02**: "View location" on a book opens the floor plan with the shelf highlighted; with no coordinates it falls back to the current text location
+- [x] **MAP-02**: "View location" on a book opens the floor plan with the shelf highlighted; with no coordinates it falls back to the current text location. *Fallback met; highlight deferred (D-01, accepted 2026-12-10), blocked on a read-only server route for shelf coordinates.*
 
 **UI/UX alignment**
 
@@ -277,7 +277,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | CLR-01 | Phase 14 | Complete |
 | CLR-02 | Phase 14 | Complete |
 | MAP-01 | Phase 17 | Complete |
-| MAP-02 | Phase 17 | Complete |
+| MAP-02 | Phase 17 | Complete (fallback; highlight deferred, D-01) |
 | UIX-01 | Phase 13 | Complete |
 | UIX-02 | Phase 13 | Complete |
 | UIX-03 | Phase 13 | Complete |
