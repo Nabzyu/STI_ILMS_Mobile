@@ -204,7 +204,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 13. Screen Content and Live Status Parity | 9/9 | Complete    | 2026-12-10 |
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
 | 15. Online Payments | 5/5 | In Progress | - |
-| 16. Printing Payment, Transactions and Refunds | 3/8 | In Progress | - |
+| 16. Printing Payment, Transactions and Refunds | 4/8 | In Progress | - |
 | 17. Floor Plan Map | 3/3 | In Progress | - |
 
 ### Phase 7: Mobile Session Refresh Token
@@ -450,7 +450,7 @@ Plans:
   3. A Transactions screen lists the student's payments with amount, status, date and receipt, like the web's `UserPaymentsPage`
   4. A student can request a refund for an eligible payment and sees each refund request's status, like `RefundRequestDialog` and `RefundRequestsNotice`
   5. Read-only checks confirm production mounts the transactions and refund-request routes before they are wired. Print submits, payments and refund requests are verified against the fake server and the gateway's test mode only, never on production
-**Plans**: 3/8 plans executed
+**Plans**: 4/8 plans executed
 
 Plans:
 **Wave 1**
@@ -463,7 +463,7 @@ Plans:
 - [x] 16-03-PLAN.md — Refund data: refund options, request and withdraw with exact bodies and reused request key, refund fields and status precedence, `RefundRules.kt`, error copy (PAY-06)
 
 **Wave 4** *(blocking checkpoint, needs Ethan)*
-- [ ] 16-04-PLAN.md — Pre-UI gate: Ethan's signed-in read-only production route check recorded in COVERAGE.md (stops on a missing route), and his uncommitted UI work in the six shared files committed or stashed by him (PRT-01, PRT-02, PAY-04, PAY-06)
+- [x] 16-04-PLAN.md — Pre-UI gate: Ethan's signed-in read-only production route check recorded in COVERAGE.md (stops on a missing route), and his uncommitted UI work in the six shared files committed or stashed by him (PRT-01, PRT-02, PAY-04, PAY-06)
 
 **Wave 5**
 - [ ] 16-05-PLAN.md — Transactions screen, drawer item after Fines, PaymentResult back links, Fines link, previews and Pixel_5 captures (PAY-04)
