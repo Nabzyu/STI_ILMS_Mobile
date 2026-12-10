@@ -109,11 +109,11 @@ Source: `.planning/codebase/CONCERNS.md` "Web parity gaps" and the screen-to-pag
 
 **Payments**
 
-- [ ] **PAY-01**: A student sees a Pay action beside each fine or charge that the server marks payable online, with the same eligibility as the web's `PaymentAction`
-- [ ] **PAY-02**: Pay starts the same checkout the web uses (GCash / online gateway) in a browser tab (Custom Tab), never in a WebView, and never asks for card or wallet details inside the app
+- [x] **PAY-01**: A student sees a Pay action beside each fine or charge that the server marks payable online, with the same eligibility as the web's `PaymentAction`
+- [x] **PAY-02**: Pay starts the same checkout the web uses (GCash / online gateway) in a browser tab (Custom Tab), never in a WebView, and never asks for card or wallet details inside the app
 - [ ] **PAY-03**: Back in the app, the student sees the payment result (paid, pending, failed or expired) read from the server, never trusted from the redirect alone
 - [ ] **PAY-04**: A Transactions screen lists the student's payments with amount, status, date and receipt, like the web's `UserPaymentsPage`
-- [ ] **PAY-05**: A completed payment updates fines and printing without a manual refresh; tapping Pay again or retrying never creates a second payment for the same charge
+- [x] **PAY-05**: A completed payment updates fines and printing without a manual refresh; tapping Pay again or retrying never creates a second payment for the same charge
 - [ ] **PAY-06**: A student can request a refund for an eligible payment and see each refund request's status, like the web's `RefundRequestDialog` and `RefundRequestsNotice`
 - [ ] **PAY-07**: Payment work is tested with the fake server and the gateway's test mode only; the app work never opens a real payment against production
 
@@ -259,11 +259,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | RNW-06 | Phase 11 | Complete |
 | RNW-07 | Phase 11 | Complete |
 | RNW-08 | Phase 11 | Complete |
-| PAY-01 | Phase 15 | Pending |
-| PAY-02 | Phase 15 | Pending |
+| PAY-01 | Phase 15 | Complete |
+| PAY-02 | Phase 15 | Complete |
 | PAY-03 | Phase 15 | Pending |
 | PAY-04 | Phase 16 | Pending |
-| PAY-05 | Phase 15 | Pending |
+| PAY-05 | Phase 15 | Complete |
 | PAY-06 | Phase 16 | Pending |
 | PAY-07 | Phase 15 | Pending |
 | PRT-01 | Phase 16 | Pending |

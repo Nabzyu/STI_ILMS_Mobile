@@ -203,7 +203,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 12. Account and Sign-in Parity | 3/4 | In Progress | - |
 | 13. Screen Content and Live Status Parity | 8/8 | In Progress | - |
 | 14. Borrowing, Reservations and Clearance Actions | 6/6 | In Progress | - |
-| 15. Online Payments | 1/5 | In Progress | - |
+| 15. Online Payments | 3/5 | In Progress | - |
 | 16. Printing Payment, Transactions and Refunds | 0/TBD | Not started | - |
 | 17. Floor Plan Map | 0/3 | Planned | - |
 
@@ -404,7 +404,7 @@ Plans:
   3. Pay opens the web's checkout (GCash or the online gateway) in a Custom Tab, never in a WebView, and the app never asks for card or wallet details
   4. Back in the app, the student sees paid, pending, failed or expired as read from the server, never from the redirect alone. A completed payment updates fines and printing without a manual refresh, and tapping Pay again or retrying never creates a second payment for the same charge
   5. Every payment check runs against the fake server and the gateway's test mode only. The app work never opens a real payment against production; any real payment on production is Ethan's own call on a device
-**Plans**: 2/5 plans executed
+**Plans**: 3/5 plans executed
 
 Plans:
 **Wave 1**
@@ -414,7 +414,7 @@ Plans:
 - [x] 15-02-PLAN.md — `PaymentRepository` behind `LibraryRepository`, 5-list parallel `reloadAfterWrite`, 18 payment error codes, `DashboardListsRepository` mappers & receipt PDFs, `LogoutClearsStateTest` + `LibraryRepositoryFacadeTest` + `PaymentRepositoryContractTest` (PAY-01, PAY-02, PAY-03, PAY-05, PAY-07)
 
 **Wave 3** *(blocked on Wave 2 completion)*
-- [ ] 15-03-PLAN.md — Custom Tabs `<queries>` & `CheckoutTabLauncher`, `PaymentActionSection`, `PaymentStatusPanel`, `OnsitePaymentInfoDialog`, full-screen modal `PaymentReviewDialog` (`rememberSaveable` `requestKey` idempotency), and `FinesScreen` wiring across `Fine`, `LostBook`, and `Other` charges (PAY-01, PAY-02, PAY-05)
+- [x] 15-03-PLAN.md — Custom Tabs `<queries>` & `CheckoutTabLauncher`, `PaymentActionSection`, `PaymentStatusPanel`, `OnsitePaymentInfoDialog`, full-screen modal `PaymentReviewDialog` (`rememberSaveable` `requestKey` idempotency), and `FinesScreen` wiring across `Fine`, `LostBook`, and `Other` charges (PAY-01, PAY-02, PAY-05)
 
 **Wave 4** *(blocked on Wave 3 completion)*
 - [ ] 15-04-PLAN.md — `DashboardRoute.PaymentResult`, `PaymentResultScreen` (UUID guard, `ON_STOP`→`ON_RESUME` verification, 4×15 s foreground auto-checks, clean return to `Fines`), `DashboardScreen` wiring, and `PaymentResultContractTest` (PAY-03, PAY-05)
