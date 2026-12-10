@@ -3,6 +3,7 @@ package com.example.stismartlib.data
 import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentOptions
 import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.data.models.PaymentTransaction
 import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.ui.format.formatPeso
 import kotlinx.coroutines.CancellationException
@@ -222,3 +223,60 @@ fun normalizedTransactionFilter(filter: TransactionFilter): TransactionFilter = 
     channel = filter.channel.takeIf { it in TRANSACTION_CHANNELS } ?: "all",
     search = filter.search.take(MAX_TRANSACTIONS_SEARCH),
 )
+
+/** Which server PDF a receipt id or payment record maps to (D-08). */
+sealed interface ReceiptPdfTarget {
+    data class PrintReceipt(val receiptId: Int) : ReceiptPdfTarget
+    data class FineReceipt(val receiptId: Long) : ReceiptPdfTarget
+    data class ServiceChargeReceipt(val receiptId: Long) : ReceiptPdfTarget
+    data class PaymentRecordPdf(val paymentId: String) : ReceiptPdfTarget
+}
+
+/**
+ * Routes by kind and server receipt id; with no receipt id only a Succeeded Printing [payment] with a valid UUID
+ * gets the payment record PDF (the server serves it for Printing GCash attempts only). Null means no download.
+ */
+fun receiptPdfTarget(kind: PaymentKind?, receiptId: Long?, payment: PaymentRecord?): ReceiptPdfTarget? {
+    val id = receiptId?.takeIf { it > 0L }
+    if (id != null) {
+        return when (kind) {
+            PaymentKind.Printing -> id.takeIf { it <= Int.MAX_VALUE }?.let { ReceiptPdfTarget.PrintReceipt(it.toInt()) }
+            PaymentKind.Other -> ReceiptPdfTarget.ServiceChargeReceipt(id)
+            PaymentKind.Fine, PaymentKind.LostBook -> ReceiptPdfTarget.FineReceipt(id)
+            null -> null
+        }
+    }
+    return if (kind == PaymentKind.Printing && payment?.state == "Succeeded" && isValidPaymentUuid(payment.paymentId)) {
+        ReceiptPdfTarget.PaymentRecordPdf(payment.paymentId)
+    } else {
+        null
+    }
+}
+
+fun transactionReceiptTarget(row: PaymentTransaction): ReceiptPdfTarget? =
+    receiptPdfTarget(row.kind, row.receiptId, row.payment)
+
+/** Row title: previews get the service name, everything else the server description. */
+fun transactionTitle(row: PaymentTransaction): String {
+    if (row.payment?.localPreview != true) return row.description
+    return when (row.kind) {
+        PaymentKind.Printing -> "Printing payment"
+        PaymentKind.LostBook -> "Replacement charge"
+        PaymentKind.Other -> "Library service payment"
+        PaymentKind.Fine -> "Library fine payment"
+        null -> row.description
+    }
+}
+
+fun transactionStatusLabel(row: PaymentTransaction): String = when {
+    row.payment != null -> formatPaymentStatus(row.payment)
+    row.status == "Issued" -> "Payment received"
+    else -> row.status
+}
+
+fun transactionStatusIsSuccess(row: PaymentTransaction): Boolean = row.status == "Issued" || row.status == "Succeeded"
+
+fun transactionFeeNote(row: PaymentTransaction): String =
+    if (row.feeCentavos > 0L) "Includes ${formatCentavos(row.feeCentavos)} transaction fee" else "No online transaction fee"
+
+fun transactionsCountLabel(total: Int): String = "$total matching transaction${if (total == 1) "" else "s"}"

@@ -287,14 +287,23 @@ class PaymentRepository(
         record
     }
 
-    suspend fun loadPaymentRecordPdf(payment: PaymentRecord): ByteArray = withContext(Dispatchers.IO) {
+    /** Phase 15 payment record download: receipt-id routes only, so it never reaches record/pdf (plan 16-04 gate). */
+    suspend fun loadPaymentRecordPdf(payment: PaymentRecord): ByteArray {
+        val target = receiptPdfTarget(payment.kind, payment.receiptId, payment = null)
+            ?: run {
+                requireAuthenticated()
+                throw ApiException("This payment record could not be downloaded.")
+            }
+        return loadReceiptPdf(target)
+    }
+
+    suspend fun loadReceiptPdf(target: ReceiptPdfTarget): ByteArray = withContext(Dispatchers.IO) {
         requireAuthenticated()
-        val receiptId = payment.receiptId?.takeIf { it > 0L }
-            ?: throw ApiException("This payment record could not be downloaded.")
-        if (payment.kind == PaymentKind.Other) {
-            downloadPdf { ApiClient.api.serviceChargeReceiptPdf(receiptId) }
-        } else {
-            downloadPdf { ApiClient.api.fineReceiptPdf(receiptId) }
+        when (target) {
+            is ReceiptPdfTarget.PrintReceipt -> downloadPdf { ApiClient.api.printReceiptPdf(target.receiptId) }
+            is ReceiptPdfTarget.FineReceipt -> downloadPdf { ApiClient.api.fineReceiptPdf(target.receiptId) }
+            is ReceiptPdfTarget.ServiceChargeReceipt -> downloadPdf { ApiClient.api.serviceChargeReceiptPdf(target.receiptId) }
+            is ReceiptPdfTarget.PaymentRecordPdf -> downloadPdf { ApiClient.api.paymentRecordPdf(target.paymentId) }
         }
     }
 

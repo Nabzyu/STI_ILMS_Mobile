@@ -338,6 +338,8 @@ class LibraryRepository(
 
     suspend fun loadPaymentRecordPdf(payment: PaymentRecord): ByteArray = payments.loadPaymentRecordPdf(payment)
 
+    suspend fun loadReceiptPdf(target: ReceiptPdfTarget): ByteArray = payments.loadReceiptPdf(target)
+
     /**
      * Reloads every balance-dependent list in parallel after a payment reaches `Succeeded` (D-14, PAY-05).
      * Each list is wrapped in [reloadAfterWrite] so a partial reload failure never turns a settled payment into an error.

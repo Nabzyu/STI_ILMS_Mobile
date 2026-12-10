@@ -268,6 +268,10 @@ interface LibraryApi {
         @Query("page") page: Int,
     ): Response<ApiEnvelope<TransactionsPageDto>>
 
+    /** Served for Printing GCash payments only; reachable from the UI after the plan 16-04 production check. */
+    @GET("api/v1/user/payments/{paymentId}/record/pdf")
+    suspend fun paymentRecordPdf(@Path("paymentId") paymentId: String): Response<ResponseBody>
+
     @POST("api/v1/user/payments/sync")
     suspend fun syncPayments(
         @Body body: Map<String, String> = emptyMap(),

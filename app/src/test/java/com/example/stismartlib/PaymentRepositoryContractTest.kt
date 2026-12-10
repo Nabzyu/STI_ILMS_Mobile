@@ -1,6 +1,7 @@
 package com.example.stismartlib
 
 import com.example.stismartlib.data.LibraryRepository
+import com.example.stismartlib.data.ReceiptPdfTarget
 import com.example.stismartlib.data.canStartNewPayment
 import com.example.stismartlib.data.models.LibrarySession
 import com.example.stismartlib.data.models.PaymentKind
@@ -164,6 +165,8 @@ class PaymentRepositoryContractTest {
         "/api/v1/borrow/cart-state" -> ok("""{"outstandingBalance":0}""")
         "/api/v1/fines/receipts/77.pdf" -> 200 to "%PDF-fine-77"
         "/api/v1/user/service-charges/receipts/42/pdf" -> 200 to "%PDF-service-42"
+        "/api/v1/printing/receipts/88/pdf" -> 200 to "%PDF-print-88"
+        "/api/v1/user/payments/$samplePaymentId/record/pdf" -> 200 to "%PDF-record"
         else -> 404 to """{"success":false,"message":"Not found"}"""
     }
 
@@ -489,6 +492,31 @@ class PaymentRepositoryContractTest {
             "Signed-out late Succeeded reply must not trigger balance reloads: $requests",
             requests.none { it.startsWith("GET ") },
         )
+    }
+
+    @Test
+    fun paymentRecordPdfRoutesPrintingByReceiptIdAndNeverCallsRecordPdf() = runBlocking {
+        val printing = PaymentRecord(paymentId = samplePaymentId, kind = PaymentKind.Printing, receiptId = 88L, state = "Succeeded")
+
+        assertArrayEquals("%PDF-print-88".toByteArray(), repository.loadPaymentRecordPdf(printing))
+        assertEquals(listOf("GET /api/v1/printing/receipts/88/pdf"), requests.toList())
+
+        requests.clear()
+        try {
+            repository.loadPaymentRecordPdf(printing.copy(receiptId = null))
+            fail("A Succeeded Printing payment without a receipt id must not download from the Phase 15 path")
+        } catch (expected: ApiException) {
+            assertEquals("This payment record could not be downloaded.", expected.message)
+        }
+        assertTrue(requests.toString(), requests.isEmpty())
+    }
+
+    @Test
+    fun loadReceiptPdfRequestsThePaymentRecordRoute() = runBlocking {
+        val bytes = repository.loadReceiptPdf(ReceiptPdfTarget.PaymentRecordPdf(samplePaymentId))
+
+        assertArrayEquals("%PDF-record".toByteArray(), bytes)
+        assertEquals(listOf("GET /api/v1/user/payments/$samplePaymentId/record/pdf"), requests.toList())
     }
 
     @Test
