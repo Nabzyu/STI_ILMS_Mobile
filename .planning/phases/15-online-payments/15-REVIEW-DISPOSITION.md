@@ -5,27 +5,27 @@ titles: json
 findings:
   - id: CR-01
     severity: critical
-    disposition: open
+    disposition: fixed
     title: "Uncaught exception crash in `PaymentActionSection` when retrying or refreshing payment options (BLOCKER)"
   - id: WR-01
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`showReview` / `showOnsite` use `remember` instead of `rememberSaveable`, discarding `requestKey` idempotency on rotation"
   - id: WR-02
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`FinesScreen` retains stale `options.balanceCentavos` after partial payment and skips `paymentOptions` refresh on reload"
   - id: WR-03
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`succeededReloadedIds` is recorded before `reloadAfterPaymentSucceeded()` completes, dropping reloads on early navigation back"
   - id: WR-04
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "`PARTIAL_AMOUNT_REGEX` accepts leading zeros rejected by backend `/user/payments/quote` validation"
   - id: WR-05
     severity: warning
-    disposition: open
+    disposition: fixed
     title: "Interactive actions in unauthenticated previews lack `!session.isAuthenticated` guards (`PAY-07` / `D-00b`)"
   - id: IN-01
     severity: info
@@ -39,21 +39,21 @@ findings:
     severity: info
     disposition: open
     title: "Uncoordinated single-flight lock between `PaymentResultScreen` refresh and nested `PaymentStatusPanel` `\"Check status\"`"
-open: 9
+open: 3
 total: 9
-recorded: 2026-12-10T04:01:00Z
+recorded: 2026-12-10T10:56:00Z
 ---
 
 # Phase 15: Code Review Disposition
 
 | Finding | Severity | Disposition | Source |
 |---------|----------|-------------|--------|
-| CR-01 | critical | open | - |
-| WR-01 | warning | open | - |
-| WR-02 | warning | open | - |
-| WR-03 | warning | open | - |
-| WR-04 | warning | open | - |
-| WR-05 | warning | open | - |
+| CR-01 | critical | fixed | 15-REVIEW-FIX.md |
+| WR-01 | warning | fixed | 15-REVIEW-FIX.md |
+| WR-02 | warning | fixed | 15-REVIEW-FIX.md |
+| WR-03 | warning | fixed | 15-REVIEW-FIX.md |
+| WR-04 | warning | fixed | 15-REVIEW-FIX.md |
+| WR-05 | warning | fixed | 15-REVIEW-FIX.md |
 | IN-01 | info | open | - |
 | IN-02 | info | open | - |
 | IN-03 | info | open | - |
