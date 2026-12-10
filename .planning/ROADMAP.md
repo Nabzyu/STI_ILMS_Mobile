@@ -27,7 +27,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 13: Screen Content and Live Status Parity** - Dashboard, book detail, fines, notifications, research, status chips and faculty items match the web's content and wording; pass and open status update live (completed 2026-12-10)
 - [ ] **Phase 14: Borrowing, Reservations and Clearance Actions** - Scheduled pickup from the cart, reservation queue and cancel, report a lost book, clearance days
 - [ ] **Phase 15: Online Payments** - Pay an eligible fine or charge through the web's checkout in a Custom Tab, result read from the server, test mode only
-- [ ] **Phase 16: Printing Payment, Transactions and Refunds** - Pay now or later for prints, Pay on unpaid print requests, a Transactions screen and refund requests
+- [ ] **Phase 16: Printing Payment, Transactions and Refunds** - Final-price confirmation and staff-approved pay later for prints, Pay on unpaid print requests, a Transactions screen and refund requests
 - [ ] **Phase 17: Floor Plan Map** - The web's floor image, with the book's shelf highlighted from "View location"
 
 ## Phase Details
@@ -441,14 +441,14 @@ Plans:
 **UI hint**: yes
 
 ### Phase 16: Printing Payment, Transactions and Refunds
-**Goal**: A student chooses pay now or pay later for printing as on the web, pays an unpaid print request, and sees every payment and refund request in one place
+**Goal**: A student confirms final print prices and acknowledges staff-approved pay later as on the web, pays an unpaid print request, and sees every payment and refund request in one place
 **Depends on**: Phase 15 (uses its Pay flow and payment status)
 **Requirements**: PRT-01, PRT-02, PAY-04, PAY-06
 **Success Criteria** (what must be TRUE):
-  1. A print request shows the web's price review and lets the student choose pay now or pay later, with the `PrintPriceReview` and `PayLaterNotice` wording. The "cash at counter only" copy is gone
+  1. A print request shows the web's final-price review ("Confirm final price") and the staff-approved pay-later notice the student acknowledges (`StudentPrintingPage`, `PayLaterNotice`); the "cash at counter only" copy is gone
   2. Printing history shows each request's payment state, and an unpaid request offers Pay through the Phase 15 flow
   3. A Transactions screen lists the student's payments with amount, status, date and receipt, like the web's `UserPaymentsPage`
-  4. A student can request a refund for an eligible payment and sees each refund request's status, like `RefundRequestDialog` and `RefundRequestsNotice`
+  4. A student can request a refund for an eligible payment and see each refund request's status on Transactions, like the web's `RefundRequestDialog` and refund request history
   5. Read-only checks confirm production mounts the transactions and refund-request routes before they are wired. Print submits, payments and refund requests are verified against the fake server and the gateway's test mode only, never on production
 **Plans**: 7/8 plans executed
 
