@@ -86,6 +86,7 @@ import com.example.stismartlib.ui.dashboard.history.BorrowingHistoryScreen
 import com.example.stismartlib.ui.dashboard.notifications.NotificationsScreen
 import com.example.stismartlib.ui.dashboard.overview.DashboardOverviewScreen
 import com.example.stismartlib.ui.dashboard.payments.PaymentResultScreen
+import com.example.stismartlib.ui.dashboard.payments.TransactionsScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingHistoryScreen
 import com.example.stismartlib.ui.dashboard.printing.PrintingServiceScreen
 import com.example.stismartlib.ui.dashboard.qr.AttendanceScreen
@@ -169,7 +170,8 @@ fun DashboardScreen(
             (item.route == DashboardRoute.BookCatalog.route && currentRoute?.startsWith("book_detail") == true) ||
             (item.route == DashboardRoute.ResearchCatalog.route && currentRoute?.startsWith("research_detail") == true) ||
             (item.route == DashboardRoute.PrintingService.route && currentRoute == DashboardRoute.PrintingHistory.route) ||
-            (item.route == DashboardRoute.Fines.route && currentRoute?.startsWith("payment_result") == true)
+            (currentRoute?.startsWith("payment_result") == true &&
+                item.route == paymentResultParentRoute(dashboardNavController.previousBackStackEntry?.destination?.route))
     }
     val unreadCount = repository.notifications.count { !it.isRead }
     val themeController = LocalThemeController.current
@@ -713,6 +715,13 @@ fun DashboardScreen(
                                     launchSingleTop = true
                                 }
                             },
+                        )
+                    }
+                    composable(DashboardRoute.Transactions.route) {
+                        TransactionsScreen(
+                            onOpenPaymentResult = { id -> dashboardNavController.navigate(DashboardRoute.PaymentResult.create(id)) },
+                            onOpenPrinting = { dashboardNavController.openStackedRoute(DashboardRoute.PrintingService.route) },
+                            onOpenFines = { dashboardNavController.openStackedRoute(DashboardRoute.Fines.route) },
                         )
                     }
                     composable(

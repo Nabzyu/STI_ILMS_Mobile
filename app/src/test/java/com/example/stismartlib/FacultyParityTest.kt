@@ -68,7 +68,7 @@ class FacultyParityTest {
             DashboardRoute.ResearchCatalog, DashboardRoute.LibrarySchedule, DashboardRoute.BorrowingHistory,
             DashboardRoute.ReserveBook, DashboardRoute.PrintingService,
             DashboardRoute.Profile, DashboardRoute.Notifications, DashboardRoute.Fines,
-            DashboardRoute.Clearance, DashboardRoute.FloorPlan,
+            DashboardRoute.Transactions, DashboardRoute.Clearance, DashboardRoute.FloorPlan,
         ).map { it.route }
         assertEquals(expected, routes - DashboardRoute.Attendance.route)
         assertTrue("My books should not be in drawer", DashboardRoute.MyBooks.route !in routes)

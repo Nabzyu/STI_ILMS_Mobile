@@ -27,6 +27,7 @@ internal fun drawerItems(userType: UserType): List<DrawerItem> {
     items += DrawerItem(DashboardRoute.Profile.route, "My profile", Lucide.User, "My account")
     items += DrawerItem(DashboardRoute.Notifications.route, "Notifications", Lucide.Bell)
     items += DrawerItem(DashboardRoute.Fines.route, "Fines", Lucide.CircleDollarSign)
+    items += DrawerItem(DashboardRoute.Transactions.route, "Transactions", Lucide.Receipt)
     items += DrawerItem(DashboardRoute.Clearance.route, "Clearance status", Lucide.BadgeCheck)
     items += DrawerItem(DashboardRoute.FloorPlan.route, "Library floor plan", Lucide.Map, "Library guide")
     return items

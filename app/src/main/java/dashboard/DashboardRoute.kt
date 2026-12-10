@@ -24,6 +24,7 @@ sealed class DashboardRoute(val route: String) {
     object PaymentResult : DashboardRoute("payment_result/{paymentId}") {
         fun create(paymentId: String) = "payment_result/$paymentId"
     }
+    object Transactions : DashboardRoute("transactions")
     object Clearance : DashboardRoute("clearance")
     object Profile : DashboardRoute("profile")
     object Search : DashboardRoute("search")
@@ -32,4 +33,11 @@ sealed class DashboardRoute(val route: String) {
     object BookLocation : DashboardRoute("book_location/{titleId}") {
         fun create(titleId: String) = "book_location/$titleId"
     }
+}
+
+/** The drawer item to highlight while a payment result is open, from the route the student came from (D-05). */
+fun paymentResultParentRoute(previousRoute: String?): String = when (previousRoute) {
+    DashboardRoute.PrintingHistory.route, DashboardRoute.PrintingService.route -> DashboardRoute.PrintingService.route
+    DashboardRoute.Transactions.route -> DashboardRoute.Transactions.route
+    else -> DashboardRoute.Fines.route
 }
