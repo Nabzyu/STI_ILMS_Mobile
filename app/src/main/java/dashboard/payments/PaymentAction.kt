@@ -32,6 +32,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.composables.icons.lucide.*
 import com.example.stismartlib.data.CheckoutNavigationAction
+import com.example.stismartlib.data.LibraryRepository
 import com.example.stismartlib.data.balanceAfterPaymentCentavos
 import com.example.stismartlib.data.canOpenReviewDialog
 import com.example.stismartlib.data.canResumePayment
@@ -473,11 +474,11 @@ fun PaymentActionSection(
     var reloadingOptions by remember(kind, targetId) { mutableStateOf(false) }
 
     val reloadOptions: () -> Unit = {
-        if (!reloadingOptions) {
+        if (!reloadingOptions && repository.session.isAuthenticated) {
             reloadingOptions = true
             scope.launch {
                 try {
-                    repository.loadPaymentOptions(kind, targetId)
+                    reloadPaymentOptionsSafely(repository, kind, targetId)
                 } finally {
                     reloadingOptions = false
                 }
@@ -558,5 +559,20 @@ fun PaymentActionSection(
 
     if (showOnsite) {
         OnsitePaymentInfoDialog(onDismiss = { showOnsite = false })
+    }
+}
+
+internal suspend fun reloadPaymentOptionsSafely(
+    repository: LibraryRepository,
+    kind: PaymentKind,
+    targetId: Int,
+) {
+    if (!repository.session.isAuthenticated) return
+    try {
+        repository.loadPaymentOptions(kind, targetId)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        // loadPaymentOptions records the user-facing error in paymentOptionsByTarget.
     }
 }

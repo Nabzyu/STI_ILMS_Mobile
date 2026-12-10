@@ -10,7 +10,9 @@ import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.support.FakeSessionStore
 import com.example.stismartlib.support.routedLibraryApi
 import com.example.stismartlib.support.signedInSession
+import com.example.stismartlib.ui.dashboard.payments.reloadPaymentOptionsSafely
 import com.example.stismartlib.ui.feedback.userFacingMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -641,5 +643,56 @@ class PaymentRepositoryContractTest {
             fallback = "Unable to process payment.",
         )
         assertEquals("Unable to process payment.", sanitized)
+    }
+
+    @Test
+    fun reloadPaymentOptionsSafelySwallowsNetworkAndApiFailuresAndGuardsSession() = runBlocking {
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/user/payments/options") {
+                503 to """{"success":false,"code":"ONLINE_PAYMENTS_UNAVAILABLE","message":"raw"}"""
+            } else {
+                null
+            }
+        }
+        reloadPaymentOptionsSafely(repository, PaymentKind.Fine, 12)
+        val state = repository.paymentOptionsByTarget[PaymentTargetKey(PaymentKind.Fine, 12)]
+        assertNotNull(state)
+        assertFalse(state!!.loading)
+        assertEquals("Online payments are currently unavailable. You can pay at the library.", state.error)
+
+        // Unauthenticated session issues zero requests.
+        requests.clear()
+        repository.session = LibrarySession(isAuthenticated = false)
+        reloadPaymentOptionsSafely(repository, PaymentKind.Fine, 12)
+        assertTrue(requests.isEmpty())
+
+        // CancellationException is still propagated when the caller coroutine is cancelled mid-flight.
+        repository.session = LibrarySession(isAuthenticated = true, accountId = 1, schoolId = "TEST0001")
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        override = { request ->
+            if (request.url.encodedPath == "/api/v1/user/payments/options") {
+                started.countDown()
+                release.await(10, TimeUnit.SECONDS)
+                ok(optionsJson())
+            } else {
+                null
+            }
+        }
+        var caughtCancellation = false
+        val job = launch(Dispatchers.Default) {
+            try {
+                reloadPaymentOptionsSafely(repository, PaymentKind.Fine, 12)
+            } catch (cancelled: CancellationException) {
+                caughtCancellation = true
+                throw cancelled
+            }
+        }
+        assertTrue(started.await(10, TimeUnit.SECONDS))
+        job.cancel()
+        release.countDown()
+        job.join()
+        assertTrue(caughtCancellation)
+        assertFalse(repository.paymentOptionsByTarget[PaymentTargetKey(PaymentKind.Fine, 12)]?.loading == true)
     }
 }
