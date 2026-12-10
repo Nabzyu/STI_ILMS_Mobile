@@ -391,7 +391,9 @@ private fun SavedStep(request: RefundRequest, onDone: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
+        Spacer(modifier = Modifier.height(8.dp))
         Text("Pending librarian review", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+        Spacer(modifier = Modifier.height(4.dp))
         Text(
             "${request.reference}. No refund has been sent. Your original payment stays applied until a refund is confirmed.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,

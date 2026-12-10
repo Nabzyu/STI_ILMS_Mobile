@@ -45,7 +45,9 @@ import com.example.stismartlib.data.models.PaymentOptions
 import com.example.stismartlib.data.models.PaymentOptionsState
 import com.example.stismartlib.data.models.PaymentRecord
 import com.example.stismartlib.data.models.PaymentTargetKey
+import com.example.stismartlib.data.models.MoneyOutRecord
 import com.example.stismartlib.data.models.PaymentTransaction
+import com.example.stismartlib.data.models.RefundRequest
 import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.data.models.PrintPaperOption
 import com.example.stismartlib.data.models.PrintReceipt
@@ -165,6 +167,69 @@ private fun previewTransactions(): List<PaymentTransaction> = listOf(
             channelCode = "QRPH",
             state = "Active",
             isSample = true,
+        ),
+    ),
+)
+
+/** Fictional refund data: a refundable GCash payment with a pending and an approved request and two refund records. */
+internal val PreviewRefundPayment = PaymentRecord(
+    paymentId = "55555555-5555-4555-8555-555555555555",
+    kind = PaymentKind.Printing,
+    targetId = 21,
+    principalCentavos = 15000L,
+    feeCentavos = 1500L,
+    totalCentavos = 16500L,
+    channelCode = "GCASH",
+    state = "Succeeded",
+    isSample = true,
+    description = "Printing · Research paper draft",
+    refundRequestAllowed = true,
+    refundRequests = listOf(
+        RefundRequest(
+            id = "66666666-6666-4666-8666-666666666661", reference = "RR-PREVIEW1", version = 1,
+            state = "PendingReview", status = "Pending librarian review", createdAt = "2026-12-10T09:00:00.000Z",
+            requestedTotalCentavos = 16500L, approvedTotalCentavos = null, reasonCode = "DUPLICATE",
+            reason = "Paid twice for the same job.", reviewNote = "Checking the print queue.",
+        ),
+        RefundRequest(
+            id = "66666666-6666-4666-8666-666666666662", reference = "RR-PREVIEW2", version = 2,
+            state = "Approved", status = "Approved", createdAt = "2026-12-08T09:00:00.000Z",
+            requestedTotalCentavos = 5500L, approvedTotalCentavos = 5500L, reasonCode = "OTHER",
+            reason = "Part of the job was cancelled.", reviewNote = "Approved for the cancelled pages.",
+        ),
+    ),
+    refunds = listOf(
+        MoneyOutRecord(
+            id = "77777777-7777-4777-8777-777777777771", state = "Processing", principalCentavos = 5000L,
+            feeCentavos = 500L, totalCentavos = 5500L, decision = "Restore", reference = "REF-77777771",
+            createdAt = "2026-12-09T09:00:00.000Z",
+        ),
+        MoneyOutRecord(
+            id = "77777777-7777-4777-8777-777777777772", state = "Succeeded", principalCentavos = 2000L,
+            feeCentavos = 200L, totalCentavos = 2200L, decision = "Cancel", reference = "REF-77777772",
+            createdAt = "2026-12-07T09:00:00.000Z",
+        ),
+    ),
+)
+
+/** Two fictional rows: one with refund requests and history, one that is not refundable. */
+internal fun previewRefundTransactions(): List<PaymentTransaction> = listOf(
+    PaymentTransaction(
+        id = "Online:${PreviewRefundPayment.paymentId}", channel = "Online", kind = PaymentKind.Printing,
+        description = "Printing · Research paper draft", reference = "PRN-0091", method = "GCASH", status = "Succeeded",
+        date = "2026-12-06T09:00:00.000Z", amountCentavos = 16500L, principalCentavos = 15000L, feeCentavos = 1500L,
+        receiptId = null, payment = PreviewRefundPayment,
+    ),
+    PaymentTransaction(
+        id = "Online:88888888-8888-4888-8888-888888888888", channel = "Online", kind = PaymentKind.Fine,
+        description = "Overdue fine · Refactoring", reference = "FIN-0042", method = "GCASH", status = "Succeeded",
+        date = "2026-10-01T09:00:00.000Z", amountCentavos = 5200L, principalCentavos = 5000L, feeCentavos = 200L,
+        receiptId = null,
+        payment = PaymentRecord(
+            paymentId = "88888888-8888-4888-8888-888888888888", kind = PaymentKind.Fine, targetId = 9,
+            principalCentavos = 5000L, feeCentavos = 200L, totalCentavos = 5200L, channelCode = "GCASH",
+            state = "Succeeded", isSample = true, refundRequestAllowed = false,
+            refundRequestReason = "The refund window has ended.",
         ),
     ),
 )

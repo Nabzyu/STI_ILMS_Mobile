@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
+import com.example.stismartlib.data.StatusTone
 import com.example.stismartlib.data.formatCentavos
 import com.example.stismartlib.data.models.MoneyOutRecord
 import com.example.stismartlib.data.models.PaymentRecord
@@ -37,6 +40,7 @@ import com.example.stismartlib.data.moneyOutKeepsPaymentApplied
 import com.example.stismartlib.data.moneyOutStatusLabel
 import com.example.stismartlib.data.refundCanWithdraw
 import com.example.stismartlib.data.refundDecisionNote
+import com.example.stismartlib.data.resolveStatusTone
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.AppDialog
 import com.example.stismartlib.ui.components.AppDialogType
@@ -54,13 +58,14 @@ private const val WITHDRAW_FALLBACK = "The request could not be withdrawn."
 
 /**
  * Inline refund requests for one payment, each with the web's Withdraw request flow, then the collapsible
- * Refund history. [previewConfirmRequestId] only opens that request's withdraw confirm in a `@Preview`.
+ * Refund history. [previewConfirmRequestId] and [previewExpanded] only open the withdraw confirm and the history in a `@Preview`.
  */
 @Composable
 fun RefundRequestHistory(
     payment: PaymentRecord,
     modifier: Modifier = Modifier,
     previewConfirmRequestId: String? = null,
+    previewExpanded: Boolean = false,
 ) {
     if (payment.refundRequests.isEmpty() && payment.refunds.isEmpty()) return
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,7 +80,7 @@ fun RefundRequestHistory(
                 key(request.id) { RefundRequestItem(request, request.id == previewConfirmRequestId) }
             }
         }
-        if (payment.refunds.isNotEmpty()) RefundTimeline(payment.paymentId, payment.refunds)
+        if (payment.refunds.isNotEmpty()) RefundTimeline(payment.paymentId, payment.refunds, previewExpanded)
     }
 }
 
@@ -116,6 +121,7 @@ private fun RefundRequestItem(request: RefundRequest, openConfirm: Boolean) {
             )
         }
         if (refundCanWithdraw(request)) {
+            Spacer(modifier = Modifier.height(4.dp))
             PortalButton(
                 text = "Withdraw request",
                 onClick = { confirming = true },
@@ -158,8 +164,8 @@ private fun RefundRequestItem(request: RefundRequest, openConfirm: Boolean) {
 }
 
 @Composable
-private fun RefundTimeline(paymentId: String, records: List<MoneyOutRecord>) {
-    var expanded by rememberSaveable(paymentId) { mutableStateOf(false) }
+private fun RefundTimeline(paymentId: String, records: List<MoneyOutRecord>, startExpanded: Boolean) {
+    var expanded by rememberSaveable(paymentId) { mutableStateOf(startExpanded) }
     val ink = linkInk()
     Row(
         modifier = Modifier
@@ -186,7 +192,8 @@ private fun RefundTimeline(paymentId: String, records: List<MoneyOutRecord>) {
         ) {
             val muted = MaterialTheme.colorScheme.onSurfaceVariant
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                StatusBadge(moneyOutStatusLabel(record.state))
+                val label = moneyOutStatusLabel(record.state)
+                StatusBadge(label, if (record.state == "Succeeded") StatusTone.Success else resolveStatusTone(label))
                 Text(formatCentavos(record.totalCentavos), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             }
             Text("${record.reference} · ${formatManilaDateTime(record.createdAt)}", color = muted, style = MaterialTheme.typography.bodySmall)

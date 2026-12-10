@@ -22,6 +22,9 @@ import com.example.stismartlib.data.models.PaymentKind
 import com.example.stismartlib.data.models.PaymentMethod
 import com.example.stismartlib.data.models.PaymentOptions
 import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.data.models.RefundOptions
+import com.example.stismartlib.data.models.RefundQuote
+import com.example.stismartlib.data.models.RefundRequest
 import com.example.stismartlib.data.models.RenewalBlocker
 import com.example.stismartlib.data.models.RenewalPreflight
 import com.example.stismartlib.network.dto.BookLocationDto
@@ -55,6 +58,8 @@ import com.example.stismartlib.ui.dashboard.payments.OnsitePaymentInfoDialogCont
 import com.example.stismartlib.ui.dashboard.payments.PaymentResultContent
 import com.example.stismartlib.ui.dashboard.payments.PaymentReviewContent
 import com.example.stismartlib.ui.dashboard.payments.PaymentReviewUiState
+import com.example.stismartlib.ui.dashboard.payments.RefundRequestDialog
+import com.example.stismartlib.ui.dashboard.payments.RefundRequestHistory
 import com.example.stismartlib.ui.dashboard.payments.TransactionsScreen
 import com.example.stismartlib.data.models.TransactionFilter
 import com.example.stismartlib.ui.dashboard.printing.PrintingHistoryScreen
@@ -1152,6 +1157,98 @@ private fun TransactionsNoMatchPreview() {
         TransactionsPreviewBody()
     }
 }
+
+private const val PreviewPendingRequestId = "66666666-6666-4666-8666-666666666661"
+private val PreviewRefundOptions = RefundOptions(allowed = true, reason = null, refundableCentavos = 15000L, quote = null)
+private val PreviewRefundQuote = RefundQuote(principalCentavos = 15000L, feeCentavos = 1500L, totalCentavos = 16500L)
+private val PreviewSavedRequest = RefundRequest(
+    id = "66666666-6666-4666-8666-666666666663", reference = "RR-PREVIEW3", version = 1, state = "PendingReview",
+    status = "Pending librarian review", createdAt = "2026-12-11T09:00:00.000Z", requestedTotalCentavos = 16500L,
+    approvedTotalCentavos = null, reasonCode = "DUPLICATE", reason = "Paid twice for the same job.", reviewNote = null,
+)
+private const val PreviewRefundDescription = "Printing · Research paper draft"
+
+@Composable
+private fun TransactionsRefundRowBody() {
+    PreviewApp(seedSampleData = false) {
+        rememberLibraryRepository().applyPreviewTransactions(previewRefundTransactions())
+        TransactionsPreviewBody()
+    }
+}
+
+@Preview(name = "Transactions · Refund rows", showBackground = true, showSystemUi = true)
+@Composable
+private fun TransactionsRefundRowPreview() = TransactionsRefundRowBody()
+
+@Preview(name = "Transactions · Refund rows · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun TransactionsRefundRowDarkPreview() {
+    PreviewApp(seedSampleData = false, darkTheme = true) {
+        rememberLibraryRepository().applyPreviewTransactions(previewRefundTransactions())
+        TransactionsPreviewBody()
+    }
+}
+
+@Composable
+private fun RefundDialogBody(darkTheme: Boolean, options: RefundOptions? = PreviewRefundOptions, quote: RefundQuote? = null, saved: RefundRequest? = null) {
+    PreviewApp(seedSampleData = false, darkTheme = darkTheme) {
+        RefundRequestDialog(PreviewRefundPayment, PreviewRefundDescription, NoOp, options, quote, saved)
+    }
+}
+
+@Preview(name = "Refund dialog · Form", showBackground = true, showSystemUi = true)
+@Composable
+private fun RefundRequestDialogFormPreview() = RefundDialogBody(false, options = PreviewRefundOptions)
+
+@Preview(name = "Refund dialog · Form · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun RefundRequestDialogFormDarkPreview() = RefundDialogBody(true, options = PreviewRefundOptions)
+
+@Preview(name = "Refund dialog · Review", showBackground = true, showSystemUi = true)
+@Composable
+private fun RefundRequestDialogReviewPreview() = RefundDialogBody(false, quote = PreviewRefundQuote)
+
+@Preview(name = "Refund dialog · Review · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun RefundRequestDialogReviewDarkPreview() = RefundDialogBody(true, quote = PreviewRefundQuote)
+
+@Preview(name = "Refund dialog · Saved", showBackground = true, showSystemUi = true)
+@Composable
+private fun RefundRequestDialogSavedPreview() = RefundDialogBody(false, saved = PreviewSavedRequest)
+
+@Preview(name = "Refund dialog · Saved · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun RefundRequestDialogSavedDarkPreview() = RefundDialogBody(true, saved = PreviewSavedRequest)
+
+@Composable
+private fun RefundHistoryBody(darkTheme: Boolean, confirmId: String? = null, expanded: Boolean = false) {
+    PreviewApp(seedSampleData = false, darkTheme = darkTheme) {
+        NestedPreview {
+            RefundRequestHistory(
+                PreviewRefundPayment,
+                modifier = Modifier.padding(16.dp),
+                previewConfirmRequestId = confirmId,
+                previewExpanded = expanded,
+            )
+        }
+    }
+}
+
+@Preview(name = "Refund history · Expanded", showBackground = true, showSystemUi = true)
+@Composable
+private fun RefundHistoryExpandedPreview() = RefundHistoryBody(false, expanded = true)
+
+@Preview(name = "Refund history · Expanded · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun RefundHistoryExpandedDarkPreview() = RefundHistoryBody(true, expanded = true)
+
+@Preview(name = "Refund withdraw confirm", showBackground = true, showSystemUi = true)
+@Composable
+private fun RefundWithdrawConfirmPreview() = RefundHistoryBody(false, confirmId = PreviewPendingRequestId)
+
+@Preview(name = "Refund withdraw confirm · Dark", showBackground = true, showSystemUi = true)
+@Composable
+private fun RefundWithdrawConfirmDarkPreview() = RefundHistoryBody(true, confirmId = PreviewPendingRequestId)
 
 @Preview(name = "Payment result · From printing", showBackground = true, showSystemUi = true)
 @Composable
