@@ -334,14 +334,17 @@ Do not read `storage_path` values into the repo or the vault beyond a yes/no. Th
 | A6 | Production `floor_plan_state.published` is NULL or has no objects | Read-only checks | If objects exist, the D-03 stop rule fires; this is what the SQL is for |
 | A7 | The Pixel_5 AVD boots camera-less per CLAUDE.md flags and the app works there | Validation | Use `Sti_Api26` (also installed) for the API 26 spot check |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Are the production image and the SQL row consistent?**
    - What we know: server code builds `imageUrl` from the storage path with a public URL, or `null` if Supabase env is missing.
    - What's unclear: whether a current row exists today.
    - Recommendation: the SQL query 1 plus the emulator step answer it. If no row exists, MAP-01 is met by the "No floor plan yet" empty state matching the web ("Floor plan image not available yet."), and the zoom polish cannot be seen on production; use the PreviewActivity render for the visual check and say so.
+   - RESOLVED: 17-02 Task 1 runs SQL query 1 (image_rows, current_rows) under the D-03 gate; 17-03 Task 3 confirms on production that the drawer floor plan loads the image, records a missing current row as a production-data reason, and 17-03 Task 1 PreviewActivity renders give the visual check either way.
 2. **Zoom step: 1.5x or the web's 1.25x?** Recommendation 1.5x (4 taps to max). Ethan's discretion; the unit test uses the `ZOOM_STEP` constant, so changing it is free.
+   - RESOLVED: 17-01 Task 1 sets `internal const val ZOOM_STEP = 1.5f`, a one-line reversible constant (Claude's discretion).
 3. **Update the caption to mention the buttons?** Optional (Pitfall 7).
+   - RESOLVED: 17-01 keeps the caption "Pinch to zoom. Double-tap to reset." unchanged.
 
 ## Environment Availability
 

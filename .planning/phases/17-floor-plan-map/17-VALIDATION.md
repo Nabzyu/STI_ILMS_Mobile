@@ -38,16 +38,19 @@ created: "2026-12-10"
 
 ## Per-Task Verification Map
 
-Filled in by the planner from the PLAN.md tasks. Requirement-to-test mapping from research:
+Filled in by the planner from the PLAN.md tasks (3 plans: 17-01 and 17-02 in wave 1, 17-03 in wave 2).
 
-| Requirement | Behavior | Test Type | Automated Command | File Exists | Status |
-|-------------|----------|-----------|-------------------|-------------|--------|
-| MAP-01 | Image DTO parses the server shape; `data: null` means nothing published | unit | `--tests "*FloorPlanTest.imageParsesServerShape"` | ✅ `FloorPlanTest.kt` | ⬜ pending |
-| MAP-01 | Zoom steps clamp to 1..MAX_ZOOM; pan limit is 0 at 1x | unit | `--tests "*FloorPlanTest.zoom*" --tests "*FloorPlanTest.panLimit*"` | ❌ W0 | ⬜ pending |
-| MAP-01 | Production serves the image the web uses | read-only check | server source (a) + SELECT-only SQL (b) + emulator (c) | n/a | ⬜ pending |
-| MAP-02 | No shelf, blank shelf or null location gives "Location not recorded" | unit | `--tests "*FloorPlanTest.missingShelfFallsBackToText"` | ❌ W0 | ⬜ pending |
-| MAP-02 | `detailLine` text unchanged | unit | `--tests "*FloorPlanTest.detailLineNeedsAnAccession"` | ✅ | ⬜ pending |
-| MAP-02 | "View location" opens the titled floor plan with the shelf text and no broken map | manual/emulator | see below | n/a | ⬜ pending |
+| Task ID | Plan | Wave | Requirement | Threat Ref | Secure Behavior | Test Type | Automated Command | File Exists | Status |
+|---------|------|------|-------------|------------|-----------------|-----------|-------------------|-------------|--------|
+| 17-01-01 | 01 | 1 | MAP-01 | T-17-SC | Tracer: Zoom in (+), Zoom out (−), Reset view toolbar drives the same clamped scale/offset as pinch and double-tap; `zoomedScale` clamps to 1..`MAX_ZOOM`, `panLimit` is 0 at 1x; enabled states from `canZoomIn` (off only at 5x) and `canZoomOut` (off only at 1x, shared by Reset view), pinned by `zoomInDisabledOnlyAtMax`, `zoomOutAndResetDisabledOnlyAtOneX`, `buttonPathReachesBothDisabledStates` (D-06) | unit + compile | `./gradlew :app:compileDebugKotlin :app:compileReleaseKotlin :app:testDebugUnitTest --tests "com.example.stismartlib.FloorPlanTest" --console=plain` + grep gates on `zoomedScale(`, the three labels, `enabled = canZoomIn(scale)` (>=1), `enabled = canZoomOut(scale)` (>=2) and the three enabled-state test names | ✅ `FloorPlanTest.kt` (new cases W0) | ⬜ pending |
+| 17-01-02 | 01 | 1 | MAP-01, MAP-02 | T-17-01, T-17-02, T-17-03 | Dark-only `LightSurface` backing, light theme unchanged (D-07; grep proves presence only, the rendered result is the 17-03-01 named PNG check); decode capped at `MAX_DECODE_PX` 2048; `shelfText` gives "Location not recorded" for null, empty, whitespace-only and no-break-space labels and shows other labels verbatim (D-05); FloorPlanApi/DTOs unchanged (D-04) | unit | `./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest --console=plain` + grep gates + D-04 `git log 5722ab7..HEAD` preservation gate | ✅ `FloorPlanTest.kt` (new cases W0) | ⬜ pending |
+| 17-02-01 | 02 | 1 | MAP-01, MAP-02 | T-17-04, T-17-05 | Read-only D-03 (a) server source and (b) SELECT-only SQL (aggregates and schema metadata only) recorded in `17-CHECKS.md` with the D-03 stop-rule line | read-only check | grep gates on `17-CHECKS.md` headings, one `D-03 stop rule:` line, no storage URL or host | n/a (created) | ⬜ pending |
+| 17-02-02 | 02 | 1 | MAP-02 | T-17-05, T-17-06 | D-08 John note drafted, untracked, unsent; precondition: stop rule not fired | doc | grep gates on note headings + `git ls-files` empty | n/a (created) | ⬜ pending |
+| 17-03-01 | 03 | 2 | MAP-01 | T-17-SC | PreviewActivity renders (light, dark, 1.3x, API 26), uiautomator content-desc "Zoom in"/"Zoom out"/"Reset view", 48dp bounds, enabled-state flips after taps, Reset view back to 1x; dark-only backing by a named Read of `location-dark.png` (FloorPlanLocationDarkPreview) against `location-light.png` (FloorPlanLocationPreview) | emulator preview + manual PNG read | PNG count >= 7 in `build/uishots/phase17/` + content-desc greps on `toolbar-1x.xml` + `enabled=` greps on `toolbar-1x.xml`, `toolbar-zoomed.xml`, `toolbar-reset.xml`, `toolbar-max.xml` | n/a | ⬜ pending |
+| 17-03-02 | 03 | 2 | (D-03 c) | T-17-07 | Ethan signs in on the test account; Claude never types credentials | manual (checkpoint:human-action) | n/a | n/a | ⬜ pending |
+| 17-03-03 | 03 | 2 | MAP-01, MAP-02 | T-17-07, T-17-08, T-17-09 | Production smoke (c): image, zoom, pan re-clamp, readable when zoomed, dark backing, "View location" fallback; no production write; sign-out, `pm clear`, settings restored | emulator + human-check | 7 result bullets + `- Teardown: done` in `17-CHECKS.md`, no `fail` line, `nyquist_compliant: true` | n/a | ⬜ pending |
+
+Requirement-to-test mapping kept from research: `imageParsesServerShape` and `detailLineNeedsAnAccession` stay green unchanged (MAP-01, MAP-02). The MAP-02 highlight half is deferred by D-01 and has no test.
 
 *Status: ⬜ pending · ✅ green · ❌ red · ⚠️ flaky*
 
@@ -55,7 +58,7 @@ Filled in by the planner from the PLAN.md tasks. Requirement-to-test mapping fro
 
 ## Wave 0 Requirements
 
-- [ ] `app/src/test/java/com/example/stismartlib/FloorPlanTest.kt`: add tests for `zoomedScale`, `panLimit`, `shelfText` in the same change as the code (file exists, no framework install)
+- [ ] `app/src/test/java/com/example/stismartlib/FloorPlanTest.kt`: add tests for `zoomedScale`, `panLimit`, `canZoomIn`, `canZoomOut`, `shelfText` in the same change as the code (file exists, no framework install)
 
 ---
 
@@ -63,7 +66,7 @@ Filled in by the planner from the PLAN.md tasks. Requirement-to-test mapping fro
 
 | Behavior | Requirement | Why Manual | Test Instructions |
 |----------|-------------|------------|-------------------|
-| Toolbar buttons visible, not clipped; dark image on a light backing | MAP-01 | Compose rendering, no UI test harness | PreviewActivity on `Pixel_5`: `FloorPlanLocationPreview`, `FloorPlanLocationDarkPreview`, `FloorPlanEmptyPreview` |
+| Toolbar buttons visible, not clipped; dark image on a light backing | MAP-01 | Compose rendering, no UI test harness; `isAppDarkTheme()` is a @Composable branch JVM tests cannot render | PreviewActivity on `Pixel_5`: `FloorPlanLocationPreview`, `FloorPlanLocationDarkPreview`, `FloorPlanEmptyPreview`; the D-07 check is a Read of `location-dark.png` against `location-light.png` (17-03 Task 1 step 5) |
 | Production image shows, zoom buttons and gestures work | MAP-01 | Needs production data and a signed-in session | Ethan signs in on the test account; drawer "Library floor plan"; zoom in to 5x, out to 1x, Reset, pan, pinch, double-tap |
 | "View location" fallback | MAP-02 | Navigation and production data | From a book detail and a reservation: `Shelf: <label>` or `Shelf: Location not recorded` above the full image; no writes |
 | Dark theme, 1.3x font, API 26 | MAP-01 | Visual | `cmd uimode night yes/no`, font_scale 1.3, `Sti_Api26` spot check; restore settings and clear app data afterwards |

@@ -1,0 +1,1 @@
+No external API integration: phase 17 only reuses the two read-only floor-plan routes of the project's own server (`GET /api/v1/floor-plan/image` and `/location`), already wired before this phase and left unchanged (D-04); the work is client-side Compose polish, read-only production checks and a draft note.
