@@ -85,6 +85,17 @@ internal fun zoomedScale(scale: Float, factor: Float): Float = (scale * factor).
 /** Largest pan either way that keeps the zoomed image covering the frame. */
 internal fun panLimit(extent: Int, scale: Float): Float = extent * (scale - 1f) / 2f
 
+/** [value] clamped so the image at [scale] still covers a frame of [size]. */
+internal fun clampedOffset(value: Offset, size: IntSize, scale: Float): Offset {
+    val maxX = panLimit(size.width, scale)
+    val maxY = panLimit(size.height, scale)
+    return Offset(value.x.coerceIn(-maxX, maxX), value.y.coerceIn(-maxY, maxY))
+}
+
+/** Offset that keeps the frame-centre point fixed when a button zoom moves scale from [from] to [to]. */
+internal fun zoomedOffset(offset: Offset, from: Float, to: Float, size: IntSize): Offset =
+    clampedOffset(offset * (to / from), size, to)
+
 internal fun canZoomIn(scale: Float): Boolean = scale < MAX_ZOOM
 
 /** Also gates Reset view: at 1x there is nothing to reset. */
@@ -261,14 +272,11 @@ private fun ZoomableFloorPlan(imageUrl: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val request = remember(imageUrl) { ImageRequest.Builder(context).data(imageUrl).size(MAX_DECODE_PX).build() }
     // Keep the zoomed image covering the frame: pan at most half the extra width/height.
-    fun clamp(value: Offset, atScale: Float): Offset {
-        val maxX = panLimit(size.width, atScale)
-        val maxY = panLimit(size.height, atScale)
-        return Offset(value.x.coerceIn(-maxX, maxX), value.y.coerceIn(-maxY, maxY))
-    }
+    fun clamp(value: Offset, atScale: Float): Offset = clampedOffset(value, size, atScale)
     fun zoomBy(factor: Float) {
-        scale = zoomedScale(scale, factor)
-        offset = clamp(offset, scale)
+        val next = zoomedScale(scale, factor)
+        offset = zoomedOffset(offset, scale, next, size)
+        scale = next
     }
     fun reset() {
         scale = 1f

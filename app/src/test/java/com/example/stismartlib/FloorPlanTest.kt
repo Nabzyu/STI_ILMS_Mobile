@@ -11,7 +11,10 @@ import com.example.stismartlib.ui.dashboard.floorplan.ZOOM_STEP
 import com.example.stismartlib.ui.dashboard.floorplan.canZoomIn
 import com.example.stismartlib.ui.dashboard.floorplan.canZoomOut
 import com.example.stismartlib.ui.dashboard.floorplan.panLimit
+import com.example.stismartlib.ui.dashboard.floorplan.zoomedOffset
 import com.example.stismartlib.ui.dashboard.floorplan.zoomedScale
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntSize
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import org.junit.Assert.assertEquals
@@ -95,6 +98,27 @@ class FloorPlanTest {
     @Test
     fun panLimitIsHalfTheExtraExtent() {
         assertEquals(2000f, panLimit(1000, 5f), 0f)
+    }
+
+    @Test
+    fun buttonZoomKeepsThePannedPoint() {
+        val frame = IntSize(1000, 1000)
+        assertEquals(Offset(150f, -60f), zoomedOffset(Offset(100f, -40f), 2f, 3f, frame))
+        assertEquals(Offset(100f, -40f), zoomedOffset(Offset(200f, -80f), 4f, 2f, frame))
+    }
+
+    @Test
+    fun buttonZoomOffsetIsClampedToTheFrame() {
+        // At 3x a 1000 px frame allows 1000 px of pan; 800 * 1.5 = 1200 is clamped.
+        assertEquals(Offset(1000f, 0f), zoomedOffset(Offset(800f, 0f), 2f, 3f, IntSize(1000, 1000)))
+    }
+
+    @Test
+    fun buttonZoomBackToOneCentresTheImage() {
+        val centred = zoomedOffset(Offset(300f, -200f), ZOOM_STEP, 1f, IntSize(1000, 800))
+        // Compared by value: the clamp can yield -0f, which a packed Offset does not treat as equal to 0f.
+        assertEquals(0f, centred.x, 0f)
+        assertEquals(0f, centred.y, 0f)
     }
 
     @Test
