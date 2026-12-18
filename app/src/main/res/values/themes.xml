@@ -3,7 +3,7 @@
     <!-- Custom splash so Android 12+ does not fall back to ic_launcher. -->
     <style name="Theme.STIOrmocLibrary" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/light_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_sti_logo</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="postSplashScreenTheme">@style/Theme.STIOrmocLibrary.Main</item>
     </style>
 

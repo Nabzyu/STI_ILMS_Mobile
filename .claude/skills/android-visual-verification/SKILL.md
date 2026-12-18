@@ -32,7 +32,7 @@ $emu = "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe"
 - [ ] 3. Launch and navigate to the screen
 - [ ] 4. Capture and inspect
 - [ ] 5. Re-check in dark mode and at large font scale
-- [ ] 6. Reset device state
+- [ ] 6. Reset device state and clear app data on every emulator used
 ```
 
 ### 1. Boot emulator
@@ -146,6 +146,15 @@ Always restore what you changed, so the next run starts clean:
 & $adb shell rm /sdcard/shot.png /sdcard/ui.xml
 ```
 
+#### Clear app data on every emulator used
+
+- Do this last, on every emulator the run touched (such as Pixel_5 or Sti_Api26), before stopping it. One emulator at a time, never two running together; an emulator that was already stopped is booted again only to clear it.
+- If the run signed in, sign out through the app first. Signing out revokes the server session; clearing data alone does not.
+- Run `& $adb shell pm clear com.example.stismartlib` and expect `Success`.
+- Confirm with `& $adb shell run-as com.example.stismartlib ls shared_prefs`, which on a debug build reports that the folder does not exist.
+- Stop the emulator with `& $adb emu kill`.
+- Production sign-ins use the dedicated test account only, never a real student or staff account (see `docs/wiki/build-and-testing.md`). No tokens or personal data go into logs, docs or the vault.
+
 ## What to look for in a capture
 
 - The change you made is actually visible and correct.
@@ -174,5 +183,6 @@ A UI task is finished only when:
 1. `:app:installDebug` succeeded,
 2. the affected screen was captured and inspected in light **and** dark mode, and
 3. the capture confirms the intended change with no visible regression.
+4. App data was cleared on every emulator used (section 6), so no session is left on any of them.
 
 If the emulator cannot be reached or the build fails, say so plainly rather than reporting the change as verified.

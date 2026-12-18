@@ -14,7 +14,6 @@ Back to [index](README.md). Related: [Authentication and session](authentication
 1. `installSplashScreen()` and keeps the system splash visible while `keepSplashVisible` is true.
 2. Launches `repository.restoreSession()` on `lifecycleScope`. That reads the stored token and calls `GET api/v1/auth/me` to confirm it is still valid.
 3. Picks the start destination:
-   - session restored and role is staff → `staff_home`
    - session restored otherwise → `dashboard/{STUDENT|FACULTY}`
    - no session or `/me` failed → `login`
 4. Hides the splash and composes `AppNavGraph(startDestination)` inside the theme and `ProvideLibraryRepository`.
@@ -31,16 +30,19 @@ Nothing is drawn until the start destination is known, so there is no flash of t
 |---|---|---|
 | `login` | `LoginScreen` | default start |
 | `activate_account` | `ActivateAccountScreen` | students only |
-| `staff_home` | `StaffHomeScreen` | librarian / admin |
+| `forgot_password` | `ForgotPasswordScreen` | from the sign-in link; sends the web's reset link |
+| `change_password` | `ChangePasswordScreen` | from Profile, or forced first while a temporary password is unchanged; back there signs out |
 | `dashboard/{userType}` | `DashboardScreen` | `userType` = enum name, defaults to `STUDENT` |
 
-Logout from either shell calls `repository.logout()` and navigates to `login` with `popUpTo(0) { inclusive = true }`, wiping the back stack.
+After a session restore the start route is `homeRouteFor(session)`.
+
+Logout from the dashboard calls `repository.logout()` and navigates to `login` with `popUpTo(0) { inclusive = true }`, wiping the back stack.
 
 ### Inside the dashboard — `dashboard/DashboardScreen.kt`
 
 `DashboardScreen` owns its own `NavHost` (start: `overview`) plus the chrome: top bar, bottom bar, modal drawer, logout confirm dialog. Routes are in `dashboard/DashboardRoute.kt`:
 
-`overview`, `book_catalog`, `book_detail/{bookId}`, `book_cart`, `research_catalog`, `research_detail/{researchId}`, `borrowing_history`, `borrow_process`, `return_book`, `reserve_book`, `notifications`, `qr_login`, `printing_service`, `printing_history`, `fines`, `clearance`.
+`overview`, `book_catalog`, `book_detail/{bookId}`, `book_cart`, `research_catalog`, `research_detail/{researchId}`, `borrowing_history`, `borrow_process`, `return_book`, `reserve_book`, `notifications`, `attendance`, `printing_service`, `printing_history`, `fines`, `clearance`.
 
 **Bottom bar:** Home · Books · Research · Activity · More (More opens the drawer). Detail/sub-routes highlight their parent tab (e.g. `book_detail` and `book_cart` → Books; `reserve_book`, `borrow_process`, `return_book` → Activity).
 
@@ -48,7 +50,7 @@ Logout from either shell calls `repository.logout()` and navigates to `login` wi
 - *My library* — Overview, Book catalog, Book cart, Research & thesis
 - *My activity* — Borrowing history, Reservations, Printing service (**students only**)
 - *My account* — Notifications, Fines, Clearance status
-- then "My QR attendance" (`qr_login` → `AttendanceScreen`), a light/dark toggle, Log out, and a profile chip.
+- then "My QR attendance" (`attendance` → `AttendanceScreen`), a light/dark toggle, Log out, and a profile chip.
 
 Top-level drawer and bottom-bar taps use `popUpTo(start) { saveState = true }`, `launchSingleTop`, `restoreState` so each tab keeps its scroll position.
 

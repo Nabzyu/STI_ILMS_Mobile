@@ -1,7 +1,7 @@
 package com.example.stismartlib
 
-import com.example.stismartlib.data.ActivationAvailability
-import com.example.stismartlib.data.LoginStep
+import com.example.stismartlib.data.models.ActivationAvailability
+import com.example.stismartlib.data.models.LoginStep
 import com.example.stismartlib.data.activationAvailability
 import com.example.stismartlib.data.interpretLoginData
 import com.example.stismartlib.network.ApiException
@@ -78,8 +78,14 @@ class LoginFlowTest {
     }
 
     @Test
-    fun deviceSwitchIsReportedNotIgnored() {
+    fun deviceSwitchKeepsTheSwitchToken() {
         val data = parse("""{"data":{"deviceSwitchRequired":true,"switchToken":"abc"}}""")
+        assertEquals(LoginStep.DeviceSwitchRequired("abc"), interpretLoginData(data, "X01"))
+    }
+
+    @Test
+    fun deviceSwitchWithoutATokenIsReportedNotIgnored() {
+        val data = parse("""{"data":{"deviceSwitchRequired":true}}""")
         val error = assertThrows(ApiException::class.java) { interpretLoginData(data, "X01") }
         assertEquals("DEVICE_SWITCH_REQUIRED", error.code)
     }

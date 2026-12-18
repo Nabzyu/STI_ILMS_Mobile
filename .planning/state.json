@@ -1,0 +1,58 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": null,
+  "phases": [
+    {
+      "number": "1",
+      "name": "Sign-in Contract and Session End",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Resilient Dashboard Refresh",
+      "status": "complete"
+    },
+    {
+      "number": "3",
+      "name": "Security Hardening",
+      "status": "complete"
+    },
+    {
+      "number": "4",
+      "name": "Dead Code Removal and Repository Split",
+      "status": "in_progress"
+    },
+    {
+      "number": "5",
+      "name": "Theme, Top Bar and UI Tests",
+      "status": "pending"
+    },
+    {
+      "number": "6",
+      "name": "Signed Release APK",
+      "status": "pending"
+    },
+    {
+      "number": "7",
+      "name": "Mobile Session Refresh Token",
+      "status": "in_progress"
+    },
+    {
+      "number": "8",
+      "name": "App Update Check",
+      "status": "pending"
+    },
+    {
+      "number": "9",
+      "name": "Offline Attendance QR",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 7 of 9 · 33% · executing"
+  },
+  "updated_at": "2026-11-16T13:42:08.004Z"
+}

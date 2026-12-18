@@ -1,5 +1,6 @@
 package com.example.stismartlib
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,6 +14,8 @@ import androidx.lifecycle.lifecycleScope
 import com.example.stismartlib.data.ProvideLibraryRepository
 import com.example.stismartlib.navigation.AppNavGraph
 import com.example.stismartlib.navigation.Screen
+import com.example.stismartlib.navigation.homeRouteFor
+import com.example.stismartlib.push.PushNavigation
 import com.example.stismartlib.ui.theme.LocalThemeController
 import com.example.stismartlib.ui.theme.STIOrmocLibraryTheme
 import com.example.stismartlib.ui.theme.isAppDarkTheme
@@ -43,11 +46,13 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        // A recreation (rotation) replays the launch intent; only a fresh launch may ask for the list.
+        if (savedInstanceState == null) requestOpenIfTapped(intent)
+
         lifecycleScope.launch {
             val restored = repository.restoreSession()
             startDestination = when {
-                restored && repository.session.userType.isStaff -> Screen.StaffHome.route
-                restored -> Screen.Dashboard.create(repository.session.userType)
+                restored -> homeRouteFor(repository.session)
                 else -> Screen.Login.route
             }
             keepSplashVisible = false
@@ -67,5 +72,19 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        requestOpenIfTapped(intent)
+    }
+
+    private fun requestOpenIfTapped(intent: Intent?) {
+        // Reopening from Recents replays the task's base intent, which may be an old push tap.
+        if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        PushNavigation.onLaunch(intent.getBooleanExtra(PushNavigation.EXTRA_OPEN_NOTIFICATIONS, false))
+        // Consumed: a later recreation of this activity must not read the tap again.
+        intent.removeExtra(PushNavigation.EXTRA_OPEN_NOTIFICATIONS)
     }
 }

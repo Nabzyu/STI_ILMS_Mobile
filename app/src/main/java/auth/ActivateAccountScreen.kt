@@ -32,7 +32,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.example.stismartlib.data.ActivationAvailability
+import com.example.stismartlib.data.models.ActivationAvailability
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.ui.components.ElmsBanner
@@ -43,8 +43,10 @@ import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.components.StiMark
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.feedback.userFacingMessage
 import com.example.stismartlib.ui.theme.EyebrowStyle
+import com.example.stismartlib.ui.theme.webPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -80,6 +82,7 @@ fun ActivateAccountScreen(
     var showPassword by remember { mutableStateOf(false) }
     var passwordError by remember { mutableStateOf<String?>(null) }
     var banner by remember { mutableStateOf<String?>(null) }
+    var alreadyExistsHint by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     var isBusy by remember { mutableStateOf(false) }
     var isResending by remember { mutableStateOf(false) }
@@ -118,6 +121,7 @@ fun ActivateAccountScreen(
         confirmation = ""
         passwordError = null
         notice = null
+        alreadyExistsHint = false
         banner = error
     }
 
@@ -151,16 +155,24 @@ fun ActivateAccountScreen(
                 challengeId = repository.beginActivation(schoolId)
                 code = ""
                 codeError = null
+                alreadyExistsHint = false
                 resendSecondsLeft = 60
                 stage = ActivationStage.Verify
-                notice = "If your Student ID is on this semester's roster, a code was sent to your school email. Check your inbox and spam folder. If you already have an account, sign in instead."
+                notice = "If your User ID is on the active Student or Faculty roster, a code was sent to your school email. Check your inbox and spam folder."
                 onSent()
             } catch (error: ApiException) {
                 val message = userFacingMessage(error, "The code could not be sent. Please try again.")
                 when (error.code) {
                     "STUDENT_ID_INVALID" -> schoolIdError = message
                     "ROSTER_REGISTRATION_CLOSED" -> stage = ActivationStage.Closed
-                    else -> banner = message
+                    "ACCOUNT_ALREADY_EXISTS" -> {
+                        alreadyExistsHint = true
+                        banner = message
+                    }
+                    else -> {
+                        alreadyExistsHint = false
+                        banner = message
+                    }
                 }
             } catch (error: Exception) {
                 banner = userFacingMessage(error)
@@ -182,9 +194,9 @@ fun ActivateAccountScreen(
         StiMark()
         Spacer(modifier = Modifier.height(32.dp))
         Text(
-            text = "NEW STUDENT",
+            text = "ACCOUNT ACTIVATION",
             style = EyebrowStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = linkInk()
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -194,7 +206,7 @@ fun ActivateAccountScreen(
                 else -> "Activate account"
             },
             style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.webPalette.headerText
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -204,7 +216,7 @@ fun ActivateAccountScreen(
                     "Account activation opens when the library starts the semester. If you already have an account, sign in instead."
                 ActivationStage.Unavailable -> "Account activation is temporarily unavailable."
                 ActivationStage.Request ->
-                    "Enter the Student ID on your school record. We'll send a code to the school email on the enrollment roster. Faculty and staff accounts are set up by the library."
+                    "Enter your Student or Faculty ID from the school roster. We'll detect your account type automatically and send a code to your school email. Staff accounts are set up by the library."
                 ActivationStage.Verify ->
                     "Enter the code from your school email. It expires in 10 minutes."
                 ActivationStage.Password ->
@@ -216,7 +228,16 @@ fun ActivateAccountScreen(
         )
         if (banner != null) {
             Spacer(modifier = Modifier.height(24.dp))
-            ElmsBanner(message = banner.orEmpty(), tone = ElmsBannerTone.Error)
+            ElmsBanner(
+                message = banner.orEmpty(),
+                tone = ElmsBannerTone.Error,
+                actionLabel = if (alreadyExistsHint) "Sign in instead" else null,
+                onAction = if (alreadyExistsHint) {
+                    { backToSignIn(normalizeSchoolId(schoolId).takeIf { it.isNotEmpty() }) }
+                } else {
+                    null
+                },
+            )
         }
         if (notice != null) {
             Spacer(modifier = Modifier.height(if (banner != null) 12.dp else 24.dp))
@@ -258,13 +279,14 @@ fun ActivateAccountScreen(
 
             ActivationStage.Request -> {
                 PortalField(
-                    label = "Student ID",
+                    label = "User ID",
                     value = schoolId,
                     onValueChange = { value ->
                         schoolId = value.filter { it.isLetterOrDigit() || it in "._-" }.take(50)
                         schoolIdError = null
+                        alreadyExistsHint = false
                     },
-                    placeholder = "Enter your Student ID",
+                    placeholder = "Enter your Student or Faculty ID",
                     leadingIcon = Lucide.IdCard,
                     error = schoolIdError,
                     enabled = !isBusy,
@@ -275,13 +297,14 @@ fun ActivateAccountScreen(
                     onClick = {
                         if (isBusy) return@PortalButton
                         schoolIdError = when {
-                            normalizeSchoolId(schoolId).isEmpty() -> "Student ID is required."
-                            loginSchoolIdError(schoolId) != null -> "Enter a valid Student ID."
+                            normalizeSchoolId(schoolId).isEmpty() -> "User ID is required."
+                            loginSchoolIdError(schoolId) != null -> "Enter a valid User ID."
                             else -> null
                         }
                         if (schoolIdError != null) return@PortalButton
                         isBusy = true
                         banner = null
+                        alreadyExistsHint = false
                         notice = null
                         sendCode {}
                     },
@@ -339,7 +362,7 @@ fun ActivateAccountScreen(
                     isResending = true
                     banner = null
                     // A resend is a new request: the server issues a new challenge and code.
-                    sendCode { notice = "A new code was sent if your Student ID is eligible. Use the newest code." }
+                    sendCode { notice = "A new code was sent if your User ID is eligible. Use the newest code." }
                 },
                 onBack = { startOver() },
                 verifyLabel = "Verify email code",

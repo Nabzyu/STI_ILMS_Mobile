@@ -39,7 +39,8 @@ import coil.request.CachePolicy
 import coil.request.ImageRequest
 import com.example.stismartlib.data.models.AvatarApprovalStatus
 import com.example.stismartlib.data.rememberLibraryRepository
-import com.example.stismartlib.ui.auth.UserType
+import com.example.stismartlib.data.models.UserType
+import com.example.stismartlib.ui.auth.idLabel
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.ElmsLoadingBlock
@@ -57,7 +58,7 @@ private const val MAX_AVATAR_BYTES = 2 * 1024 * 1024
 private val ALLOWED_AVATAR_MIME = setOf("image/png", "image/jpeg", "image/webp")
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(onChangePassword: () -> Unit = {}) {
     val repository = rememberLibraryRepository()
     val profile = repository.profile
     val avatar = repository.profileAvatar
@@ -250,65 +251,71 @@ fun ProfileScreen() {
                 item {
                     SectionCard {
                         Text(
-                            "Editable details",
+                            "Personal details (read-only)",
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Profile details are managed by the registrar and library staff.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         PortalField(
                             label = "First name",
                             value = firstName,
-                            onValueChange = { firstName = it; saveSuccess = false },
+                            onValueChange = {},
                             placeholder = "First name",
                             leadingIcon = Lucide.User,
+                            enabled = false,
+                            readOnly = true,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         PortalField(
                             label = "Last name",
                             value = lastName,
-                            onValueChange = { lastName = it; saveSuccess = false },
+                            onValueChange = {},
                             placeholder = "Last name",
                             leadingIcon = Lucide.User,
+                            enabled = false,
+                            readOnly = true,
                         )
                         if (isStudent) {
                             Spacer(modifier = Modifier.height(12.dp))
                             PortalField(
                                 label = "Program / strand",
                                 value = programStrand,
-                                onValueChange = { programStrand = it; saveSuccess = false },
+                                onValueChange = {},
                                 placeholder = "Program or strand",
                                 leadingIcon = Lucide.GraduationCap,
+                                enabled = false,
+                                readOnly = true,
                             )
                             Spacer(modifier = Modifier.height(12.dp))
                             PortalField(
                                 label = "Year / grade level",
                                 value = yearGradeLevel,
-                                onValueChange = { yearGradeLevel = it; saveSuccess = false },
+                                onValueChange = {},
                                 placeholder = "Year or grade",
                                 leadingIcon = Lucide.BookOpen,
+                                enabled = false,
+                                readOnly = true,
                             )
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                }
+
+                if (repository.showPhoneSwitch) item { PhoneNotificationsRow() }
+
+                item {
+                    SectionCard {
                         PortalButton(
-                            text = "Save",
-                            onClick = {
-                                scope.launch {
-                                    localValidationError = null
-                                    saveSuccess = false
-                                    runCatching {
-                                        repository.saveProfile(
-                                            firstName = firstName,
-                                            lastName = lastName,
-                                            programStrand = if (isStudent) programStrand else null,
-                                            yearGradeLevel = if (isStudent) yearGradeLevel else null,
-                                        )
-                                    }.onSuccess { saveSuccess = true }
-                                }
-                            },
+                            text = "Change password",
+                            onClick = onChangePassword,
+                            variant = PortalButtonVariant.Ghost,
+                            leadingIcon = Lucide.LockKeyhole,
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = !repository.isProfileSaving && firstName.isNotBlank() && lastName.isNotBlank(),
-                            loading = repository.isProfileSaving,
-                            leadingIcon = Lucide.Save,
                         )
                     }
                 }
@@ -321,11 +328,12 @@ fun ProfileScreen() {
                             fontWeight = FontWeight.Bold,
                         )
                         Spacer(modifier = Modifier.height(12.dp))
+                        val accountIdLabel = idLabel(roleLabel)
                         PortalField(
-                            label = "School ID",
+                            label = accountIdLabel,
                             value = profile?.schoolId ?: repository.session.schoolId,
                             onValueChange = {},
-                            placeholder = "School ID",
+                            placeholder = accountIdLabel,
                             leadingIcon = Lucide.IdCard,
                             enabled = false,
                             readOnly = true,

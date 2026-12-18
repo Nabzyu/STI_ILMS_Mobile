@@ -17,6 +17,14 @@ suspend fun LibraryRepository.bookLocation(titleId: String): BookLocationDto? = 
     ApiClient.unwrapOrNull(ApiClient.floorPlanApi.location(id))
 }
 
+/**
+ * Shelf text for the location card, as the web shows it. [failed] means the lookup did not answer,
+ * so "Location not recorded" (the server's own answer) would be wrong.
+ */
+fun BookLocationDto?.shelfText(loading: Boolean, failed: Boolean = false): String =
+    if (loading) "Loading…"
+    else this?.shelfLabel?.takeIf { it.isNotBlank() } ?: if (failed) "Unavailable" else "Location not recorded"
+
 /** "Accession A · Call number C", or null when there is no accession number. */
 fun BookLocationDto.detailLine(): String? {
     val accessionNumber = accession?.takeIf { it.isNotBlank() } ?: return null

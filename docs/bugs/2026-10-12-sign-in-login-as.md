@@ -1,6 +1,21 @@
 # Bug Report: Mobile sign-in fails — API requires `login_as`, app sends `portal`
 
-**Status:** Fixed in app (sends `login_as` Student/Faculty/Admin with role fallback; auth DTOs use snake_case `@SerializedName`).
+**Status:** Resolved by server change (re-probed 2026-11-12). The live server accepts `portal: "user"` alone, and `login_as` is optional. The app sends `{school_id, password, portal: "user"}` and needs no change.
+
+## Resolution (2026-11-12)
+
+Live probe, production `POST /api/v1/auth/login`, fake school ID `00000000000`, password `wrong`. Every row also sends `school_id` and `password`.
+
+| Body fields sent | HTTP | Result |
+|---|---|---|
+| `portal: "user"` (the app's body) | 401 | `INVALID_CREDENTIALS` |
+| `login_as: "Student"` only | 401 | `INVALID_CREDENTIALS` |
+| `portal: "user"` and `login_as: "Student"` | 401 | `INVALID_CREDENTIALS` |
+| neither | 401 | `INVALID_CREDENTIALS` |
+| `login_as: "user"` only | 401 | `INVALID_CREDENTIALS` |
+| `portal: "bogus"` | 422 | `AUTH_VALIDATION_FAILED`, `details.errors.portal` = "Choose a valid sign-in page." |
+
+A fake ID and a wrong password prove request validation only, not a successful sign-in. The real sign-in (password step plus emailed code) is confirmed on the emulator by the plan 01-03 human check.
 
 ## Description
 
@@ -10,7 +25,7 @@ STI ILMS Mobile sign-in calls `POST /api/v1/auth/login` with `school_id`, `passw
 
 - **Device**: Android emulator / physical device (any)
 - **OS**: Android (app package `com.example.stismartlib`)
-- **App**: STI ILMS Mobile — login via `LibraryRepository.authenticatePortal`
+- **App**: STI ILMS Mobile — login via `LibraryRepository.login` (the body is built by `loginRequestFor` in `data/LoginFlow.kt`)
 - **API base**: `https://sti-ormoc-smart-library.vercel.app/` (`BuildConfig.API_BASE_URL`)
 - **Endpoint**: `POST /api/v1/auth/login`
 - **User Role/Permissions**: Unauthenticated (sign-in screen)
@@ -41,7 +56,7 @@ Content-Type: application/json
 - Wrong password → `INVALID_CREDENTIALS`.
 - Correct credentials → `success: true` with token + user; app stores session and navigates to Dashboard / Staff home.
 
-## Actual Behavior
+## Actual Behavior (as observed 2026-10-12, no longer reproduces)
 
 API returns HTTP 422:
 
@@ -60,7 +75,7 @@ API returns HTTP 422:
 
 The app’s user/staff portal fallback never runs, because it only retries on `INVALID_CREDENTIALS`, not `AUTH_VALIDATION_FAILED`.
 
-## Evidence (live API probes)
+## Evidence (live API probes) (as observed 2026-10-12, no longer reproduces)
 
 | Request body | Result |
 |--------------|--------|
@@ -75,7 +90,7 @@ App maps field errors only for `school_id` and `password` on the login screen, s
 
 Relevant code:
 
-- [`app/src/main/java/data/LibraryRepository.kt`](../../app/src/main/java/data/LibraryRepository.kt) — `authenticatePortal` sets `portal`, never `loginAs`
+- [`app/src/main/java/data/LibraryRepository.kt`](../../app/src/main/java/data/LibraryRepository.kt) — `login` sends the body from `loginRequestFor` (`data/LoginFlow.kt`): `portal`, never `loginAs`
 - [`app/src/main/java/network/dto/AuthDtos.kt`](../../app/src/main/java/network/dto/AuthDtos.kt) — `LoginRequest` has both `portal` and `@SerializedName("login_as") loginAs`, but `loginAs` is unused
 - [`app/src/main/java/auth/LoginScreen.kt`](../../app/src/main/java/auth/LoginScreen.kt) — field error keys `school_id` / `password` only
 
@@ -89,10 +104,6 @@ Relevant code:
 
 The login endpoint is rate-limited (`8-in-15min`). Failed probes can return `TOO_MANY_LOGIN_ATTEMPTS` even when validating the fix.
 
-## Possible Fix
+## Fix
 
-1. Send `login_as` with role values the API accepts: `Student`, `Faculty`, `Admin` (not `user`/`staff`).
-2. Adjust unified sign-in fallback to try roles in sequence on `INVALID_CREDENTIALS` (e.g. remembered role → Student → Faculty → Admin), instead of `portal` user/staff only.
-3. Keep or drop `portal` only after confirming whether the backend still reads it; today it is insufficient alone.
-4. Add `@SerializedName` on `LoginUser` / `MeUser` / `LoginData` snake_case fields to match the rest of the API.
-5. Optionally surface `details.errors.login_as` on the login UI during development; production users should not need to pick a role if fallback handles it.
+No app change. Do not add `login_as`: a role guess can count against the account's 8-attempts-per-10-minutes budget. `LoginRequestBodyTest` pins the body (`school_id`, `password`, `portal: "user"`), the endpoint and the absence of a bearer token.

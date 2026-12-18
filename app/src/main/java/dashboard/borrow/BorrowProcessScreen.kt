@@ -56,9 +56,9 @@ fun BorrowProcessScreen(
             ElmsSectionCard {
                 Text("Steps", fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(8.dp))
-                Step("1. Browse & add up to 2 books to your cart")
-                Step("2. Visit the library counter with your ID")
-                Step("3. Librarian confirms the borrow")
+                Step("1. Browse & add books to your cart, up to your borrowing limit")
+                Step("2. At the library entrance, show your QR pass and choose \"Borrow books\" as your purpose of visit")
+                Step("3. Go to the counter; the librarian checks out your books")
                 Step("4. Books issued — due next day at 8:59 AM")
             }
         }
@@ -85,7 +85,8 @@ fun BorrowProcessScreen(
                                 BookCoverPlaceholder(
                                     title = item.book.title,
                                     color = Color(item.book.coverColor),
-                                    modifier = Modifier.size(52.dp)
+                                    modifier = Modifier.size(52.dp),
+                                    imageUrl = item.book.coverImageUrl
                                 )
                             }
                         )
@@ -117,14 +118,6 @@ fun BorrowProcessScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-        }
-        item {
-            PortalButton(
-                text = "Back",
-                onClick = onBack,
-                variant = PortalButtonVariant.Ghost,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }

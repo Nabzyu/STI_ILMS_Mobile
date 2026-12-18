@@ -27,7 +27,7 @@ The mobile app was written against an older version of the server's `/api/v1` co
 | B2 ✅ | **Sessions expire after 10 minutes without activity.** Every `/api/v1` request checks `library_login_sessions.last_activity_at` (`jwt-auth.middleware.ts` lines 57–65). Only `POST /api/v1/auth/activity` refreshes it, and it returns a renewed token. The web app calls it from `apps/web/src/features/auth/SessionActivity.tsx`. | Never calls `/auth/activity`. | Even with B1 fixed, every request fails with `401 SESSION_EXPIRED` 10 minutes after login. The app doesn't clear its session for that code, so it keeps failing until the user restarts. |
 | B3 ✅ | **The old registration endpoint is retired.** `POST /api/v1/auth/register` always returns `410 REGISTRATION_FLOW_REPLACED` (`jwt-auth.routes.ts` line 119). Signup now goes through roster registration: `GET /auth/roster-registration`, then `POST /auth/roster-registration/{begin,verify,complete}`. | `RegisterScreen` posts to `/auth/register`. | Registration always fails. |
 | B4 ✅ | **School IDs are 3–50 letters, digits, `.`, `_` or `-`** (`account-auth.validation.ts` line 7). The combined Librarian/Admin login is `ADMIN-PORTAL-001` (web `README.MD`). | Login and register screens require **exactly 11 digits**. | **The librarian cannot sign in from the app.** The form rejects the ID before sending it. |
-| B5 ⏸ | Staff-portal roles are `Admin`, `Librarian` and **`Staff`** (`jwt-auth.service.ts` line 15). | `UserType.fromServerRole("Staff")` → `STUDENT`, and the staff portal then rejects it with `ADMIN_ROLE_REQUIRED`. | Desk staff accounts cannot sign in. |
+| B5 ⏸ | Staff-portal roles are `Admin`, `Librarian` and **`Staff`** (`jwt-auth.service.ts` line 15). | The app signs in only through the `user` portal, which refuses `Staff`; the app also refuses any role other than Student or Faculty (`UserType.fromAllowedRole`). | Desk staff accounts cannot sign in. |
 
 ## 2. Contract mismatches that cause wrong behaviour
 
@@ -38,7 +38,7 @@ The mobile app was written against an older version of the server's `/api/v1` co
 | M3 | Single session | Every successful login revokes the account's other sessions (`library_login_sessions … revoked_at=NOW()`, `login-security.service.ts` ~line 84). | Assumes its token stays valid. | Signing in on the web logs the phone out, and the reverse. The app sees `ACCOUNT_ACCESS_REVOKED` or `SESSION_EXPIRED`. |
 | M4 ✅ | Session error codes | Also sends `SESSION_EXPIRED`, `SESSION_UPGRADE_REQUIRED`, `JWT_ROLE_FORBIDDEN`. | Clears the session only for `ACCOUNT_DEACTIVATED`, `ACCOUNT_ACCESS_REVOKED`, `JWT_REQUIRED`, `JWT_INVALID`. | Expired sessions aren't cleared. The user is stuck on error banners until relaunch. |
 | M5 ✅ | School email domain | `@ormoc.sti.edu.ph` (`account-auth.validation.ts` line 8). | Register form requires `@stu.sti.edu.ph`. | Would block registration even after B3 is fixed. |
-| M6 | Borrow limit | Set by the librarian's borrowing policy (`student_max_active_books`, `faculty_max_active_books`), counting active loans. Exposed via `GET /api/v1/borrow/cart-state`. | Hard-coded: students 2 in the cart, faculty unlimited (`LibraryRepository.cartLimit()`). Ignores current loans. Since `feat/october-features` the app calls `cart-state`, but only to drop titles already requested or borrowed. | The app can let a student build a cart the server will refuse, or block one the policy allows. |
+| M6 ✅ | Borrow limit | Set by the librarian's borrowing policy (`student_max_active_books`, `faculty_max_active_books`), counting active loans and requests. Sent as `meta.viewer { activeBookCount, bookLimit }` on `GET /api/v1/catalog/books` (not `cart-state`, which only lists active title ids). The server enforces it on submit with `422 STUDENT_BORROW_LIMIT_REACHED`. | Fixed on `feat/web-parity-gaps`: the cart limit comes from `meta.viewer` (`cartLimitFor`), falling back to students 2 / faculty unlimited before the catalog loads. Like the web, it caps the cart size; the cart header shows active books + requests against the limit. | — |
 | M7 | Device origin check | With `LOGIN_DEVICES_ENABLED=true`, `/auth/login` rejects requests whose `Origin` / `Sec-Fetch-Site` isn't the website (`403 DEVICE_ORIGIN`). | Native app; sends neither header. | Probably fine today: a missing header passes. Worth confirming the deployed flag and keeping in mind if the check gets stricter. |
 | M8 | Page size | Catalogue `limit` is capped at **100**, default 24 (`book-catalog.validation.ts` line 53). | Sends 50. | Fine now. No paging in the app (already in [Known gaps](known-gaps.md)). |
 
@@ -54,39 +54,37 @@ The field match was checked by name only, not against a recorded live response.
 
 State on `feat/october-features` @ `82e18b5`. The October work closed most of the earlier list: printing submit (quote, multipart upload, cancel, receipts with PDF), server read-state and delete for notifications, server clearance (`/clearance/me`, lost-book report), `/dashboard` summary (occupancy, announcements), My Books, `cart-state`, `reservations/request`, fines receipts with PDF, profile and avatar, floor plan and book location, and password recovery. The return-request screen was removed.
 
+Closed on branch `feat/web-parity-gaps` (2026-11-12): the borrowing-policy cart limit (M6), server categories (`GET /catalog/categories` with `category_id` filtering on the server), book and research detail by id (`GET /catalog/books/{id}`, `GET /catalog/research/{id}` when the item is not loaded), print invoice PDF (`GET /printing/requests/{id}/invoice/pdf`), and in-library use history (`GET /borrowing/in-library`, shown under borrowing history). All four new endpoints answer `401` without a token on the live server, so they are deployed.
+
 Still missing:
 
 | Server has | Web uses it in | App today | Note |
 |---|---|---|---|
-| `GET /borrowing/in-library` | `features/circulation/InLibraryHistory.tsx` | Nothing | In-library (on-site) use history. |
-| `GET /printing/requests/{id}/invoice[/pdf]` | `features/printing/PrintingInvoice.tsx` | Receipts only | Invoice download for a print request. |
-| `GET /catalog/categories` | `features/catalog/CategoryFilterSearchBar.tsx` | Builds categories from the books already loaded (`BookCatalogScreen.kt`) | With Load more paging, categories on unloaded pages are missing from the filter. |
-| `GET /catalog/research/{id}` | research detail | Looks the item up in the loaded list | An item not yet loaded cannot open. |
-| Borrowing-policy limits in `GET /borrow/cart-state` | cart | Hard-coded limit | See M6. |
 | Full librarian/staff API under `/api/v1/admin/*` | ~35 librarian, staff and admin routes | Staff home placeholders | Out of the first release (web team decision below). |
 
 ## 5. Screen coverage side by side
 
-Web routes come from `apps/web/src/App.tsx` (student and faculty portals are almost identical; printing is student-only in both). Mobile column is `feat/october-features`.
+Web routes come from `apps/web/src/App.tsx` (student and faculty portals are almost identical; printing is available to students and faculty in both). Mobile column is `feat/web-parity-gaps` after Phase 13 (2026-12).
 
 | Web (student / faculty) | Mobile |
 |---|---|
-| dashboard | overview from `/dashboard`, with occupancy and announcements (faculty overview scrolls, pull-to-refresh) |
-| catalog, library | book catalogue with list/grid and Load more, detail with physical copies and barcode |
-| research | research catalogue with list/grid and Load more, detail |
-| cart | book cart, drops titles already requested or borrowed |
+| dashboard | the web's full `/dashboard` payload for students and faculty alike: header and subtitle, KPI strip, recommendations with the borrow guards, current loan, book request, print service, recent borrowing, latest update, QR pass, live campus status (occupancy, hours, next closure), clearance status and announcement. Refreshes every 5 s while the app is in the foreground. |
+| catalog, library | book catalogue with list/grid and Load more; detail in the web's order and words (availability chip, metadata cells, stock message, individual copies, catalog information and digital books), re-read every 30 s; Borrow and Reserve disabled while the library is closed |
+| research | research catalogue with list/grid and Load more; detail with the web's words and APA citation from the web's builders |
+| cart | book cart, limit from the borrowing policy (students 2, faculty none), the web's already-active dialog and closed, balance and unavailable banners, checkout blocked while any applies |
 | borrowing | borrowing history with Load more |
 | my-books | My Books |
 | reservations | reservations (request, cancel) |
-| attendance | My QR attendance |
-| printing (student) | printing: quote, upload, cancel, history, receipts with PDF (no invoices) |
-| fines | fines, receipts with PDF |
+| attendance | QR attendance (drawer item for students and faculty): the web's words, closed-library notice, pass refreshed every 30 s while the screen is open |
+| printing (students and faculty) | printing: quote, upload, cancel, history, invoices and receipts with PDF; the drawer item shows for faculty too |
+| fines | fines with the server's summary, the web's row fields and words, How to pay notice, other service charges, receipts with PDF; refreshed every 30 s |
 | clearance | clearance from `/clearance/me`, deadline, lost-book report |
-| notifications | notifications: mark read, mark all read, delete, library hours and closures |
+| notifications | notifications with the web's header, Inbox, icons, priority chip, unread dot and dialogs; mark read, mark all read, delete, 12-hour library hours and closures; refreshed every 30 s |
 | profile | My profile with avatar |
 | floor-plan | floor plan and book location |
-| in-library history (part of borrowing) | — |
-| forgot-password, register | forgot password, Activate account (roster) |
+| library-schedule | Library schedule screen (drawer item): weekly hours and closures in 12-hour time, refreshed every 30 s, with a view-only banner on every dashboard screen while the library is closed |
+| in-library history (part of borrowing) | "My in-library use" under borrowing history |
+| forgot-password, register | forgot password by email link, change password, Activate account (roster) |
 | librarian / staff / admin portals (~35 routes) | staff home placeholder |
 
 ## Suggested order (for discussion)
@@ -94,13 +92,14 @@ Web routes come from `apps/web/src/App.tsx` (student and faculty portals are alm
 1. ✅ **Sign-in:** add the emailed-code step (B1), keep the session alive or re-login on `SESSION_EXPIRED` (B2, M4), relax the ID rule (B4), map `Staff` (B5), and handle `LOGIN_PAUSED` without double-counting attempts (M1, M2). Nothing else is testable until this works.
 2. ✅ **Registration:** move to roster registration with the `@ormoc.sti.edu.ph` domain (B3, M5), or hand users to the website.
 3. ✅ **Portal parity** (October work): printing, notifications, clearance, dashboard, My Books, profile, floor plan. Merge `feat/october-features` to `main`.
-4. **Remaining gaps:** borrow limits from `cart-state` (M6), server categories, research detail by id, print invoices, in-library history.
+4. ✅ **Remaining gaps:** borrowing-policy cart limit (M6), server categories, detail by id, print invoices, in-library history (branch `feat/web-parity-gaps`).
 5. **Live test** with a real student and faculty account: sign-in code, idle expiry, single session (M3), and the October screens.
 
 ## Web team decisions (2026-11-12)
 
 - **Native use of `/auth/login/verify` and `/auth/activity`:** allowed. The server routes get a comment saying the Android app depends on them.
-- **`LOGIN_DEVICES_ENABLED`:** stays off. The app cannot complete the device-switch step or send the browser device cookie.
+- **`LOGIN_DEVICES_ENABLED`:** production has it on (`GET /api/v1/auth/device` answered `enabled: true`, 2026-11-14). The app revokes its own session on sign-out through `/auth/device/logout`.
+  - The app completes the device switch with the web's prompt (Phase 12); the browser device cookie is still a web-only detail.
 - **Bare 401s from `/auth/activity`:** will carry `SESSION_EXPIRED` (and `SESSION_UPGRADE_REQUIRED` for the no-session-id case). The app works with or without the codes.
 - **Separate code for wrong-portal sign-in:** no, leave as is. The server answers `INVALID_CREDENTIALS` and counts the attempt; the app relies on the remembered portal and the librarian switch.
 - **Librarians and library staff:** not in the first app release (the staff side of the app is placeholders). Librarian sign-in is parked on `archive/librarian-sign-in`, desk staff on `archive/desk-staff-support`.

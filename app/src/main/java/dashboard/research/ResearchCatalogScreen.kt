@@ -55,7 +55,6 @@ import com.example.stismartlib.ui.dashboard.components.CatalogViewPrefs
 import com.example.stismartlib.ui.dashboard.components.CatalogViewToggle
 import com.example.stismartlib.ui.dashboard.components.ResearchCatalogGridTile
 import com.example.stismartlib.ui.feedback.userFacingMessage
-import com.example.stismartlib.ui.theme.ElmsCyan
 import kotlinx.coroutines.delay
 
 @Composable
@@ -85,7 +84,7 @@ fun ResearchCatalogScreen(onResearchClick: (String) -> Unit) {
         runCatching { repository.loadResearch(query.ifBlank { null }) }
             .onFailure { error ->
                 if (repository.research.isEmpty()) {
-                    loadError = userFacingMessage(error, "Unable to load research titles.")
+                    loadError = userFacingMessage(error, "The repository could not be loaded.")
                 }
             }
         loading = false
@@ -149,17 +148,12 @@ fun ResearchCatalogScreen(onResearchClick: (String) -> Unit) {
                 }
                 when {
                     loading && repository.research.isEmpty() -> {
-                        item(span = { GridItemSpan(maxLineSpan) }) { ElmsLoadingBlock() }
+                        item(span = { GridItemSpan(maxLineSpan) }) { ElmsLoadingBlock(label = RESEARCH_LOADING) }
                     }
                     loadError != null && repository.research.isEmpty() -> { /* banner + retry above */ }
                     rows.isEmpty() -> {
                         item(span = { GridItemSpan(maxLineSpan) }) {
-                            ElmsEmptyState(
-                                title = "No research found",
-                                description = "Try a different search term.",
-                                actionLabel = "Clear search",
-                                onAction = { query = "" }
-                            )
+                            ResearchEmptyState(query = query, onClear = { query = "" })
                         }
                     }
                     else -> items(rows, key = { it.id }) { item ->
@@ -214,15 +208,10 @@ fun ResearchCatalogScreen(onResearchClick: (String) -> Unit) {
                     }
                 }
                 when {
-                    loading && repository.research.isEmpty() -> item { ElmsLoadingBlock() }
+                    loading && repository.research.isEmpty() -> item { ElmsLoadingBlock(label = RESEARCH_LOADING) }
                     loadError != null && repository.research.isEmpty() -> { /* banner + retry above */ }
                     rows.isEmpty() -> item {
-                        ElmsEmptyState(
-                            title = "No research found",
-                            description = "Try a different search term.",
-                            actionLabel = "Clear search",
-                            onAction = { query = "" }
-                        )
+                        ResearchEmptyState(query = query, onClear = { query = "" })
                     }
                     else -> items(rows, key = { it.id }) { item ->
                         ResearchListItem(item, onClick = { onResearchClick(item.id) })
@@ -240,18 +229,38 @@ fun ResearchCatalogScreen(onResearchClick: (String) -> Unit) {
 private fun ResearchCatalogHeader() {
     Column {
         Text(
-            "Research & thesis",
+            "Research and thesis catalog",
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            "Browse by department, author, title, or year",
+            "Search undergraduate theses and capstone papers for in-library reference and APA citation.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 13.sp
         )
+        Spacer(modifier = Modifier.height(12.dp))
+        ElmsBanner(
+            title = "APA reference guide",
+            message = "APA 7: Author. (Year). Title [Unpublished undergraduate thesis, Department]. STI College Ormoc.\n" +
+                "In-library reference only. Select any paper to read its abstract and generate an APA citation.",
+            tone = ElmsBannerTone.Info,
+        )
     }
+}
+
+private const val RESEARCH_LOADING = "Loading institutional research…"
+
+/** The web offers "Clear search" only when a search is active. */
+@Composable
+private fun ResearchEmptyState(query: String, onClear: () -> Unit) {
+    ElmsEmptyState(
+        title = "No research records found",
+        description = "",
+        actionLabel = "Clear search".takeIf { query.isNotBlank() },
+        onAction = onClear,
+    )
 }
 
 @Composable
@@ -289,7 +298,7 @@ fun ResearchListItem(item: Research, onClick: () -> Unit) {
                 Icon(
                     Lucide.FileText,
                     contentDescription = null,
-                    tint = ElmsCyan,
+                    tint = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.size(24.dp)
                 )
             },

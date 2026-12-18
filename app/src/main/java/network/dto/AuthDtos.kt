@@ -12,7 +12,10 @@ data class ApiEnvelope<T>(
 )
 
 /** `meta` on list endpoints (catalog, research). */
-data class PageMetaDto(val pagination: PaginationDto? = null)
+data class PageMetaDto(
+    val pagination: PaginationDto? = null,
+    val viewer: CatalogViewerDto? = null,
+)
 
 data class PaginationDto(
     val page: Int? = null,
@@ -31,6 +34,10 @@ data class LoginRequest(
     /** "user" for Student/Faculty, "staff" for Librarian/Admin. */
     val portal: String? = null,
     @SerializedName("login_as") val loginAs: String? = null,
+    /** "mobile" for this app; Gson leaves it out when null. */
+    val client: String? = null,
+    /** Pairs with the device cookie so a known phone can skip the emailed code. */
+    @SerializedName("device_session_id") val deviceSessionId: String? = null,
 )
 
 /**
@@ -47,13 +54,40 @@ data class LoginData(
     val challengeId: String? = null,
     val emailHint: String? = null,
     val resendAfter: Int? = null,
-    /** Only sent when the server's device sign-in feature is on; the app cannot complete that flow. */
+    /** Only sent when the server's device sign-in feature is on and another session is still live. */
     val deviceSwitchRequired: Boolean? = null,
+    /** Single-use, about 2 minutes: send to `/auth/device/switch` to end the other session and sign in here. */
+    val switchToken: String? = null,
+    /** Opaque 30-day refresh token; absent from servers that do not offer refresh yet. */
+    val refreshToken: String? = null,
+    /** True while the library's temporary password is unchanged; the app opens the forced Change password screen (D-09). */
+    val mustChangePassword: Boolean? = null,
+)
+
+/** Body of `POST /auth/refresh`. */
+data class RefreshRequest(@SerializedName("refresh_token") val refreshToken: String)
+
+/**
+ * `data` of `/auth/refresh`: a new access token and the rotated refresh token. The app does not store
+ * `refreshExpiresAt`: the server enforces the fixed 30 days and a rejected refresh tells the app it ended.
+ */
+data class RefreshData(
+    val token: String? = null,
+    val tokenType: String? = null,
+    val expiresIn: Int? = null,
+    val refreshToken: String? = null,
+)
+
+data class DeviceSwitchRequest(
+    @SerializedName("switch_token") val switchToken: String,
 )
 
 data class LoginVerifyRequest(
     @SerializedName("challenge_id") val challengeId: String,
     val code: String,
+    /** Pairs with the device cookie; Gson leaves it out when null. */
+    @SerializedName("device_session_id") val deviceSessionId: String? = null,
+    val client: String? = null,
 )
 
 data class LoginResendRequest(
@@ -124,37 +158,23 @@ data class MeUser(
     val fullName: String? = null,
     val email: String? = null,
     val role: String? = null,
+    /** True while the library's temporary password is unchanged; the app opens the forced Change password screen (D-09). */
+    val mustChangePassword: Boolean? = null,
 )
 
-/** `/auth/password-recovery/request`. `portal: "staff"` (desk staff) is not used by the app yet. */
-data class PasswordRecoveryRequest(
-    val identifier: String,
-    val portal: String? = null,
-)
+/** Body of POST /auth/password-recovery/link: a School ID or school email, trimmed; no portal (D-03). */
+data class ResetLinkRequest(val identifier: String)
 
-/** Always returned, whether or not an account matched (the server does not reveal accounts). */
-data class PasswordRecoveryChallengeData(
-    val challengeId: String? = null,
-    val message: String? = null,
-)
+/** Same neutral message whether or not an account matched. */
+data class ResetLinkData(val message: String? = null)
 
-data class PasswordRecoveryVerifyRequest(
-    @SerializedName("challenge_id") val challengeId: String,
-    val code: String,
-)
 
-data class PasswordRecoveryTokenData(
-    val resetToken: String? = null,
-    val expiresIn: Int? = null,
-)
-
-data class PasswordResetRequest(
-    @SerializedName("challenge_id") val challengeId: String,
-    @SerializedName("reset_token") val resetToken: String,
-    val password: String,
+/** Body of POST /auth/change-password, the web's snake_case keys (D-06). */
+data class ChangePasswordRequest(
+    @SerializedName("current_password") val currentPassword: String,
+    @SerializedName("new_password") val newPassword: String,
     @SerializedName("confirm_password") val confirmPassword: String,
 )
 
-data class PasswordResetData(
-    val message: String? = null,
-)
+/** The server always signs every session out on success. */
+data class ChangePasswordData(val signedOut: Boolean? = null, val message: String? = null)

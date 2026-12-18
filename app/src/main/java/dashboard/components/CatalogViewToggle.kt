@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.LayoutGrid
 import com.composables.icons.lucide.LayoutList
@@ -34,8 +36,7 @@ import com.example.stismartlib.data.models.Research
 import com.example.stismartlib.ui.components.ElmsSectionCard
 import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatusBadge
-import com.example.stismartlib.ui.theme.ElmsCyan
-import com.example.stismartlib.ui.theme.ElmsCyanSoft
+import com.example.stismartlib.ui.components.linkInk
 
 @Composable
 fun CatalogViewToggle(
@@ -75,7 +76,7 @@ private fun CatalogViewToggleButton(
             .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
             .clip(ShapeXl)
             .background(
-                if (selected) ElmsCyan.copy(alpha = 0.15f)
+                if (selected) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
                 else Color.Transparent
             )
             .semantics { this.contentDescription = contentDescription }
@@ -85,7 +86,7 @@ private fun CatalogViewToggleButton(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (selected) ElmsCyan else MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp)
         )
     }
@@ -95,7 +96,9 @@ private fun CatalogViewToggleButton(
 fun BookCatalogGridTile(
     book: Book,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    schedulingEnabled: Boolean = true,
+    onScheduleClick: (String) -> Unit = {},
 ) {
     val isAvailable = book.availableCopies > 0
     ElmsSectionCard(
@@ -105,6 +108,7 @@ fun BookCatalogGridTile(
         BookCoverPlaceholder(
             title = book.title,
             color = Color(book.coverColor),
+            imageUrl = book.coverImageUrl,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(3f / 4f)
@@ -119,10 +123,32 @@ fun BookCatalogGridTile(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(modifier = Modifier.height(6.dp))
-        StatusBadge(
-            label = if (isAvailable) "Available" else "Reserved",
-            warning = !isAvailable
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            StatusBadge(
+                label = if (isAvailable) "Available" else "Reserved",
+                warning = !isAvailable
+            )
+            if (book.totalCopies > 0) {
+                IconButton(
+                    onClick = { onScheduleClick(book.id) },
+                    enabled = schedulingEnabled,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                ) {
+                    Icon(
+                        imageVector = Lucide.CalendarDays,
+                        contentDescription = "Schedule borrowing for ${book.title}",
+                        tint = linkInk().copy(
+                            alpha = if (schedulingEnabled) 1f else 0.38f,
+                        ),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -141,13 +167,13 @@ fun ResearchCatalogGridTile(
                 .fillMaxWidth()
                 .aspectRatio(3f / 4f)
                 .clip(ShapeXl)
-                .background(ElmsCyanSoft),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Lucide.FileText,
                 contentDescription = null,
-                tint = ElmsCyan,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.size(36.dp)
             )
         }

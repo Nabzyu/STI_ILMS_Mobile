@@ -1,17 +1,7 @@
 package com.example.stismartlib.data
 
+import com.example.stismartlib.data.models.MyBook
 import com.example.stismartlib.network.dto.BorrowingItemDto
-
-/** A title in the user's borrowed collection, with its most recent loan. Dates are yyyy-MM-dd. */
-data class MyBook(
-    val key: String,
-    val title: String,
-    val author: String,
-    val status: String,
-    val borrowedOn: String,
-    val dueOn: String?,
-    val returnedOn: String?,
-)
 
 private val CollectionStatuses = setOf("Borrowed", "Overdue", "Returned", "Lost")
 

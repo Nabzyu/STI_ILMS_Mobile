@@ -1,33 +1,14 @@
 package com.example.stismartlib.data
 
+import com.example.stismartlib.data.models.ActivationAvailability
+import com.example.stismartlib.data.models.LoginChallenge
+import com.example.stismartlib.data.models.LoginStep
 import com.example.stismartlib.network.ApiException
 import com.example.stismartlib.network.dto.LoginData
+import com.example.stismartlib.network.dto.LoginRequest
+import com.example.stismartlib.ui.auth.normalizeSchoolId
 
-/** Emailed-code challenge returned by `/auth/login` for Student and Faculty accounts. */
-data class LoginChallenge(
-    val challengeId: String,
-    val emailHint: String,
-    val expiresInSeconds: Int,
-    val resendAfterSeconds: Int,
-)
-
-/** What a sign-in step produced: either a code to enter, or a usable session. */
-sealed interface LoginStep {
-    data class CodeRequired(val challenge: LoginChallenge) : LoginStep
-    data class Authenticated(
-        val token: String,
-        val accountId: Int,
-        val schoolId: String,
-        val fullName: String,
-        val role: String,
-    ) : LoginStep
-}
-
-/** Result the login screen acts on. */
-sealed interface LoginOutcome {
-    data object SignedIn : LoginOutcome
-    data class CodeRequired(val challenge: LoginChallenge) : LoginOutcome
-}
+const val DEVICE_SWITCH_REQUIRED = "DEVICE_SWITCH_REQUIRED"
 
 /**
  * Turns a successful `/auth/login` or `/auth/login/verify` payload into the next step.
@@ -47,9 +28,10 @@ fun interpretLoginData(data: LoginData, requestedSchoolId: String): LoginStep {
         )
     }
     if (data.deviceSwitchRequired == true) {
+        data.switchToken?.takeIf { it.isNotBlank() }?.let { return LoginStep.DeviceSwitchRequired(it) }
         throw ApiException(
             "This account is signed in on another device. Sign out there, or switch devices from the library website.",
-            "DEVICE_SWITCH_REQUIRED",
+            DEVICE_SWITCH_REQUIRED,
         )
     }
     val token = data.token?.takeIf { it.isNotBlank() }
@@ -64,17 +46,11 @@ fun interpretLoginData(data: LoginData, requestedSchoolId: String): LoginStep {
         schoolId = schoolId,
         fullName = user.fullName?.takeIf { it.isNotBlank() } ?: schoolId,
         role = user.role.orEmpty(),
+        refreshToken = data.refreshToken?.takeIf { it.isNotBlank() },
+        expiresInSeconds = data.expiresIn,
+        mustChangePassword = data.mustChangePassword == true,
     )
 }
-
-/** Password recovery in progress; `message` is the server's neutral "if an account matches…" text. */
-data class PasswordResetChallenge(
-    val challengeId: String,
-    val message: String?,
-)
-
-/** Student account activation state, from `GET /auth/roster-registration`. */
-enum class ActivationAvailability { Open, Closed, Unavailable }
 
 /** Mirrors the web `RegistrationPage`: disabled → unavailable; enabled but no open semester → closed. */
 fun activationAvailability(enabled: Boolean?, open: Boolean?): ActivationAvailability = when {
@@ -82,3 +58,22 @@ fun activationAvailability(enabled: Boolean?, open: Boolean?): ActivationAvailab
     open == true -> ActivationAvailability.Open
     else -> ActivationAvailability.Closed
 }
+
+private const val PORTAL_USER = "user"
+
+/** Tells the server this is the phone app, so it can issue a refresh token and recognise a known device. */
+const val CLIENT_MOBILE = "mobile"
+
+/**
+ * Sign-in body: the live server accepts `portal` alone (probe 2026-11-12); a `login_as` role guess can cost a
+ * sign-in attempt. [deviceSessionId] pairs with the stored device cookie so a known phone skips the emailed code;
+ * old servers ignore `client` and `device_session_id`.
+ */
+fun loginRequestFor(schoolId: String, password: String, deviceSessionId: String? = null): LoginRequest =
+    LoginRequest(
+        schoolId = normalizeSchoolId(schoolId),
+        password = password,
+        portal = PORTAL_USER,
+        client = CLIENT_MOBILE,
+        deviceSessionId = deviceSessionId,
+    )

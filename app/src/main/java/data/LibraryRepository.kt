@@ -1,867 +1,215 @@
 package com.example.stismartlib.data
 
-import android.graphics.BitmapFactory
 import android.os.SystemClock
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import com.example.stismartlib.data.models.ActivationAvailability
+import com.example.stismartlib.data.models.AddToCartResult
 import com.example.stismartlib.data.models.AttendancePass
-import com.example.stismartlib.data.models.AvatarApprovalStatus
 import com.example.stismartlib.data.models.Book
-import com.example.stismartlib.data.models.BorrowStatus
-import com.example.stismartlib.data.models.BorrowingRecord
-import com.example.stismartlib.data.models.CartItem
-import com.example.stismartlib.data.models.ClearanceFineItem
-import com.example.stismartlib.data.models.ClearanceLoanItem
-import com.example.stismartlib.data.models.ClearanceLostBookItem
+import com.example.stismartlib.data.models.CatalogDetails
+import com.example.stismartlib.data.models.BorrowingSchedule
+import com.example.stismartlib.data.models.BorrowingScheduleDates
+import com.example.stismartlib.data.models.BorrowingSummary
+import com.example.stismartlib.data.models.CatalogViewer
 import com.example.stismartlib.data.models.ClearanceStanding
-import com.example.stismartlib.data.models.FineReceipt
-import com.example.stismartlib.data.models.FineRecord
-import com.example.stismartlib.data.models.FineStatus
+import com.example.stismartlib.data.models.LostBookPolicy
+import com.example.stismartlib.data.models.FineSummary
+import com.example.stismartlib.data.models.LibrarySchedule
 import com.example.stismartlib.data.models.LibrarySession
-import com.example.stismartlib.data.models.NotificationCategory
-import com.example.stismartlib.data.models.NotificationItem
+import com.example.stismartlib.data.models.LoginOutcome
+import com.example.stismartlib.data.models.GcashOptions
+import com.example.stismartlib.data.models.GcashOptionsState
+import com.example.stismartlib.data.models.GcashReferenceCheck
+import com.example.stismartlib.data.models.GcashSubmission
+import com.example.stismartlib.data.models.MockGcashCheckout
+import com.example.stismartlib.data.models.PaymentKind
+import com.example.stismartlib.data.models.PaymentOptionsState
+import com.example.stismartlib.data.models.PaymentRecord
+import com.example.stismartlib.data.models.PaymentTargetKey
+import com.example.stismartlib.data.models.PaymentTransaction
+import com.example.stismartlib.data.models.ReceiptDelivery
+import com.example.stismartlib.data.models.RefundOptions
+import com.example.stismartlib.data.models.RefundRequest
+import com.example.stismartlib.data.models.TransactionFilter
+import com.example.stismartlib.data.models.TransactionSummary
 import com.example.stismartlib.data.models.PrintQuote
-import com.example.stismartlib.data.models.PrintReceipt
 import com.example.stismartlib.data.models.PrintRequest
-import com.example.stismartlib.data.models.PrintStatus
+import com.example.stismartlib.data.models.PrintingRefund
 import com.example.stismartlib.data.models.ProfileAvatar
 import com.example.stismartlib.data.models.Research
-import com.example.stismartlib.data.models.Reservation
+import com.example.stismartlib.data.models.ServiceCharge
 import com.example.stismartlib.data.models.UserProfile
-import com.example.stismartlib.network.ApiClient
 import com.example.stismartlib.network.ApiException
-import com.example.stismartlib.network.SESSION_IDLE_CODE
-import com.example.stismartlib.network.SessionEndingCodes
-import com.example.stismartlib.network.dto.BookCatalogItemDto
-import com.example.stismartlib.network.dto.BorrowSubmitRequest
-import com.example.stismartlib.network.dto.BorrowingItemDto
-import com.example.stismartlib.network.dto.CancelBorrowRequestDto
-import com.example.stismartlib.network.dto.ClearanceRecordDto
-import com.example.stismartlib.network.dto.FineReceiptDto
-import com.example.stismartlib.network.dto.LoginRequest
-import com.example.stismartlib.network.dto.LoginResendRequest
-import com.example.stismartlib.network.dto.LoginVerifyRequest
-import com.example.stismartlib.network.dto.PasswordRecoveryRequest
-import com.example.stismartlib.network.dto.PasswordRecoveryVerifyRequest
-import com.example.stismartlib.network.dto.PasswordResetRequest
-import com.example.stismartlib.network.dto.PrintReceiptDto
-import com.example.stismartlib.network.dto.PrintRequestDto
-import com.example.stismartlib.network.dto.ProfileAvatarDto
-import com.example.stismartlib.network.dto.ProfileMeDto
-import com.example.stismartlib.network.dto.ProfileUpdateRequest
-import com.example.stismartlib.network.dto.ResearchCatalogItemDto
-import com.example.stismartlib.network.dto.ReserveRequestDto
-import com.example.stismartlib.network.dto.RosterBeginRequest
-import com.example.stismartlib.network.dto.RosterCompleteRequest
-import com.example.stismartlib.network.dto.RosterVerifyRequest
-import com.example.stismartlib.session.SessionActivityTracker
-import com.example.stismartlib.session.SessionStore
-import com.example.stismartlib.ui.auth.UserType
-import com.example.stismartlib.ui.auth.normalizeSchoolId
-import com.example.stismartlib.ui.feedback.userFacingMessage
+import com.example.stismartlib.push.InMemoryPushChoices
+import com.example.stismartlib.push.NoPushClient
+import com.example.stismartlib.push.PushChoice
+import com.example.stismartlib.push.PushChoiceStore
+import com.example.stismartlib.push.PushClient
+import com.example.stismartlib.push.showOptInCard
+import com.example.stismartlib.push.showPhoneSwitch as phoneSwitchAllowed
+import com.example.stismartlib.session.SessionStorage
+import com.example.stismartlib.data.models.UserType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
-import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
-import okhttp3.ResponseBody
-import retrofit2.Response
 
 class LibraryRepository(
-    private val sessionStore: SessionStore,
+    private val sessionStore: SessionStorage,
     private val clock: () -> Long = { SystemClock.elapsedRealtime() },
+    pushClient: PushClient = NoPushClient,
+    pushChoices: PushChoiceStore = InMemoryPushChoices(),
+    pushDebugAvailable: Boolean = false,
+    pushTray: () -> Unit = {},
 ) {
-    var session by mutableStateOf(LibrarySession())
+    // push is built after auth, but the sign-out hook only runs later, when logout() is called.
+    internal val auth: AuthSessionRepository = AuthSessionRepository(sessionStore, clock, pushSignOutStep = { push.signOutStep(it) }) { clearFeatureData() }
+    internal val profileRepository = ProfileRepository(auth, sessionStore)
+    internal val printing = PrintingRepository(auth)
+    internal val lists = DashboardListsRepository(auth)
+    internal val catalog = CatalogRepository(auth, lists)
+    internal val push: PushRepository = PushRepository(auth, pushClient, pushChoices, pushDebugAvailable, pushTray)
+    internal val payments = PaymentRepository(auth) { reloadAfterPaymentSucceeded() }
 
-    /** Why the last session ended without a sign-out (server code or [SESSION_IDLE_CODE]). */
-    var sessionEndReason by mutableStateOf<String?>(null)
-        private set
+    var session: LibrarySession
+        get() = auth.session
+        set(value) {
+            auth.session = value
+        }
+    val sessionEndReason: String? get() = auth.sessionEndReason
+    val isLoading: Boolean get() = auth.isLoading
+    val lastError: String? get() = auth.lastError
+    val lastRefreshFailures: Int get() = auth.lastRefreshFailures
+    val pendingActivationGrant: String? get() = auth.pendingActivationGrant
 
-    private val activityTracker = SessionActivityTracker()
-    private val backgroundScope =
-        CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
-    private var activityJob: Job? = null
-        private set
+    val phonePushChoice: PushChoice get() = push.currentChoice
+    val isPhonePushSaving: Boolean get() = push.isSaving
+    val phonePushError: String? get() = push.pushError
 
-    var isLoading by mutableStateOf(false)
-        private set
+    val pushAvailability: PushAvailability get() = push.availability
 
-    var lastError by mutableStateOf<String?>(null)
-        private set
+    /**
+     * The one-time opt-in card: signed in, phone and server allow push, and this account has not answered yet (D-10).
+     * It also stays while Turn on is running (choice already Yes), so the card's coroutine is not cancelled mid-registration.
+     */
+    val showPushOptInCard: Boolean
+        get() = (push.isSaving && push.currentChoice == PushChoice.Yes && showPhoneSwitch) ||
+            showOptInCard(auth.session.isAuthenticated, push.isSupported, push.availability == PushAvailability.Available, push.currentChoice)
 
-    val cart = mutableStateListOf<CartItem>()
-    val books = mutableStateListOf<Book>()
-    val research = mutableStateListOf<Research>()
-    val borrowingHistory = mutableStateListOf<BorrowingRecord>()
-    val fines = mutableStateListOf<FineRecord>()
-    val fineReceipts = mutableStateListOf<FineReceipt>()
-    val myBooks = mutableStateListOf<MyBook>()
-    var myBooksError by mutableStateOf<String?>(null)
-        private set
-    var booksCursor by mutableStateOf(PageCursor())
-        private set
-    var researchCursor by mutableStateOf(PageCursor())
-        private set
-    var historyCursor by mutableStateOf(PageCursor())
-        private set
-    var fineReceiptsError by mutableStateOf<String?>(null)
-        private set
-    var librarySchedule by mutableStateOf<LibrarySchedule?>(null)
-        private set
-    var dashboardSummary by mutableStateOf<DashboardSummary?>(null)
-        private set
-    val notifications = mutableStateListOf<NotificationItem>()
-    val printHistory = mutableStateListOf<PrintRequest>()
-    val printReceipts = mutableStateListOf<PrintReceipt>()
-    val reservations = mutableStateListOf<Reservation>()
+    /** The "Phone notifications" switch shows for a signed-in student on a phone that can receive push, once the server allows it. */
+    val showPhoneSwitch: Boolean
+        get() = phoneSwitchAllowed(auth.session.isAuthenticated, push.isSupported, push.availability == PushAvailability.Available)
 
-    var attendancePass by mutableStateOf<AttendancePass?>(null)
-        private set
+    fun declinePhonePush() = push.decline()
 
-    var profile by mutableStateOf<UserProfile?>(null)
-        private set
-    var profileAvatar by mutableStateOf<ProfileAvatar?>(null)
-        private set
-    var isProfileSaving by mutableStateOf(false)
-        private set
-    var isAvatarUploading by mutableStateOf(false)
-        private set
-    var profileActionError by mutableStateOf<String?>(null)
-        private set
+    /** Firebase reports a new or changed phone id; sent to the server only for a signed-in account that chose Yes. */
+    fun onPushRegistered(installationId: String) = push.onRegistered(installationId)
 
-    var printServiceAccepting by mutableStateOf(true)
-        private set
-    var printUnavailableReason by mutableStateOf<String?>(null)
-        private set
-    var printDocxAutoCountAvailable by mutableStateOf(true)
-        private set
-    var isPrintSubmitting by mutableStateOf(false)
-        private set
-    var printActionError by mutableStateOf<String?>(null)
-        private set
+    /**
+     * The push choice of the account in the stored session, or null when nobody is signed in. Reads the store, not
+     * the in-memory session, because a push can wake the app before MainActivity restores the session (D-30).
+     */
+    fun pushChoiceForSignedIn(): PushChoice? = sessionStore.getSession()?.let { push.storedChoice(it.accountId) }
 
-    var clearance by mutableStateOf<ClearanceStanding?>(null)
-        private set
-    var isClearanceLoading by mutableStateOf(false)
-        private set
-    var clearanceError by mutableStateOf<String?>(null)
-        private set
+    suspend fun enablePhonePush() = push.enable()
 
-    fun setUserType(userType: UserType) {
-        session = session.copy(userType = userType)
-    }
+    suspend fun disablePhonePush() = push.disable()
+
+    fun setUserType(userType: UserType) = auth.setUserType(userType)
 
     /** Preview / demo seed; not used by production API flows. */
-    fun applyPreviewDashboardSummary(summary: DashboardSummary) {
-        dashboardSummary = summary
-    }
+    fun applyPreviewSessionEndReason(code: String) = auth.applyPreviewSessionEndReason(code)
 
-    /** Preview / demo seed; not used by production API flows. */
-    fun applyPreviewClearance(standing: ClearanceStanding) {
-        clearance = standing
-    }
+    suspend fun login(schoolId: String, password: String): LoginOutcome = auth.login(schoolId, password)
 
-    /** Preview / demo seed: pretend every list has a second page. */
-    fun applyPreviewPaging() {
-        booksCursor = PageCursor(1, 2)
-        researchCursor = PageCursor(1, 2)
-        historyCursor = PageCursor(1, 2)
-    }
+    suspend fun verifyLoginCode(schoolId: String, challengeId: String, code: String): LoginOutcome =
+        auth.verifyLoginCode(schoolId, challengeId, code)
 
-    /** Preview / demo seed; not used by production API flows. */
-    fun applyPreviewSchedule(schedule: LibrarySchedule) {
-        librarySchedule = schedule
-    }
+    suspend fun switchDevice(schoolId: String, switchToken: String) = auth.switchDevice(schoolId, switchToken)
 
-    /** Preview / demo seed; not used by production API flows. */
-    fun applyPreviewProfile(userProfile: UserProfile, avatar: ProfileAvatar? = null) {
-        profile = userProfile
-        profileAvatar = avatar
-        session = session.copy(
-            userName = userProfile.fullName.ifBlank { session.userName },
-            schoolId = userProfile.schoolId.ifBlank { session.schoolId },
-            userType = UserType.fromServerRole(userProfile.role).takeIf {
-                userProfile.role.isNotBlank()
-            } ?: session.userType,
-        )
-    }
+    suspend fun resendLoginCode(challengeId: String): Int = auth.resendLoginCode(challengeId)
 
-    fun cartLimit(): Int? = if (session.userType == UserType.STUDENT) 2 else null
+    suspend fun requestPasswordResetLink(identifier: String): String? = auth.requestPasswordResetLink(identifier)
 
-    fun canAddToCart(): Boolean {
-        val limit = cartLimit() ?: return true
-        return cart.size < limit
-    }
+    suspend fun changePassword(current: String, new: String, confirm: String) = auth.changePassword(current, new, confirm)
 
-    fun isInCart(bookId: String): Boolean = cart.any { it.book.id == bookId }
+    fun clearPendingRecovery() = auth.clearPendingRecovery()
 
-    fun addToCart(book: Book): AddToCartResult {
-        if (isInCart(book.id)) return AddToCartResult.AlreadyInCart
-        if (!canAddToCart()) return AddToCartResult.LimitReached
-        cart.add(CartItem(book = book, isAvailable = book.availableCopies > 0))
-        return AddToCartResult.Success
-    }
+    fun onServerSessionEnded(code: String) = auth.onServerSessionEnded(code)
 
-    fun removeFromCart(bookId: String) {
-        cart.removeAll { it.book.id == bookId }
-    }
+    fun onPasswordChangeRequired() = auth.onPasswordChangeRequired()
 
-    fun clearCart() {
-        cart.clear()
-    }
+    fun consumeSessionEndReason(): String? = auth.consumeSessionEndReason()
 
-    fun allCartItemsAvailable(): Boolean =
-        cart.isNotEmpty() && cart.all { it.isAvailable }
+    fun onUserInteraction() = auth.onUserInteraction()
 
-    /**
-     * Student and Faculty sign-in through the server's `user` portal; they get
-     * [LoginOutcome.CodeRequired] and finish with [verifyLoginCode]. Librarian and staff accounts
-     * use the website for now (the server's separate `staff` portal isn't offered in the app).
-     */
-    suspend fun login(schoolId: String, password: String): LoginOutcome =
-        withContext(Dispatchers.IO) {
-            lastError = null
-            val normalizedSchoolId = normalizeSchoolId(schoolId)
-            // Drop any previous token so login is not sent with a stale Authorization header.
-            endLocalSession()
-            val data = ApiClient.unwrap(
-                ApiClient.api.login(
-                    LoginRequest(schoolId = normalizedSchoolId, password = password, portal = PORTAL_USER),
-                ),
-            )
-            when (val step = interpretLoginData(data, normalizedSchoolId)) {
-                is LoginStep.CodeRequired -> LoginOutcome.CodeRequired(step.challenge)
-                is LoginStep.Authenticated -> {
-                    completeSignIn(step)
-                    LoginOutcome.SignedIn
-                }
-            }
-        }
+    fun checkIdleTimeout() = auth.checkIdleTimeout()
 
-    /** Second step for Student/Faculty: exchange the emailed 6-digit code for a session. */
-    suspend fun verifyLoginCode(schoolId: String, challengeId: String, code: String) = withContext(Dispatchers.IO) {
-        lastError = null
-        val data = ApiClient.unwrap(ApiClient.api.loginVerify(LoginVerifyRequest(challengeId, code.trim())))
-        when (val step = interpretLoginData(data, normalizeSchoolId(schoolId))) {
-            is LoginStep.Authenticated -> completeSignIn(step)
-            is LoginStep.CodeRequired ->
-                throw ApiException("The server returned an incomplete login response.", "INVALID_LOGIN_RESPONSE")
-        }
-    }
+    suspend fun activationAvailability(): ActivationAvailability = auth.activationAvailability()
 
-    /** Sends a new code (the previous one stops working). Returns seconds until the next resend. */
-    suspend fun resendLoginCode(challengeId: String): Int = withContext(Dispatchers.IO) {
-        ApiClient.unwrap(ApiClient.api.loginResend(LoginResendRequest(challengeId))).resendAfter ?: 60
-    }
+    suspend fun beginActivation(schoolId: String): String = auth.beginActivation(schoolId)
 
-    /**
-     * Step 1 of password recovery (Student accounts only; the server's staff option is for desk staff,
-     * who are not supported in the app yet). The server always answers with a challenge and a
-     * neutral message, even when no account matches.
-     */
-    suspend fun requestPasswordReset(identifier: String): PasswordResetChallenge =
-        withContext(Dispatchers.IO) {
-            val data = ApiClient.unwrap(
-                ApiClient.api.passwordRecoveryRequest(
-                    PasswordRecoveryRequest(identifier = identifier.trim()),
-                ),
-            )
-            val challengeId = data.challengeId?.takeIf { it.isNotBlank() }
-                ?: throw ApiException("Password reset is unavailable right now. Please try again.", "INVALID_RECOVERY_RESPONSE")
-            PasswordResetChallenge(challengeId, data.message?.takeIf { it.isNotBlank() })
-        }
+    suspend fun verifyActivationCode(challengeId: String, code: String): String =
+        auth.verifyActivationCode(challengeId, code)
 
-    /**
-     * Short-lived reset token and activation grant. Held in memory only: they survive screen rotation
-     * but not the app being closed, and are never written to disk or saved instance state.
-     */
-    var pendingResetToken: String? = null
-        private set
-    var pendingActivationGrant: String? = null
-        private set
-
-    fun clearPendingRecovery() {
-        pendingResetToken = null
-        pendingActivationGrant = null
-    }
-
-    /** Step 2: exchange the emailed code for a short-lived reset token (kept in memory only). */
-    suspend fun verifyPasswordResetCode(challengeId: String, code: String): String = withContext(Dispatchers.IO) {
-        val token = ApiClient.unwrap(ApiClient.api.passwordRecoveryVerify(PasswordRecoveryVerifyRequest(challengeId, code.trim())))
-            .resetToken?.takeIf { it.isNotBlank() }
-            ?: throw ApiException("Password reset is unavailable right now. Please try again.", "INVALID_RECOVERY_RESPONSE")
-        pendingResetToken = token
-        token
-    }
-
-    /** Step 3: set the new password. The server signs the account out everywhere. */
-    suspend fun resetPassword(challengeId: String, resetToken: String, password: String, confirmation: String) =
-        withContext(Dispatchers.IO) {
-            ApiClient.unwrap(
-                ApiClient.api.passwordReset(PasswordResetRequest(challengeId, resetToken, password, confirmation)),
-            )
-            pendingResetToken = null
-            Unit
-        }
-
-    private fun completeSignIn(step: LoginStep.Authenticated) {
-        // The user portal never returns these roles today; this guards against a server change.
-        if (UserType.isStaffAccountRole(step.role)) {
-            sessionStore.clear()
-            throw ApiException(STAFF_ACCOUNT_MESSAGE, "STAFF_ACCOUNT_NOT_SUPPORTED")
-        }
-        val userType = UserType.fromServerRole(step.role)
-        sessionStore.save(
-            token = step.token,
-            accountId = step.accountId,
-            schoolId = step.schoolId,
-            fullName = step.fullName,
-            role = step.role.ifBlank { userType.displayName },
-        )
-        session = LibrarySession(
-            userType = userType,
-            userName = step.fullName,
-            schoolId = step.schoolId,
-            accountId = step.accountId,
-            isAuthenticated = true,
-        )
-        sessionEndReason = null
-        activityTracker.start(clock())
-    }
-
-    /** Called by [ApiClient] after a session-ending error code (stored token already cleared). */
-    fun onServerSessionEnded(code: String) {
-        if (!session.isAuthenticated) return
-        endLocalSession()
-        sessionEndReason = code
-    }
-
-    /** Hands the reason the last session ended to the login screen, once. */
-    fun consumeSessionEndReason(): String? = sessionEndReason.also { sessionEndReason = null }
-
-    /**
-     * Any touch or key press counts as activity (like the web app's pointer/key listeners).
-     * Pings `/auth/activity` at most every 30 s, always following the latest interaction.
-     */
-    fun onUserInteraction() {
-        if (!session.isAuthenticated || !activityTracker.isActive) return
-        val now = clock()
-        if (activityTracker.isIdleExpired(now)) {
-            endIdleSession()
-            return
-        }
-        activityTracker.recordInteraction(now)
-        if (activityJob?.isActive == true) return
-        val wait = activityTracker.delayUntilNextPing(now)
-        activityJob = backgroundScope.launch {
-            delay(wait)
-            sendActivity()
-        }
-    }
-
-    /** Call when the app returns to the foreground: ends a session idle for 10 minutes or more. */
-    fun checkIdleTimeout() {
-        if (session.isAuthenticated && activityTracker.isIdleExpired(clock())) endIdleSession()
-    }
-
-    private suspend fun sendActivity() {
-        if (!session.isAuthenticated) return
-        val accountId = session.accountId
-        try {
-            val data = ApiClient.unwrap(ApiClient.api.sessionActivity())
-            if (session.isAuthenticated && session.accountId == accountId) {
-                data.token?.takeIf { it.isNotBlank() }?.let(sessionStore::updateToken)
-                activityTracker.markPinged(clock())
-            }
-        } catch (_: ApiException) {
-            // Session-ending codes are handled through ApiClient.onSessionEnded; others retry on next touch.
-        } catch (_: IOException) {
-            // Offline: the next interaction retries.
-        }
-    }
-
-    private fun endIdleSession() {
-        endLocalSession()
-        sessionEndReason = SESSION_IDLE_CODE
-    }
-
-    private fun endLocalSession() {
-        activityJob?.cancel()
-        activityJob = null
-        activityTracker.stop()
-        sessionStore.clear()
-        clearLocalData()
-        session = LibrarySession()
-    }
-
-    private companion object {
-        const val PORTAL_USER = "user"
-        const val MAX_PRINT_DOCUMENT_BYTES = 4 * 1024 * 1024
-        const val STAFF_ACCOUNT_MESSAGE =
-            "Librarian and library staff accounts can't use the app yet. Please use the library website."
-    }
-
-    /** Whether Student account activation is open this semester. */
-    suspend fun activationAvailability(): ActivationAvailability = withContext(Dispatchers.IO) {
-        val data = ApiClient.unwrap(ApiClient.api.rosterStatus())
-        activationAvailability(data.enabled, data.open)
-    }
-
-    /**
-     * Step 1 of activation: the server emails a code to the roster's school email when the Student ID is
-     * eligible. It answers the same either way, so the app can't tell whether an email was sent.
-     */
-    suspend fun beginActivation(schoolId: String): String = withContext(Dispatchers.IO) {
-        ApiClient.unwrap(ApiClient.api.rosterBegin(RosterBeginRequest(normalizeSchoolId(schoolId))))
-            .challengeId?.takeIf { it.isNotBlank() }
-            ?: throw ApiException("Account activation is unavailable right now. Please try again.", "INVALID_ROSTER_RESPONSE")
-    }
-
-    /** Step 2: exchange the emailed code for a short-lived grant (kept in memory only). */
-    suspend fun verifyActivationCode(challengeId: String, code: String): String = withContext(Dispatchers.IO) {
-        val grant = ApiClient.unwrap(ApiClient.api.rosterVerify(RosterVerifyRequest(challengeId, code.trim())))
-            .grant?.takeIf { it.isNotBlank() }
-            ?: throw ApiException("Account activation is unavailable right now. Please try again.", "INVALID_ROSTER_RESPONSE")
-        pendingActivationGrant = grant
-        grant
-    }
-
-    /** Step 3: set the password. The account is created and active; returns its school ID for sign-in. */
     suspend fun completeActivation(challengeId: String, grant: String, password: String, confirmation: String): String? =
-        withContext(Dispatchers.IO) {
-            val activated = ApiClient.unwrap(
-                ApiClient.api.rosterComplete(RosterCompleteRequest(challengeId, grant, password, confirmation)),
-            ).schoolId?.takeIf { it.isNotBlank() }
-            pendingActivationGrant = null
-            activated
-        }
+        auth.completeActivation(challengeId, grant, password, confirmation)
 
-    suspend fun restoreSession(): Boolean = withContext(Dispatchers.IO) {
-        val stored = sessionStore.getSession() ?: return@withContext false
-        try {
-            val me = ApiClient.unwrap(ApiClient.api.me())
-            val accountId = me.accountId ?: me.id ?: stored.accountId
-            val schoolId = me.schoolId ?: stored.schoolId
-            val role = me.role ?: stored.role
-            // A librarian session saved by an earlier app version is dropped.
-            if (UserType.isStaffAccountRole(role)) {
-                endLocalSession()
-                return@withContext false
-            }
-            val fullName = me.fullName?.takeIf { it.isNotBlank() } ?: stored.fullName
-            sessionStore.save(
-                token = stored.token,
-                accountId = accountId,
-                schoolId = schoolId,
-                fullName = fullName,
-                role = role,
-            )
-            session = LibrarySession(
-                userType = UserType.fromServerRole(role),
-                userName = fullName,
-                schoolId = schoolId,
-                accountId = accountId,
-                isAuthenticated = true,
-            )
-            activityTracker.start(clock())
-            // `/auth/me` does not count as activity on the server; renew the idle window now.
-            sendActivity()
-            session.isAuthenticated
-        } catch (error: ApiException) {
-            endLocalSession()
-            lastError = error.message
-            if (error.code in SessionEndingCodes) sessionEndReason = error.code
-            false
-        }
-    }
+    suspend fun restoreSession(): Boolean = auth.restoreSession()
 
-    fun logout() {
-        endLocalSession()
-        sessionEndReason = null
-    }
+    fun logout(): Job? = auth.logout()
 
-    suspend fun refreshStudentData() = withContext(Dispatchers.IO) {
-        if (!session.isAuthenticated) return@withContext
-        isLoading = true
-        lastError = null
-        try {
-            loadBooks()
-            loadResearch()
-            loadBorrowingHistory()
-            loadReservations()
-            loadFines()
-            loadNotifications()
-            loadPrintHistory()
-            runCatching { loadPrintReceipts() }
-            runCatching { loadLibrarySchedule() }
-            runCatching { loadDashboardSummary() }
-            loadAttendancePass()
-        } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to refresh your library data.")
-            throw error
-        } finally {
-            isLoading = false
-        }
-    }
+    val profile: UserProfile? get() = profileRepository.profile
+    val profileAvatar: ProfileAvatar? get() = profileRepository.profileAvatar
+    val isProfileSaving: Boolean get() = profileRepository.isProfileSaving
+    val isAvatarUploading: Boolean get() = profileRepository.isAvatarUploading
+    val profileActionError: String? get() = profileRepository.profileActionError
 
-    suspend fun loadBooks(query: String? = null) = withContext(Dispatchers.IO) {
-        val (items, pagination) = ApiClient.unwrapPage(ApiClient.api.books(query = query))
-        books.clear()
-        books.addAll(items.map { it.toBook() })
-        booksCursor = PageCursor(1, pagination?.totalPages ?: 1, query)
-    }
+    /** Preview / demo seed; not used by production API flows. */
+    fun applyPreviewProfile(userProfile: UserProfile, avatar: ProfileAvatar? = null) =
+        profileRepository.applyPreviewProfile(userProfile, avatar)
 
-    /** Appends the next catalog page of the current search; no-op on the last page. */
-    suspend fun loadMoreBooks() = withContext(Dispatchers.IO) {
-        val from = booksCursor
-        val next = from.takeIf { it.hasMore }?.next() ?: return@withContext
-        val (items, pagination) = ApiClient.unwrapPage(ApiClient.api.books(query = next.query, page = next.page))
-        if (booksCursor != from) return@withContext // a new search replaced the list meanwhile
-        books.addAll(newItems(books, items.map { it.toBook() }) { it.id })
-        booksCursor = next.copy(totalPages = pagination?.totalPages ?: next.totalPages)
-    }
+    suspend fun loadProfile() = profileRepository.loadProfile()
 
-    private fun BookCatalogItemDto.toBook(): Book = Book(
-        id = (titleId ?: 0).toString(),
-        title = title.orEmpty(),
-        author = author.orEmpty(),
-        isbn = isbn.orEmpty(),
-        category = categoryName.orEmpty().ifBlank { "General" },
-        yearPublished = publicationYear ?: 0,
-        publisher = publisher.orEmpty().ifBlank { "—" },
-        shelfLocation = shelfLocation.orEmpty().ifBlank { "—" },
-        availableCopies = availableCopiesCount ?: 0,
-        totalCopies = totalCopiesCount ?: 0,
-        description = currentAvailabilityStatus.orEmpty(),
-        callNumber = callNumber.orEmpty(),
-        previewBarcode = previewBarcode?.takeIf { it.isNotBlank() },
-    )
+    suspend fun loadProfileAvatar() = profileRepository.loadProfileAvatar()
 
-    suspend fun loadResearch(query: String? = null) = withContext(Dispatchers.IO) {
-        val (items, pagination) = ApiClient.unwrapPage(ApiClient.api.research(query = query))
-        research.clear()
-        research.addAll(items.map { it.toResearch() })
-        researchCursor = PageCursor(1, pagination?.totalPages ?: 1, query)
-    }
+    suspend fun refreshProfileScreen() = profileRepository.refreshProfileScreen()
 
-    /** Appends the next research page of the current search; no-op on the last page. */
-    suspend fun loadMoreResearch() = withContext(Dispatchers.IO) {
-        val from = researchCursor
-        val next = from.takeIf { it.hasMore }?.next() ?: return@withContext
-        val (items, pagination) = ApiClient.unwrapPage(ApiClient.api.research(query = next.query, page = next.page))
-        if (researchCursor != from) return@withContext
-        research.addAll(newItems(research, items.map { it.toResearch() }) { it.id })
-        researchCursor = next.copy(totalPages = pagination?.totalPages ?: next.totalPages)
-    }
+    suspend fun saveProfile(
+        firstName: String,
+        lastName: String,
+        programStrand: String?,
+        yearGradeLevel: String?,
+    ) = profileRepository.saveProfile(firstName, lastName, programStrand, yearGradeLevel)
 
-    private fun ResearchCatalogItemDto.toResearch(): Research = Research(
-        id = (titleId ?: 0).toString(),
-        title = title.orEmpty(),
-        author = authors.orEmpty(),
-        category = department.orEmpty().ifBlank { "Research" },
-        yearPublished = publicationYear ?: 0,
-        abstract = abstractText.orEmpty(),
-        shelfLocation = shelfLocation.orEmpty().ifBlank { "—" },
-    )
+    suspend fun uploadProfileAvatar(imageBytes: ByteArray, mimeType: String, fileName: String) =
+        profileRepository.uploadProfileAvatar(imageBytes, mimeType, fileName)
 
-    /** Loads borrowing history pages 1..[pages], so a refresh after an action keeps the user's place. */
-    suspend fun loadBorrowingHistory(pages: Int = 1) = withContext(Dispatchers.IO) {
-        val (rows, cursor) = fetchPages(upTo = pages, key = { record: BorrowingRecord -> record.id }) { page ->
-            val data = ApiClient.unwrap(ApiClient.api.borrowingHistory(page = page))
-            (data.items ?: emptyList()).map { it.toBorrowingRecord() } to (data.pagination?.totalPages ?: 1)
-        }
-        borrowingHistory.clear()
-        borrowingHistory.addAll(rows)
-        historyCursor = cursor
-    }
+    val printHistory get() = printing.printHistory
+    val printHistoryError: String? get() = printing.printHistoryError
+    val printReceipts get() = printing.printReceipts
+    val printPaperOptions get() = printing.printPaperOptions
+    val printServiceAccepting: Boolean get() = printing.printServiceAccepting
+    val printUnavailableReason: String? get() = printing.printUnavailableReason
+    val printDocxAutoCountAvailable: Boolean get() = printing.printDocxAutoCountAvailable
+    val isPrintSubmitting: Boolean get() = printing.isPrintSubmitting
+    val printActionError: String? get() = printing.printActionError
 
-    /** Appends the next borrowing-history page; no-op on the last page. */
-    suspend fun loadMoreBorrowingHistory() = withContext(Dispatchers.IO) {
-        val from = historyCursor
-        val next = from.takeIf { it.hasMore }?.next() ?: return@withContext
-        val data = ApiClient.unwrap(ApiClient.api.borrowingHistory(page = next.page))
-        if (historyCursor != from) return@withContext
-        val rows = (data.items ?: emptyList()).map { it.toBorrowingRecord() }
-        borrowingHistory.addAll(newItems(borrowingHistory, rows) { it.id })
-        historyCursor = next.copy(totalPages = data.pagination?.totalPages ?: next.totalPages)
-    }
+    suspend fun loadPrintServiceStatus() = printing.loadPrintServiceStatus()
 
-    private fun BorrowingItemDto.toBorrowingRecord(): BorrowingRecord {
-        val borrowStatus = when (status?.lowercase()) {
-            "pending" -> BorrowStatus.PENDING
-            "overdue" -> BorrowStatus.OVERDUE
-            "returned" -> BorrowStatus.RETURNED
-            "cancelled" -> BorrowStatus.CANCELLED
-            else -> BorrowStatus.BORROWED
-        }
-        return BorrowingRecord(
-            id = (transactionId ?: 0).toString(),
-            book = Book(
-                id = (titleId ?: 0).toString(),
-                title = title.orEmpty(),
-                author = author.orEmpty(),
-                isbn = "",
-                category = "",
-                yearPublished = 0,
-                publisher = "",
-                shelfLocation = "",
-                availableCopies = 0,
-                totalCopies = 0,
-                description = "",
-            ),
-            borrowDate = formatDate(borrowDate) ?: "—",
-            dueDate = formatDate(dueDate) ?: "—",
-            returnDate = formatDate(returnDate),
-            borrowStatus = borrowStatus,
-            fineStatus = FineStatus.NONE,
-        )
-    }
+    suspend fun loadPrintHistory() = printing.loadPrintHistory()
 
-    /**
-     * Drops cart titles the server already has an active loan or request for; returns how many.
-     * If the check fails for any reason (route not deployed, offline, bad reply) the cart is left as it is.
-     */
-    suspend fun syncCartWithServer(): Int = withContext(Dispatchers.IO) {
-        val active = orNullOnFailure { ApiClient.unwrap(ApiClient.api.cartState()).activeTitleIds }
-        val drop = cartAfterSync(cart.map { it.book.id }, active)
-        if (drop.isNotEmpty()) cart.removeAll { it.book.id in drop }
-        drop.size
-    }
+    suspend fun loadPrintReceipts() = printing.loadPrintReceipts()
 
-    /** The borrowed collection; the endpoint is new, so a missing route shows as an error state. */
-    suspend fun loadMyBooks() = withContext(Dispatchers.IO) {
-        try {
-            val rows = ApiClient.unwrap(ApiClient.api.myBooks()).items.orEmpty()
-            myBooks.clear()
-            myBooks.addAll(myBooksCollection(rows))
-            myBooksError = null
-        } catch (error: Exception) {
-            if (error is kotlinx.coroutines.CancellationException) throw error
-            myBooksError = userFacingMessage(error, "Your book collection could not be loaded.")
-            throw error
-        }
-    }
+    suspend fun loadPrintReceiptPdf(receiptId: String): ByteArray = printing.loadPrintReceiptPdf(receiptId)
 
-    suspend fun loadReservations() = withContext(Dispatchers.IO) {
-        val items = ApiClient.unwrap(ApiClient.api.reservations())
-        reservations.clear()
-        reservations.addAll(items.map { item ->
-            Reservation(
-                id = (item.reservationId ?: 0).toString(),
-                book = Book(
-                    id = (item.titleId ?: 0).toString(),
-                    title = item.title.orEmpty(),
-                    author = item.author.orEmpty(),
-                    isbn = "",
-                    category = "",
-                    yearPublished = 0,
-                    publisher = "",
-                    shelfLocation = "",
-                    availableCopies = 0,
-                    totalCopies = 0,
-                    description = item.status.orEmpty(),
-                ),
-                queuePosition = item.queuePosition ?: 0,
-                dateReserved = formatDate(item.reservedAt) ?: "—",
-                status = item.status.orEmpty(),
-                pickupDeadline = formatDate(item.pickupDeadline),
-            )
-        })
-    }
-
-    suspend fun loadFines() = withContext(Dispatchers.IO) {
-        val data = ApiClient.unwrap(ApiClient.api.fines())
-        fines.clear()
-        fines.addAll((data.items ?: emptyList()).map { item ->
-            val unpaid = (item.balance ?: 0.0) > 0.0 ||
-                item.status?.contains("unpaid", ignoreCase = true) == true ||
-                item.status?.equals("Open", ignoreCase = true) == true
-            FineRecord(
-                id = item.id ?: (item.fineId ?: 0).toString(),
-                bookTitle = item.title.orEmpty().ifBlank { item.type.orEmpty() },
-                amount = item.balance ?: item.assessed ?: 0.0,
-                reason = item.reason.orEmpty(),
-                dateIssued = formatDate(item.occurredAt) ?: "—",
-                paymentStatus = if (unpaid) FineStatus.UNPAID else FineStatus.PAID,
-                paymentDate = null,
-            )
-        })
-        loadFineReceipts()
-    }
-
-    /** Receipts are secondary to the fine list, so a failure here is shown in their own section. */
-    private suspend fun loadFineReceipts() {
-        try {
-            val rows = ApiClient.unwrap(ApiClient.api.fineReceipts())
-            fineReceipts.clear()
-            fineReceipts.addAll(rows.mapNotNull { it.toFineReceipt() })
-            fineReceiptsError = null
-        } catch (error: ApiException) {
-            fineReceiptsError = userFacingMessage(error, "Receipts could not be loaded.")
-        } catch (error: java.io.IOException) {
-            fineReceiptsError = userFacingMessage(error, "Receipts could not be loaded.")
-        }
-    }
-
-    suspend fun loadFineReceiptPdf(receiptId: String): ByteArray = withContext(Dispatchers.IO) {
-        val id = receiptId.toLongOrNull()
-            ?: throw ApiException("This receipt could not be downloaded.")
-        downloadPdf { ApiClient.api.fineReceiptPdf(id) }
-    }
-
-    suspend fun loadNotifications() = withContext(Dispatchers.IO) {
-        val data = ApiClient.unwrap(ApiClient.api.notifications())
-        notifications.clear()
-        notifications.addAll((data.items ?: emptyList()).map { item ->
-            val category = when {
-                item.type?.contains("print", ignoreCase = true) == true -> NotificationCategory.PRINTING
-                item.type?.contains("book", ignoreCase = true) == true -> NotificationCategory.BOOKS
-                item.type?.contains("remind", ignoreCase = true) == true -> NotificationCategory.REMINDERS
-                else -> NotificationCategory.GENERAL
-            }
-            NotificationItem(
-                id = (item.notificationId ?: 0).toString(),
-                title = item.title.orEmpty(),
-                message = item.body.orEmpty(),
-                time = formatDate(item.createdAt) ?: "—",
-                category = category,
-                isRead = item.isRead == true,
-            )
-        })
-    }
-
-    /** Occupancy and the current announcement; the dashboard hides them while this is null. */
-    suspend fun loadDashboardSummary() = withContext(Dispatchers.IO) {
-        dashboardSummary = ApiClient.unwrap(ApiClient.api.userDashboard()).toSummary()
-    }
-
-    /** Opening hours and closures; screens hide the schedule while this is null. */
-    suspend fun loadLibrarySchedule() = withContext(Dispatchers.IO) {
-        librarySchedule = ApiClient.unwrap(ApiClient.api.librarySchedule()).toSchedule()
-    }
-
-    suspend fun markNotificationRead(notificationId: String) = withContext(Dispatchers.IO) {
-        val id = notificationId.toIntOrNull()
-            ?: throw ApiException("This notification could not be updated.")
-        try {
-            ApiClient.unwrap(ApiClient.api.markNotificationRead(id))
-            val index = notifications.indexOfFirst { it.id == notificationId }
-            if (index >= 0) {
-                notifications[index] = notifications[index].copy(isRead = true)
-            }
-        } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to mark the notification as read.")
-            throw error
-        }
-    }
-
-    suspend fun markAllNotificationsRead() = withContext(Dispatchers.IO) {
-        try {
-            ApiClient.unwrap(ApiClient.api.markAllNotificationsRead())
-            for (index in notifications.indices) {
-                if (!notifications[index].isRead) {
-                    notifications[index] = notifications[index].copy(isRead = true)
-                }
-            }
-        } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to mark notifications as read.")
-            throw error
-        }
-    }
-
-    suspend fun deleteNotification(notificationId: String) = withContext(Dispatchers.IO) {
-        val id = notificationId.toIntOrNull()
-            ?: throw ApiException("This notification could not be deleted.")
-        try {
-            ApiClient.unwrap(ApiClient.api.deleteNotification(id))
-            notifications.removeAll { it.id == notificationId }
-        } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to delete the notification.")
-            throw error
-        }
-    }
-
-    suspend fun clearAllNotifications() = withContext(Dispatchers.IO) {
-        try {
-            ApiClient.unwrap(ApiClient.api.deleteAllNotifications())
-            notifications.clear()
-        } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to clear notifications.")
-            throw error
-        }
-    }
-
-    suspend fun cancelBorrowRequest(transactionId: String, reason: String? = null) =
-        withContext(Dispatchers.IO) {
-            val id = transactionId.toIntOrNull()
-                ?: throw ApiException("This borrow request could not be cancelled.")
-            try {
-                ApiClient.unwrap(
-                    ApiClient.api.cancelBorrowRequest(
-                        id,
-                        CancelBorrowRequestDto(reason = reason?.trim()?.takeIf { it.isNotEmpty() }),
-                    ),
-                )
-                loadBorrowingHistory(pages = historyCursor.page)
-            } catch (error: ApiException) {
-                lastError = userFacingMessage(error, "Unable to cancel the borrow request.")
-                throw error
-            }
-        }
-
-    suspend fun reportLostBook(transactionId: String) = withContext(Dispatchers.IO) {
-        val id = transactionId.toIntOrNull()
-            ?: throw ApiException("This loan could not be reported as lost.")
-        try {
-            ApiClient.unwrap(ApiClient.api.reportLostBook(id))
-            loadBorrowingHistory(pages = historyCursor.page)
-            runCatching { loadClearance() }
-        } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to report the lost book.")
-            throw error
-        }
-    }
-
-    suspend fun loadPrintServiceStatus() = withContext(Dispatchers.IO) {
-        val status = ApiClient.unwrap(ApiClient.api.printServiceStatus())
-        printServiceAccepting = status.isAccepting()
-        printUnavailableReason = status.unavailableReason
-        printDocxAutoCountAvailable = status.docxAutoCountAvailable != false
-    }
-
-    suspend fun loadPrintHistory() = withContext(Dispatchers.IO) {
-        val items = ApiClient.unwrap(ApiClient.api.printRequests())
-        printHistory.clear()
-        printHistory.addAll(items.map { it.toPrintRequest() })
-    }
-
-    suspend fun loadPrintReceipts() = withContext(Dispatchers.IO) {
-        val items = ApiClient.unwrap(ApiClient.api.printReceipts())
-        printReceipts.clear()
-        printReceipts.addAll(items.map { it.toPrintReceipt() })
-    }
-
-    suspend fun loadPrintReceiptPdf(receiptId: String): ByteArray = withContext(Dispatchers.IO) {
-        val id = receiptId.toIntOrNull()
-            ?: throw ApiException("This receipt could not be downloaded.")
-        try {
-            downloadPdf { ApiClient.api.printReceiptPdf(id) }
-        } catch (error: ApiException) {
-            printActionError = userFacingMessage(error, "Unable to download the receipt.")
-            throw error
-        }
-    }
+    suspend fun loadPrintInvoicePdf(requestId: String): ByteArray = printing.loadPrintInvoicePdf(requestId)
 
     suspend fun quotePrint(
         fileBytes: ByteArray,
@@ -870,448 +218,434 @@ class LibraryRepository(
         copies: Int,
         printType: String,
         paperSize: String,
-    ): PrintQuote = withContext(Dispatchers.IO) {
-        if (fileBytes.size > MAX_PRINT_DOCUMENT_BYTES) {
-            throw ApiException("The document must not exceed 4 MB.")
-        }
-        if (copies !in 1..50) {
-            throw ApiException("Enter 1–50 copies.")
-        }
-        val document = fileBytes.toDocumentPart(fileName, mimeType)
-        val quote = ApiClient.unwrap(
-            ApiClient.api.quotePrint(
-                document = document,
-                numberOfCopies = copies.toFormBody(),
-                printType = printType.toFormBody(),
-                paperSize = paperSize.toFormBody(),
-            ),
-        )
-        val pageCount = quote.pageCount ?: throw ApiException("Unable to read the document page count.")
-        val sha = quote.documentSha256?.takeIf { it.isNotBlank() }
-            ?: throw ApiException("Unable to verify the document for quoting.")
-        PrintQuote(
-            pageCount = pageCount,
-            totalSheets = quote.totalSheets ?: (pageCount * copies),
-            calculatedCost = quote.calculatedCost ?: 0.0,
-            documentSha256 = sha,
-            printableFileName = quote.printableFileName,
-        )
-    }
+        cachedAnalysisId: String? = null,
+    ): PrintQuote = printing.quotePrint(fileBytes, fileName, mimeType, copies, printType, paperSize, cachedAnalysisId)
 
     suspend fun submitPrint(
-        fileBytes: ByteArray,
-        fileName: String,
-        mimeType: String,
         copies: Int,
         printType: String,
         paperSize: String,
         quote: PrintQuote,
         notes: String,
-    ) = withContext(Dispatchers.IO) {
-        isPrintSubmitting = true
-        printActionError = null
-        try {
-            if (!printServiceAccepting) {
-                throw ApiException(
-                    printUnavailableReason?.takeIf { it.isNotBlank() }
-                        ?: "The printing service is not accepting requests right now.",
-                )
-            }
-            if (fileBytes.size > MAX_PRINT_DOCUMENT_BYTES) {
-                throw ApiException("The document must not exceed 4 MB.")
-            }
-            val document = fileBytes.toDocumentPart(fileName, mimeType)
-            val notesBody = notes.trim().takeIf { it.isNotEmpty() }?.toFormBody()
-            ApiClient.unwrap(
-                ApiClient.api.submitPrintRequest(
-                    document = document,
-                    numberOfCopies = copies.toFormBody(),
-                    pageCount = quote.pageCount.toFormBody(),
-                    documentSha256 = quote.documentSha256.toFormBody(),
-                    quotedCost = quote.calculatedCost.toString().toFormBody(),
-                    printType = printType.toFormBody(),
-                    paperSize = paperSize.toFormBody(),
-                    optionalNotes = notesBody,
-                ),
-            )
-            loadPrintHistory()
-        } catch (error: ApiException) {
-            printActionError = userFacingMessage(error, "Unable to submit the print request.")
-            throw error
-        } catch (error: Exception) {
-            printActionError = userFacingMessage(error, "Unable to submit the print request.")
-            throw error
-        } finally {
-            isPrintSubmitting = false
-        }
+        preferredPaymentMethod: String = "Online",
+        serviceKind: String = "Print",
+    ) = printing.submitPrint(copies, printType, paperSize, quote, notes, preferredPaymentMethod, serviceKind)
+
+    suspend fun quotePhotocopy(originalPages: Int, copies: Int, printType: String, paperSize: String): PrintQuote =
+        printing.quotePhotocopy(originalPages, copies, printType, paperSize)
+
+    suspend fun loadPrintPricing() = printing.loadPrintPricing()
+
+    suspend fun cancelPrint(requestId: String) = printing.cancelPrint(requestId)
+
+    /** The web's order: sync pending payments first, then load (D-04). Sync is best effort; signed out does nothing. */
+    suspend fun refreshPrintHistory() {
+        if (!session.isAuthenticated) return
+        payments.syncPayments()
+        printing.loadPrintHistory()
     }
 
-    suspend fun cancelPrint(requestId: String) = withContext(Dispatchers.IO) {
-        printActionError = null
-        val id = requestId.toIntOrNull()
-            ?: throw ApiException("This print request could not be cancelled.")
-        try {
-            ApiClient.unwrap(ApiClient.api.cancelPrintRequest(id))
-            loadPrintHistory()
-        } catch (error: ApiException) {
-            printActionError = userFacingMessage(error, "Unable to cancel the print request.")
-            throw error
-        }
-    }
+    suspend fun acceptPrintPrice(request: PrintRequest) = printing.acceptPrice(request)
 
-    suspend fun loadClearance() = withContext(Dispatchers.IO) {
-        isClearanceLoading = true
-        clearanceError = null
-        try {
-            val dto = ApiClient.unwrap(ApiClient.api.clearanceMe())
-            clearance = dto.toClearanceStanding()
-        } catch (error: ApiException) {
-            clearanceError = userFacingMessage(error, "Unable to load your clearance status.")
-            throw error
-        } finally {
-            isClearanceLoading = false
-        }
-    }
-
-    suspend fun loadAttendancePass() = withContext(Dispatchers.IO) {
-        val pass = ApiClient.unwrap(ApiClient.api.attendancePass())
-        val png = try {
-            ApiClient.api.attendancePassPng().body()?.bytes()?.let { bytes ->
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            }
-        } catch (_: Exception) {
-            null
-        }
-        attendancePass = AttendancePass(
-            schoolId = pass.profile?.schoolId ?: session.schoolId,
-            fullName = pass.profile?.name ?: session.userName,
-            role = pass.profile?.role ?: session.userType.displayName,
-            visitsThisMonth = pass.summary?.visitsThisMonth ?: 0,
-            todayCheckIn = pass.summary?.todayCheckIn,
-            commonPurpose = pass.summary?.commonPurpose,
-            qrBitmap = png,
-        )
-    }
-
-    suspend fun submitBorrowCart(): String = withContext(Dispatchers.IO) {
-        val titleIds = cart.mapNotNull { it.book.id.toIntOrNull() }
-        if (titleIds.isEmpty()) throw ApiException("Your cart is empty.")
-        val receipt = ApiClient.unwrap(ApiClient.api.submitBorrowRequest(BorrowSubmitRequest(titleIds)))
-        clearCart()
-        loadBorrowingHistory()
-        receipt.instructions
-            ?: "Your borrow request was submitted. Claim the books at the library desk."
-    }
-
-    suspend fun reserveBook(book: Book) =
-        withContext(Dispatchers.IO) {
-            val titleId = book.id.toIntOrNull()
-                ?: throw ApiException("This book could not be reserved.")
-            ApiClient.unwrap(ApiClient.api.reserveBook(ReserveRequestDto(bookTitleId = titleId)))
-            loadReservations()
-        }
-
-    suspend fun cancelReservation(reservationId: String) = withContext(Dispatchers.IO) {
-        val id = reservationId.toIntOrNull()
-            ?: throw ApiException("This reservation could not be updated.")
-        ApiClient.unwrap(ApiClient.api.cancelReservation(id))
-        loadReservations()
-    }
-
-    suspend fun loadProfile() = withContext(Dispatchers.IO) {
-        val dto = ApiClient.unwrap(ApiClient.api.profileMe())
-        profile = dto.toUserProfile()
-    }
-
-    suspend fun loadProfileAvatar() = withContext(Dispatchers.IO) {
-        val dto = ApiClient.unwrap(ApiClient.api.profileAvatarMe())
-        profileAvatar = dto.toProfileAvatar()
-    }
-
-    suspend fun refreshProfileScreen() = withContext(Dispatchers.IO) {
-        isLoading = true
-        lastError = null
-        try {
-            loadProfile()
-            loadProfileAvatar()
-        } catch (error: ApiException) {
-            lastError = userFacingMessage(error, "Unable to load your profile.")
-            throw error
-        } finally {
-            isLoading = false
-        }
-    }
-
-    suspend fun saveProfile(
-        firstName: String,
-        lastName: String,
-        programStrand: String?,
-        yearGradeLevel: String?,
-    ) = withContext(Dispatchers.IO) {
-        isProfileSaving = true
-        profileActionError = null
-        try {
-            ApiClient.unwrap(
-                ApiClient.api.updateProfileMe(
-                    ProfileUpdateRequest(
-                        firstName = firstName.trim(),
-                        lastName = lastName.trim(),
-                        programStrand = programStrand?.trim()?.takeIf { it.isNotEmpty() },
-                        yearGradeLevel = yearGradeLevel?.trim()?.takeIf { it.isNotEmpty() },
-                    ),
-                ),
-            )
-            // PATCH /profile/me returns { id, changed_fields }, not the full profile.
-            loadProfile()
-            val updated = profile ?: throw ApiException("Profile saved, but the updated details could not be loaded.")
-            val stored = sessionStore.getSession()
-            if (stored != null) {
-                val displayName = updated.fullName.ifBlank {
-                    listOf(updated.firstName, updated.lastName)
-                        .filter { it.isNotBlank() }
-                        .joinToString(" ")
-                }.ifBlank { stored.fullName }
-                sessionStore.save(
-                    token = stored.token,
-                    accountId = stored.accountId,
-                    schoolId = updated.schoolId.ifBlank { stored.schoolId },
-                    fullName = displayName,
-                    role = updated.role.ifBlank { stored.role },
-                )
-                session = session.copy(
-                    userName = displayName,
-                    schoolId = updated.schoolId.ifBlank { session.schoolId },
-                )
-            }
-        } catch (error: ApiException) {
-            profileActionError = userFacingMessage(error, "Unable to update your profile.")
-            throw error
-        } finally {
-            isProfileSaving = false
-        }
-    }
-
-    suspend fun uploadProfileAvatar(imageBytes: ByteArray, mimeType: String, fileName: String) =
-        withContext(Dispatchers.IO) {
-            isAvatarUploading = true
-            profileActionError = null
-            try {
-                val mediaType = mimeType.toMediaTypeOrNull() ?: "image/jpeg".toMediaType()
-                val body = imageBytes.toRequestBody(mediaType)
-                val part = MultipartBody.Part.createFormData("image", fileName, body)
-                ApiClient.unwrap(ApiClient.api.uploadProfileAvatarMe(part))
-                // Upload returns { status: "Pending" }; reload for signed URL / rejection state.
-                loadProfileAvatar()
-            } catch (error: ApiException) {
-                profileActionError = userFacingMessage(error, "Unable to upload your photo.")
-                throw error
-            } finally {
-                isAvatarUploading = false
-            }
-        }
-
-    private fun ProfileMeDto.toUserProfile(): UserProfile {
-        val composed = listOf(firstName, lastName).filter { !it.isNullOrBlank() }.joinToString(" ")
-        return UserProfile(
-            accountId = accountId ?: id ?: 0,
-            schoolId = schoolId.orEmpty(),
-            firstName = firstName.orEmpty(),
-            lastName = lastName.orEmpty(),
-            fullName = fullName?.takeIf { it.isNotBlank() } ?: composed,
-            email = email.orEmpty(),
-            role = role.orEmpty(),
-            programStrand = programStrand.orEmpty(),
-            yearGradeLevel = yearGradeLevel.orEmpty(),
-            status = (accountStatus ?: status).orEmpty(),
-        )
-    }
-
-    private fun ProfileAvatarDto.toProfileAvatar(): ProfileAvatar {
-        val raw = resolvedStatus().orEmpty()
-        val mapped = when {
-            raw.isBlank() && resolvedUrl().isNullOrBlank() -> AvatarApprovalStatus.NONE
-            raw.contains("pend", ignoreCase = true) -> AvatarApprovalStatus.PENDING
-            raw.contains("reject", ignoreCase = true) ||
-                raw.contains("denied", ignoreCase = true) -> AvatarApprovalStatus.REJECTED
-            raw.contains("approv", ignoreCase = true) ||
-                raw.equals("active", ignoreCase = true) -> AvatarApprovalStatus.APPROVED
-            !resolvedUrl().isNullOrBlank() -> AvatarApprovalStatus.APPROVED
-            else -> AvatarApprovalStatus.UNKNOWN
-        }
-        return ProfileAvatar(
-            status = mapped,
-            imageUrl = resolvedUrl(),
-            rejectionReason = resolvedRejectionReason(),
-            note = message,
-        )
-    }
-
-    private fun clearLocalData() {
-        cart.clear()
-        books.clear()
-        research.clear()
-        borrowingHistory.clear()
-        fines.clear()
-        fineReceipts.clear()
-        fineReceiptsError = null
-        librarySchedule = null
-        dashboardSummary = null
-        myBooks.clear()
-        myBooksError = null
-        booksCursor = PageCursor()
-        researchCursor = PageCursor()
-        historyCursor = PageCursor()
-        notifications.clear()
-        printHistory.clear()
-        printReceipts.clear()
-        reservations.clear()
-        attendancePass = null
-        profile = null
-        profileAvatar = null
-        isProfileSaving = false
-        isAvatarUploading = false
-        profileActionError = null
-        printActionError = null
-        printServiceAccepting = true
-        printUnavailableReason = null
-        clearance = null
-        clearanceError = null
-        lastError = null
-    }
-
-    private fun PrintReceiptDto.toPrintReceipt(): PrintReceipt {
-        return PrintReceipt(
-            id = (printReceiptId ?: 0).toString(),
-            receiptNumber = receiptNumber.orEmpty(),
-            verificationCode = verificationCode.orEmpty(),
-            fileName = fileName.orEmpty().ifBlank { "Print receipt" },
-            amountReceived = amountReceived ?: 0.0,
-            printType = printType.orEmpty(),
-            paperSize = paperSize.orEmpty(),
-            copies = numberOfCopies ?: 1,
-            pageCount = pageCount ?: 0,
-            receivedAt = formatDate(receivedAt) ?: "—",
-            receivedBy = receivedBy.orEmpty(),
-            status = receiptStatus.orEmpty(),
-        )
-    }
-
-    private fun PrintRequestDto.toPrintRequest(): PrintRequest {
-        val status = when (jobStatus?.lowercase()) {
-            "printing" -> PrintStatus.PRINTING
-            "ready for pickup" -> PrintStatus.READY
-            "completed" -> PrintStatus.COMPLETED
-            "cancelled" -> PrintStatus.CANCELLED
-            else -> PrintStatus.PENDING
-        }
-        val cost = calculatedCost ?: 0.0
-        return PrintRequest(
-            id = (requestId ?: 0).toString(),
-            fileName = fileName.orEmpty(),
-            copies = numberOfCopies ?: 1,
-            printType = printType.orEmpty(),
-            isColored = printType?.contains("color", ignoreCase = true) == true,
-            note = paperSize.orEmpty(),
-            totalCost = cost,
-            amountPaid = if (paymentStatus.equals("Paid", ignoreCase = true)) cost else 0.0,
-            status = status,
-            dateSubmitted = formatDate(createdAt) ?: "—",
-            paymentStatus = paymentStatus.orEmpty(),
-            pageCount = pageCount ?: 0,
-        )
-    }
-
-    private fun ClearanceRecordDto.toClearanceStanding(): ClearanceStanding {
-        val statusText = (status ?: computedStatus).orEmpty()
-        val cleared = statusText.equals("Cleared", ignoreCase = true)
-        return ClearanceStanding(
-            isCleared = cleared,
-            statusLabel = if (cleared) "Cleared" else "Not Cleared",
-            reason = reason.orEmpty(),
-            scheduleLine = clearanceScheduleLine(schedule),
-            pastDeadline = isPastClearanceDeadline(schedule, java.time.Instant.now()),
-            checkedAt = checkedAt,
-            activeLoans = summary?.activeLoans ?: loans.orEmpty().size,
-            unpaidOverdueFines = summary?.unpaidOverdueFines ?: fines.orEmpty().size,
-            unpaidReplacementCharges = summary?.unpaidReplacementCharges ?: 0.0,
-            totalOutstanding = summary?.totalOutstanding
-                ?: ((fines.orEmpty().sumOf { it.amount ?: 0.0 }) +
-                    (lostBooks.orEmpty().sumOf { it.replacementCharge ?: 0.0 })),
-            loans = loans.orEmpty().map { loan ->
-                ClearanceLoanItem(
-                    title = loan.title.orEmpty().ifBlank { "Untitled" },
-                    status = loan.status.orEmpty(),
-                    dueAt = formatDate(loan.dueAt),
-                    currentFine = loan.currentFine ?: 0.0,
-                )
-            },
-            fines = fines.orEmpty().map { fine ->
-                ClearanceFineItem(
-                    title = fine.title.orEmpty().ifBlank { "Fine" },
-                    amount = fine.amount ?: 0.0,
-                    basis = fine.basis,
-                )
-            },
-            lostBooks = lostBooks.orEmpty().map { lost ->
-                ClearanceLostBookItem(
-                    title = lost.title.orEmpty().ifBlank { "Lost item" },
-                    status = lost.status.orEmpty(),
-                    replacementCharge = lost.replacementCharge ?: 0.0,
-                    paymentStatus = lost.paymentStatus.orEmpty(),
-                )
-            },
-            activeOverrideReason = activeOverride?.reason,
-        )
-    }
-
-    private fun ByteArray.toDocumentPart(fileName: String, mimeType: String): MultipartBody.Part {
-        val mediaType = mimeType.toMediaTypeOrNull() ?: "application/pdf".toMediaType()
-        val body = toRequestBody(mediaType)
-        return MultipartBody.Part.createFormData("document", fileName, body)
-    }
-
-    private fun String.toFormBody(): RequestBody =
-        toRequestBody("text/plain".toMediaType())
-
-    private fun Int.toFormBody(): RequestBody = toString().toFormBody()
-
-    private suspend fun downloadPdf(call: suspend () -> Response<ResponseBody>): ByteArray {
-        val response = call()
-        if (!response.isSuccessful) {
-            throw ApiException(
-                message = when (response.code()) {
-                    404 -> "This feature is not available right now."
-                    401 -> "Sign-in is required."
-                    403 -> "You do not have access to this action."
-                    else -> "Unable to download the receipt."
-                },
-                httpStatus = response.code(),
-            )
-        }
-        return response.body()?.bytes()
-            ?: throw ApiException("The receipt PDF was empty.")
-    }
-
-    private fun formatDate(value: String?): String? {
-        if (value.isNullOrBlank()) return null
-        return value.take(10)
-    }
-
-    enum class AddToCartResult {
-        Success, AlreadyInCart, LimitReached
-    }
-
-}
-
-/** Null for a row without an id; the PDF link needs one. */
-internal fun FineReceiptDto.toFineReceipt(): FineReceipt? {
-    val id = receiptId?.takeIf { it > 0 } ?: return null
-    return FineReceipt(
-        id = id.toString(),
-        number = receiptNumber?.takeIf { it.isNotBlank() } ?: "Receipt $id",
-        amount = amountReceived ?: 0.0,
-        method = paymentMethod?.takeIf { it.isNotBlank() } ?: "Cash",
-        receivedOn = receivedAt?.take(10).orEmpty(),
-        status = status.orEmpty(),
+    suspend fun requestPrintingRefund(
+        requestId: String,
+        refundMethod: String,
+        reason: String,
+        recipientGcashName: String? = null,
+        recipientGcashMobile: String? = null,
+        requestKey: String,
+    ): PrintingRefund = printing.requestPrintingRefund(
+        requestId, refundMethod, reason, recipientGcashName, recipientGcashMobile, requestKey,
     )
+
+    suspend fun cancelPrintingRefund(refundId: String): PrintingRefund = printing.cancelPrintingRefund(refundId)
+
+    suspend fun loadPrintingRefundPdf(refundId: String): ByteArray = printing.loadPrintingRefundPdf(refundId)
+
+    suspend fun loadPrintingRefundProofPng(refundId: String): ByteArray = printing.loadPrintingRefundProofPng(refundId)
+
+    val borrowingHistory get() = lists.borrowingHistory
+    val historyError: String? get() = lists.historyError
+    val fines get() = lists.fines
+    val finesError: String? get() = lists.finesError
+    val fineSummary: FineSummary? get() = lists.fineSummary
+    val fineReceipts get() = lists.fineReceipts
+    val serviceCharges: List<ServiceCharge> get() = lists.serviceCharges
+    val serviceChargesError: String? get() = lists.serviceChargesError
+    val myBooks get() = lists.myBooks
+    val myBooksError: String? get() = lists.myBooksError
+    val historyCursor: PageCursor get() = lists.historyCursor
+    val borrowingSummary: BorrowingSummary? get() = lists.borrowingSummary
+    val fineReceiptsError: String? get() = lists.fineReceiptsError
+    val inLibraryUses get() = lists.inLibraryUses
+    val inLibraryError: String? get() = lists.inLibraryError
+    val librarySchedule: LibrarySchedule? get() = lists.librarySchedule
+    val dashboard: DashboardData? get() = lists.dashboard
+    val dashboardError: String? get() = lists.dashboardError
+    val notifications get() = lists.notifications
+    val notificationsError: String? get() = lists.notificationsError
+    val attendancePass: AttendancePass? get() = lists.attendancePass
+    val clearance: ClearanceStanding? get() = lists.clearance
+    val lostBookPolicy: LostBookPolicy? get() = lists.lostBookPolicy
+    val isClearanceLoading: Boolean get() = lists.isClearanceLoading
+    val clearanceError: String? get() = lists.clearanceError
+
+    /** Preview / demo seed; not used by production API flows. */
+    fun applyPreviewDashboard(data: DashboardData?) = lists.applyPreviewDashboard(data)
+
+    /** Preview / demo seed; not used by production API flows. */
+    fun applyPreviewClearance(standing: ClearanceStanding) = lists.applyPreviewClearance(standing)
+
+    /** Preview / demo seed; not used by production API flows. */
+    fun applyPreviewSchedule(schedule: LibrarySchedule) = lists.applyPreviewSchedule(schedule)
+
+    suspend fun loadInLibraryUses() = lists.loadInLibraryUses()
+
+    /** Loads borrowing history pages 1..[pages], so a refresh after an action keeps the user's place. */
+    suspend fun loadBorrowingHistory(pages: Int = 1) = lists.loadBorrowingHistory(pages)
+
+    /** Appends the next borrowing-history page; no-op on the last page. */
+    suspend fun loadMoreBorrowingHistory() = lists.loadMoreBorrowingHistory()
+
+    /** The borrowed collection; the endpoint is new, so a missing route shows as an error state. */
+    suspend fun loadMyBooks() = lists.loadMyBooks()
+
+    suspend fun loadFines() = lists.loadFines()
+
+    suspend fun loadServiceCharges() = lists.loadServiceCharges()
+
+    suspend fun loadFineReceiptPdf(receiptId: String): ByteArray = lists.loadFineReceiptPdf(receiptId)
+
+    suspend fun loadServiceChargeReceiptPdf(receiptId: Long): ByteArray = lists.loadServiceChargeReceiptPdf(receiptId)
+
+    suspend fun loadServiceChargeReceiptPdf(receiptId: String): ByteArray = lists.loadServiceChargeReceiptPdf(receiptId)
+
+    val paymentOptionsByTarget: Map<PaymentTargetKey, PaymentOptionsState> get() = payments.optionsByTarget
+    val gcashOptionsByTarget: Map<PaymentTargetKey, GcashOptionsState> get() = payments.gcashOptionsByTarget
+    val receiptDeliveries: List<ReceiptDelivery> get() = payments.receiptDeliveries
+    val receiptDeliveriesError: String? get() = payments.receiptDeliveriesError
+    val activePaymentResult: PaymentRecord? get() = payments.activeResult
+
+    /** Preview / demo seed; not used by production API flows. */
+    internal fun applyPreviewPayments(entries: Map<PaymentTargetKey, PaymentOptionsState>) =
+        payments.applyPreviewOptions(entries)
+
+    val transactions: List<PaymentTransaction> get() = payments.transactions
+    val transactionsCursor: PageCursor get() = payments.transactionsCursor
+    val transactionsTotal: Int get() = payments.transactionsTotal
+    val transactionsSummary: TransactionSummary? get() = payments.transactionsSummary
+    val transactionsFilter: TransactionFilter get() = payments.transactionsFilter
+    val transactionsError: String? get() = payments.transactionsError
+
+    suspend fun loadTransactions(
+        filter: TransactionFilter = payments.transactionsFilter,
+        pages: Int = 1,
+        syncFirst: Boolean = false,
+    ) = payments.loadTransactions(filter, pages, syncFirst)
+
+    fun setTransactionsFilter(filter: TransactionFilter) = payments.setTransactionsFilter(filter)
+
+    suspend fun loadMoreTransactions() = payments.loadMoreTransactions()
+
+    /** Preview / demo seed; not used by production API flows. */
+    internal fun applyPreviewTransactions(
+        rows: List<PaymentTransaction>,
+        total: Int = rows.size,
+        filter: TransactionFilter = TransactionFilter(),
+        cursor: PageCursor = PageCursor(1, 1, filter.key),
+    ) = payments.applyPreviewTransactions(rows, total, filter, cursor)
+
+    suspend fun loadPaymentOptions(kind: PaymentKind, targetId: Int) = payments.loadPaymentOptions(kind, targetId)
+
+    suspend fun loadGcashOptions(kind: PaymentKind, targetId: Int): GcashOptions? =
+        payments.loadGcashOptions(kind, targetId)
+
+    suspend fun checkGcashReference(rawReference: String): GcashReferenceCheck =
+        payments.checkGcashReference(rawReference)
+
+    suspend fun submitGcashReceipt(
+        kind: PaymentKind,
+        targetId: Int,
+        gcashReference: String,
+        senderMobile: String? = null,
+        requestKey: String,
+        fileName: String,
+        mimeType: String,
+        bytes: ByteArray,
+    ): GcashSubmission = payments.submitGcashReceipt(
+        kind, targetId, gcashReference, senderMobile, requestKey, fileName, mimeType, bytes,
+    )
+
+    suspend fun readGcashSubmission(submissionId: String): GcashSubmission =
+        payments.readGcashSubmission(submissionId)
+
+    suspend fun cancelGcashSubmission(
+        submissionId: String,
+        kind: PaymentKind? = null,
+        targetId: Int? = null,
+    ): GcashSubmission = payments.cancelGcashSubmission(submissionId, kind, targetId)
+
+    suspend fun mockGcashPay(
+        kind: PaymentKind,
+        targetId: Int,
+        mobileNumber: String,
+        pin: String,
+        requestKey: String,
+    ): MockGcashCheckout = payments.mockGcashPay(kind, targetId, mobileNumber, pin, requestKey)
+
+    suspend fun sendMockGcashToAdmin(
+        checkoutId: String,
+        kind: PaymentKind? = null,
+        targetId: Int? = null,
+    ): Pair<MockGcashCheckout?, String?> = payments.sendMockGcashToAdmin(checkoutId, kind, targetId)
+
+    suspend fun loadMockGcashReceiptPng(checkoutId: String, download: Boolean = true): ByteArray =
+        payments.loadMockGcashReceiptPng(checkoutId, download)
+
+    suspend fun loadGcashQrImage(): ByteArray = payments.loadGcashQrImage()
+
+    suspend fun loadReceiptDeliveries() = payments.loadReceiptDeliveries()
+
+    suspend fun loadReceiptDeliveryProofImage(deliveryId: String): ByteArray =
+        payments.loadReceiptDeliveryProofImage(deliveryId)
+
+    suspend fun syncPayments() = payments.syncPayments()
+
+    suspend fun quotePayment(kind: PaymentKind, targetId: Int, amount: String? = null): PaymentRecord =
+        payments.quotePayment(kind, targetId, amount)
+
+    suspend fun loadRefundOptions(paymentId: String, amount: String? = null): RefundOptions =
+        payments.loadRefundOptions(paymentId, amount)
+
+    suspend fun createRefundRequest(
+        paymentId: String,
+        amount: String,
+        reasonCode: String,
+        reason: String,
+        requestKey: String,
+        expectedTotalCentavos: Long,
+    ): RefundRequest? =
+        payments.createRefundRequest(paymentId, amount, reasonCode, reason, requestKey, expectedTotalCentavos)
+
+    suspend fun withdrawRefundRequest(requestId: String, version: Int): RefundRequest? =
+        payments.withdrawRefundRequest(requestId, version)
+
+    suspend fun checkoutPayment(quoteId: String, requestKey: String): PaymentRecord =
+        payments.checkoutPayment(quoteId, requestKey)
+
+    suspend fun checkOrReadPayment(paymentId: String, allowFallbackRead: Boolean = true): PaymentRecord =
+        payments.checkOrReadPayment(paymentId, allowFallbackRead)
+
+    suspend fun resumePayment(paymentId: String): PaymentRecord = payments.resumePayment(paymentId)
+
+    suspend fun cancelPayment(paymentId: String): PaymentRecord = payments.cancelPayment(paymentId)
+
+    suspend fun loadPaymentRecordPdf(payment: PaymentRecord): ByteArray = payments.loadPaymentRecordPdf(payment)
+
+    suspend fun loadReceiptPdf(target: ReceiptPdfTarget): ByteArray = payments.loadReceiptPdf(target)
+
+    /**
+     * Reloads every balance-dependent list in parallel after a payment reaches `Succeeded` (D-14, PAY-05).
+     * Each list is wrapped in [reloadAfterWrite] so a partial reload failure never turns a settled payment into an error.
+     */
+    suspend fun reloadAfterPaymentSucceeded() = withContext(Dispatchers.IO) {
+        if (!session.isAuthenticated) return@withContext
+        coroutineScope {
+            listOf<suspend () -> Unit>(
+                { reloadAfterWrite { lists.loadFines() } },
+                { reloadAfterWrite { lists.loadServiceCharges() } },
+                { reloadAfterWrite { lists.loadClearance() } },
+                { reloadAfterWrite { printing.loadPrintHistory() } },
+                { reloadAfterWrite { catalog.loadCartState() } },
+            ).map { task -> async { task() } }.awaitAll()
+        }
+        Unit
+    }
+
+    suspend fun loadNotifications() = lists.loadNotifications()
+
+    /** The push check started by the last [refreshStudentData]; it is not awaited there, so tests join it. */
+    internal var pushCheck: Job? = null
+        private set
+
+    // The handler keeps a non-Exception throwable from the FCM-triggered reload from crashing the process.
+    private val pushRefreshScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
+
+    /**
+     * A push arrived while the app is open: reload the list quietly (D-22). Returns at once; a failed reload is left
+     * for the list screen to show on its next load, so nothing escapes into the FCM callback.
+     */
+    fun refreshNotificationsInBackground(): Job = pushRefreshScope.launch {
+        try {
+            lists.loadNotifications()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // tracked() already recorded notificationsError for the signed-in account.
+        }
+    }
+
+    /** The web's dashboard payload (counts and cards); a failure keeps the last data and sets [dashboardError]. */
+    suspend fun loadDashboard() = lists.loadDashboard()
+
+    /** Opening hours and closures; screens hide the schedule while this is null. */
+    suspend fun loadLibrarySchedule() = lists.loadLibrarySchedule()
+
+    suspend fun markNotificationRead(notificationId: String) = lists.markNotificationRead(notificationId)
+
+    suspend fun markAllNotificationsRead() = lists.markAllNotificationsRead()
+
+    suspend fun deleteNotification(notificationId: String) = lists.deleteNotification(notificationId)
+
+    suspend fun clearAllNotifications() = lists.clearAllNotifications()
+
+    suspend fun cancelBorrowRequest(transactionId: String, reason: String? = null) =
+        lists.cancelBorrowRequest(transactionId, reason)
+
+    suspend fun reportLostBook(transactionId: String) = lists.reportLostBook(transactionId)
+
+    suspend fun preflightRenewal(transactionId: String) = lists.preflightRenewal(transactionId)
+
+    suspend fun submitRenewal(transactionId: String, requestKey: String) =
+        lists.submitRenewal(transactionId, requestKey)
+
+    suspend fun reloadAfterRenewal() = lists.reloadAfterRenewal()
+
+    suspend fun loadClearance() = lists.loadClearance()
+
+    suspend fun loadLostBookPolicy() = lists.loadLostBookPolicy()
+
+    suspend fun loadAttendancePass() = lists.loadAttendancePass()
+
+    val cart get() = catalog.cart
+    val books get() = catalog.books
+    val research get() = catalog.research
+    val booksCursor: PageCursor get() = catalog.booksCursor
+    val researchCursor: PageCursor get() = catalog.researchCursor
+
+    /** From `meta.viewer` on the last catalog page; null until the catalog has loaded. */
+    val catalogViewer: CatalogViewer? get() = catalog.catalogViewer
+    val bookCategories get() = catalog.bookCategories
+    val reservations get() = catalog.reservations
+    val reservationsError: String? get() = catalog.reservationsError
+    val borrowingSchedules get() = catalog.borrowingSchedules
+    val borrowingSchedulesError: String? get() = catalog.borrowingSchedulesError
+    val cartOutstandingBalance: Double? get() = catalog.cartOutstandingBalance
+
+    /** Preview / demo seed: pretend every list has a second page. */
+    fun applyPreviewPaging() {
+        catalog.applyPreviewCatalogPaging()
+        lists.applyPreviewHistoryPaging()
+    }
+
+    fun cartLimit(): Int? = catalog.cartLimit()
+
+    fun canAddToCart(): Boolean = catalog.canAddToCart()
+
+    fun isInCart(bookId: String): Boolean = catalog.isInCart(bookId)
+
+    fun addToCart(book: Book): AddToCartResult = catalog.addToCart(book)
+
+    fun removeFromCart(bookId: String) = catalog.removeFromCart(bookId)
+
+    fun clearCart() = catalog.clearCart()
+
+    fun allCartItemsAvailable(): Boolean = catalog.allCartItemsAvailable()
+
+    suspend fun loadBooks(query: String? = null, categoryId: Int? = null) = catalog.loadBooks(query, categoryId)
+
+    /** Appends the next catalog page of the current search; no-op on the last page. */
+    suspend fun loadMoreBooks() = catalog.loadMoreBooks()
+
+    /** Server category list for the catalog filter; keeps the old list if the call fails. */
+    suspend fun loadBookCategories() = catalog.loadBookCategories()
+
+    /** The loaded book, or the server's copy when it is on a page not loaded yet. */
+    suspend fun findOrFetchBook(bookId: String): Book? = catalog.findOrFetchBook(bookId)
+
+    /** The server's record with stock counts and copies, never the cached list copy. */
+    suspend fun fetchBookOverview(bookId: String): Book? = catalog.fetchBookOverview(bookId)
+
+    /** The public catalog record for the details panel; no repository state is written. */
+    suspend fun fetchCatalogDetails(titleId: String): CatalogDetails? = catalog.fetchCatalogDetails(titleId)
+
+    /** The loaded research record, or the server's copy when it is on a page not loaded yet. */
+    suspend fun findOrFetchResearch(researchId: String): Research? = catalog.findOrFetchResearch(researchId)
+
+    suspend fun loadResearch(query: String? = null) = catalog.loadResearch(query)
+
+    /** Appends the next research page of the current search; no-op on the last page. */
+    suspend fun loadMoreResearch() = catalog.loadMoreResearch()
+
+    suspend fun loadCartState(): Double? = catalog.loadCartState()
+
+    /**
+     * Drops cart titles the server already has an active loan or request for; returns how many.
+     * If the check fails for any reason (route not deployed, offline, bad reply) the cart is left as it is.
+     */
+    suspend fun syncCartWithServer(): List<String> = catalog.syncCartWithServer()
+
+    suspend fun loadReservations() = catalog.loadReservations()
+
+    suspend fun loadBorrowingScheduleDates(): BorrowingScheduleDates = catalog.loadBorrowingScheduleDates()
+
+    suspend fun loadBorrowingSchedules() = catalog.loadBorrowingSchedules()
+
+    suspend fun createBorrowingSchedule(
+        titleId: String,
+        pickupDate: String,
+        clientRequestId: String,
+    ): BorrowingSchedule = catalog.createBorrowingSchedule(titleId, pickupDate, clientRequestId)
+
+    suspend fun cancelBorrowingSchedule(scheduleId: String): BorrowingSchedule =
+        catalog.cancelBorrowingSchedule(scheduleId)
+
+    suspend fun submitBorrowCart(): String = catalog.submitBorrowCart()
+
+    suspend fun reserveBook(book: Book) = catalog.reserveBook(book)
+
+    suspend fun cancelReservation(reservationId: String) = catalog.cancelReservation(reservationId)
+
+    /**
+     * Loads every startup list in parallel; a failing list records its own error and never stops the others.
+     * Throws the first failure only when every load failed (for example offline), so a pull-to-refresh can still say so.
+     */
+    suspend fun refreshStudentData() = withContext(Dispatchers.IO) {
+        if (!session.isAuthenticated) return@withContext
+        val accountId = session.accountId
+        val epoch = auth.beginLoad()
+        try {
+            val loads = listOf<suspend () -> Unit>(
+                { catalog.loadBooks() },
+                { catalog.loadResearch() },
+                { lists.loadBorrowingHistory() },
+                { catalog.loadReservations() },
+                { lists.loadFines() },
+                { lists.loadNotifications() },
+                { printing.loadPrintHistory() },
+                { printing.loadPrintReceipts() },
+                { lists.loadLibrarySchedule() },
+                { lists.loadDashboard() },
+                { lists.loadAttendancePass() },
+            )
+            // Not one of the lists and not awaited: a slow FCM register must not hold the loading spinner.
+            pushCheck = push.refreshInBackground()
+            val failures = coroutineScope {
+                loads.map { load -> async { auth.failureOf(load) } }.awaitAll()
+            }.filterNotNull()
+            synchronized(auth.sessionWriteLock) { if (session.isStillSignedInAs(accountId)) auth.lastRefreshFailures = failures.count { (it as? ApiException)?.httpStatus != 404 } }
+            if (failures.size == loads.size) throw failures.first()
+        } finally {
+            auth.endLoad(epoch)
+        }
+    }
+
+    private fun clearFeatureData() {
+        catalog.clear()
+        lists.clear()
+        printing.clear()
+        profileRepository.clear()
+        push.clear()
+        payments.clear()
+    }
 }

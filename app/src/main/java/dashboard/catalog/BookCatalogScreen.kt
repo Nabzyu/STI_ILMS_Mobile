@@ -7,6 +7,9 @@ import com.example.stismartlib.ui.components.LoadMoreFooter
 import com.example.stismartlib.ui.components.rememberLoadMoreState
 import com.composables.icons.lucide.*
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,12 +17,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -28,8 +34,11 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,18 +48,26 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.example.stismartlib.data.models.Book
+import com.example.stismartlib.data.models.FineStatus
 import com.example.stismartlib.data.models.availabilityLabel
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
+import com.example.stismartlib.ui.dashboard.schedule.rememberLibraryOpenStatus
 import com.example.stismartlib.ui.components.ElmsCountBadge
 import com.example.stismartlib.ui.components.ElmsEmptyState
 import com.example.stismartlib.ui.components.ElmsListRow
@@ -61,7 +78,10 @@ import com.example.stismartlib.ui.components.ElmsSectionCard
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalButtonVariant
 import com.example.stismartlib.ui.components.PortalField
+import com.example.stismartlib.ui.components.Shape2Xl
+import com.example.stismartlib.ui.components.ShapeXl
 import com.example.stismartlib.ui.components.StatusBadge
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.dashboard.components.BookCatalogGridTile
 import com.example.stismartlib.ui.dashboard.components.BookCoverPlaceholder
 import com.example.stismartlib.ui.dashboard.components.CatalogViewMode
@@ -74,7 +94,8 @@ import kotlinx.coroutines.delay
 @Composable
 fun BookCatalogScreen(
     onBookClick: (String) -> Unit,
-    onCartClick: () -> Unit
+    onCartClick: () -> Unit,
+    onScheduleClick: (String) -> Unit = {},
 ) {
     val repository = rememberLibraryRepository()
     val loadMore = rememberLoadMoreState()
@@ -93,16 +114,37 @@ fun BookCatalogScreen(
     var refreshError by remember { mutableStateOf<String?>(null) }
     var reloadToken by remember { mutableStateOf(0) }
 
-    LaunchedEffect(searchQuery, reloadToken) {
+    LaunchedEffect(Unit) {
+        if (repository.bookCategories.isEmpty()) runCatching { repository.loadBookCategories() }
+    }
+    // Refresh on every entry: a cached balance would keep blocking scheduling after a fine is paid.
+    // loadCartState rethrows cancellation and returns null on failure, leaving the old value.
+    LaunchedEffect(Unit) { repository.loadCartState() }
+
+    val openStatus = rememberLibraryOpenStatus(repository.librarySchedule)
+    val libraryClosed = openStatus.closed
+    val unpaidFinesTotal = repository.fines
+        .filter { it.paymentStatus == FineStatus.UNPAID }
+        .sumOf { it.amount }
+    val hasUnpaidFines = hasUnpaidSchedulingBalance(
+        cartOutstandingBalance = repository.cartOutstandingBalance,
+        clearanceTotalOutstanding = repository.clearance?.totalOutstanding,
+        unpaidFinesTotal = unpaidFinesTotal,
+    )
+    val schedulingEnabled = !libraryClosed && !hasUnpaidFines
+    // A server category filters on the server, so pages not loaded yet are included.
+    val categoryId = repository.bookCategories.firstOrNull { it.name == category }?.id
+
+    LaunchedEffect(searchQuery, categoryId, reloadToken) {
         // Coming back to the same search keeps the pages already loaded with Load more.
-        if (reloadToken == 0 && repository.booksCursor.isLoadedFor(searchQuery.ifBlank { null })) {
+        if (reloadToken == 0 && repository.booksCursor.isLoadedFor(searchQuery.ifBlank { null }, categoryId)) {
             loading = false
             return@LaunchedEffect
         }
         loading = true
         loadError = null
         delay(300)
-        runCatching { repository.loadBooks(searchQuery.ifBlank { null }) }
+        runCatching { repository.loadBooks(searchQuery.ifBlank { null }, categoryId) }
             .onFailure { error ->
                 if (repository.books.isEmpty()) {
                     loadError = userFacingMessage(error, "Unable to load the catalog.")
@@ -111,9 +153,10 @@ fun BookCatalogScreen(
         loading = false
     }
 
-    val categories = listOf("All") + repository.books.map { it.category }.distinct()
+    val categories = listOf("All") + repository.bookCategories.map { it.name }
+        .ifEmpty { repository.books.map { it.category }.distinct() }
     val visible = repository.books.filter { book ->
-        val matchesCategory = category == "All" || book.category == category
+        val matchesCategory = category == "All" || categoryId != null || book.category == category
         val matchesAvailability = when (availabilityFilter) {
             "Available" -> book.availableCopies > 0
             "Unavailable" -> book.availableCopies == 0
@@ -130,7 +173,7 @@ fun BookCatalogScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         ElmsPullRefresh(
             onRefresh = {
-                repository.loadBooks(searchQuery.ifBlank { null })
+                repository.loadBooks(searchQuery.ifBlank { null }, categoryId)
             },
             onRefreshError = { refreshError = it },
         ) {
@@ -144,6 +187,9 @@ fun BookCatalogScreen(
                 ) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         BookCatalogHeader()
+                    }
+                    if (libraryClosed) {
+                        item(span = { GridItemSpan(maxLineSpan) }) { CatalogClosedBanner(openStatus.reason) }
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         PortalField(
@@ -214,7 +260,9 @@ fun BookCatalogScreen(
                         else -> items(visible, key = { it.id }) { book ->
                             BookCatalogGridTile(
                                 book = book,
-                                onClick = { onBookClick(book.id) }
+                                onClick = { onBookClick(book.id) },
+                                schedulingEnabled = schedulingEnabled,
+                                onScheduleClick = onScheduleClick,
                             )
                         }
                     }
@@ -229,6 +277,9 @@ fun BookCatalogScreen(
                     verticalArrangement = Arrangement.spacedBy(listSpacing)
                 ) {
                     item { BookCatalogHeader() }
+                    if (libraryClosed) {
+                        item { CatalogClosedBanner(openStatus.reason) }
+                    }
                     item {
                         PortalField(
                             label = "",
@@ -301,14 +352,36 @@ fun BookCatalogScreen(
                                         BookCoverPlaceholder(
                                             title = book.title,
                                             color = Color(book.coverColor),
-                                            modifier = Modifier.size(52.dp)
+                                            modifier = Modifier.size(52.dp),
+                                            imageUrl = book.coverImageUrl
                                         )
                                     },
                                     trailing = {
-                                        StatusBadge(
-                                            label = if (book.availableCopies > 0) "Available" else "Reserved",
-                                            warning = book.availableCopies == 0
-                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                        ) {
+                                            StatusBadge(
+                                                label = if (book.availableCopies > 0) "Available" else "Reserved",
+                                                warning = book.availableCopies == 0
+                                            )
+                                            if (book.totalCopies > 0) {
+                                                IconButton(
+                                                    onClick = { onScheduleClick(book.id) },
+                                                    enabled = schedulingEnabled,
+                                                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Lucide.CalendarDays,
+                                                        contentDescription = "Schedule borrowing for ${book.title}",
+                                                        tint = linkInk().copy(
+                                                            alpha = if (schedulingEnabled) 1f else 0.38f,
+                                                        ),
+                                                        modifier = Modifier.size(20.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
                                 )
                             }
@@ -344,6 +417,16 @@ fun BookCatalogScreen(
             )
         }
     }
+}
+
+/** The web's BookCatalog notice while the library is closed. */
+@Composable
+private fun CatalogClosedBanner(reason: String?) {
+    ElmsBanner(
+        tone = ElmsBannerTone.Warning,
+        message = "The library is currently closed (${reason.orEmpty()}). " +
+            "You can browse the catalog, but borrowing, reservations, and scheduling are disabled until the library reopens.",
+    )
 }
 
 @Composable
@@ -400,28 +483,206 @@ private fun BookCatalogAvailabilityFilters(
     }
 }
 
+internal fun filterCatalogCategories(categories: List<String>, query: String): List<String> {
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return categories
+    return categories.filter { it.contains(trimmed, ignoreCase = true) }
+}
+
 @Composable
 private fun BookCatalogCategoryFilters(
     categories: List<String>,
     selected: String,
     onCategoryChange: (String) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    var pickerOpen by remember { mutableStateOf(false) }
+    val isFiltered = selected != "All"
+    val displayLabel = if (isFiltered) selected else "All categories (${(categories.size - 1).coerceAtLeast(0)})"
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             "Category",
             style = EyebrowStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            categories.forEach { item ->
-                ElmsPillTab(
-                    label = item,
-                    selected = selected == item,
-                    onClick = { onCategoryChange(item) }
+            modifier = Modifier
+                .fillMaxWidth()
+                .sizeIn(minHeight = 48.dp)
+                .clip(ShapeXl)
+                .background(MaterialTheme.colorScheme.surface)
+                .border(
+                    width = 1.dp,
+                    color = if (isFiltered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    shape = ShapeXl,
                 )
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = "Choose book category",
+                    onClick = { pickerOpen = true },
+                )
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Lucide.BookOpen,
+                contentDescription = null,
+                tint = if (isFiltered) linkInk() else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = displayLabel,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = if (isFiltered) FontWeight.SemiBold else FontWeight.Medium,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (isFiltered) {
+                IconButton(
+                    onClick = { onCategoryChange("All") },
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        imageVector = Lucide.X,
+                        contentDescription = "Clear category filter",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            Icon(
+                imageVector = Lucide.ChevronDown,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+    }
+
+    if (pickerOpen) {
+        CategoryPickerDialog(
+            categories = categories,
+            selected = selected,
+            onSelect = { chosen ->
+                onCategoryChange(chosen)
+                pickerOpen = false
+            },
+            onDismiss = { pickerOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun CategoryPickerDialog(
+    categories: List<String>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var filterQuery by remember { mutableStateOf("") }
+    val matching = remember(categories, filterQuery) {
+        filterCatalogCategories(categories, filterQuery)
+    }
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(0.92f)
+                .fillMaxHeight(0.75f),
+            shape = Shape2Xl,
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 4.dp,
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Select category",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = "${matching.size} options",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                    ) {
+                        Icon(
+                            imageVector = Lucide.X,
+                            contentDescription = "Close category selector",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+                PortalField(
+                    label = "",
+                    value = filterQuery,
+                    onValueChange = { filterQuery = it },
+                    placeholder = "Search categories…",
+                    leadingIcon = Lucide.Search,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                if (matching.isEmpty()) {
+                    ElmsEmptyState(
+                        title = "No matching categories",
+                        description = "Try a shorter keyword.",
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        items(matching, key = { it }) { item ->
+                            val isSelected = item == selected
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .sizeIn(minHeight = 48.dp)
+                                    .clip(ShapeXl)
+                                    .background(
+                                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                                        else Color.Transparent
+                                    )
+                                    .clickable(role = Role.Button) { onSelect(item) }
+                                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Text(
+                                    text = if (item == "All") "All categories" else item,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                    fontSize = 14.sp,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Lucide.Check,
+                                        contentDescription = "Selected",
+                                        tint = linkInk(),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                        }
+                    }
+                }
             }
         }
     }
@@ -466,7 +727,8 @@ fun BookListItem(
                 BookCoverPlaceholder(
                     title = book.title,
                     color = Color(book.coverColor),
-                    modifier = Modifier.size(52.dp)
+                    modifier = Modifier.size(52.dp),
+                    imageUrl = book.coverImageUrl
                 )
             }
         )
@@ -479,7 +741,7 @@ fun BookListItem(
                 modifier = Modifier.weight(1f)
             )
             PortalButton(
-                text = if (book.availableCopies > 0) "Borrow" else "Reserve",
+                text = if (book.availableCopies > 0) "Add to list" else "Reserve",
                 onClick = onClick,
                 modifier = Modifier.weight(1f)
             )

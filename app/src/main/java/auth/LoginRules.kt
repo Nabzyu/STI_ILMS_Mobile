@@ -10,13 +10,22 @@ fun normalizeSchoolId(raw: String): String = raw.trim().uppercase()
 fun loginSchoolIdError(raw: String): String? {
     val normalized = normalizeSchoolId(raw)
     return when {
-        normalized.isEmpty() -> "School ID is required."
-        !SchoolIdPattern.matches(normalized) -> "Enter a valid STI school ID."
+        normalized.isEmpty() -> "Student ID or Employee ID is required."
+        !SchoolIdPattern.matches(normalized) -> "Enter a valid STI Student ID or Employee ID."
         else -> null
     }
 }
 
 fun isValidLoginCode(code: String): Boolean = LoginCodePattern.matches(code)
+
+/** The web DeviceSwitchPrompt's words (D-13). */
+object DeviceSwitchCopy {
+    const val TITLE = "This account is signed in on another device."
+    const val MESSAGE = "Switching will sign out the other device. Cancel to leave it signed in."
+    const val CONFIRM = "Switch to this device"
+    const val CONFIRM_BUSY = "Switching…"
+    const val CANCEL = "Cancel"
+}
 
 /** Server rule for a new password: 8+ characters, at most 72 UTF-8 bytes, and a matching confirmation. */
 fun newPasswordError(password: String, confirmation: String): String? = when {

@@ -33,43 +33,47 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import com.example.stismartlib.data.LoginChallenge
-import com.example.stismartlib.data.LoginOutcome
+import com.example.stismartlib.data.models.LoginChallenge
+import com.example.stismartlib.data.models.LoginOutcome
 import com.example.stismartlib.data.rememberLibraryRepository
 import com.example.stismartlib.navigation.Screen
+import com.example.stismartlib.navigation.homeRouteFor
 import com.example.stismartlib.network.ApiException
+import com.example.stismartlib.ui.components.AppDialog
+import com.example.stismartlib.ui.components.AppDialogType
 import com.example.stismartlib.ui.components.ElmsBanner
 import com.example.stismartlib.ui.components.ElmsBannerTone
 import com.example.stismartlib.ui.components.PortalButton
 import com.example.stismartlib.ui.components.PortalField
 import com.example.stismartlib.ui.components.PortalScreen
 import com.example.stismartlib.ui.components.StiMark
+import com.example.stismartlib.ui.components.linkInk
 import com.example.stismartlib.ui.feedback.sessionEndedMessage
 import com.example.stismartlib.ui.feedback.userFacingMessage
-import com.example.stismartlib.ui.theme.ElmsCyan
 import com.example.stismartlib.ui.theme.EyebrowStyle
+import com.example.stismartlib.ui.theme.StiBrandBlue
+import com.example.stismartlib.ui.theme.webPalette
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Student and Faculty sign-in: school ID and password, then a code emailed to their school email.
- * Librarian and staff accounts use the website for now (parked on `archive/librarian-sign-in`).
+ * Only Student and Faculty accounts may use the app; every other account uses the library website.
  * [previewChallenge] opens the code step directly, for previews only.
  */
 @Composable
 fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallenge? = null) {
     val repository = rememberLibraryRepository()
-    val scope = rememberCoroutineScope()
+    // Navigation after sign-in must resume on the main thread: Compose UI tests replace the composition dispatcher (no-op in production).
+    val scope = rememberCoroutineScope { Dispatchers.Main.immediate }
     // Saved across rotation and process death: the ID and code step, never the password.
     var schoolId by rememberSaveable { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -84,6 +88,8 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
     var codeError by remember { mutableStateOf<String?>(null) }
     var isResending by remember { mutableStateOf(false) }
     var resendSecondsLeft by rememberSaveable { mutableIntStateOf(previewChallenge?.resendAfterSeconds ?: 0) }
+    // In memory only: a single-use token that expires in about 2 minutes.
+    var pendingSwitchToken by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         repository.consumeSessionEndReason()?.let { notice = sessionEndedMessage(it) }
@@ -102,12 +108,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
 
     fun goToWorkspace() {
         password = ""
-        val destination = if (repository.session.userType.isStaff) {
-            Screen.StaffHome.route
-        } else {
-            Screen.Dashboard.create(repository.session.userType)
-        }
-        navController.navigate(destination) {
+        navController.navigate(homeRouteFor(repository.session)) {
             popUpTo(Screen.Login.route) { inclusive = true }
         }
     }
@@ -123,6 +124,40 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
     BackHandler(enabled = challenge != null && !isSubmitting && !isResending) { leaveCodeStep() }
 
     val activeChallenge = challenge
+
+    AppDialog(
+        visible = pendingSwitchToken != null,
+        onDismiss = {
+            if (isSubmitting) return@AppDialog
+            // The code or password step is used up either way, so cancelling goes back to the first step.
+            pendingSwitchToken = null
+            leaveCodeStep()
+        },
+        type = AppDialogType.CONFIRM,
+        title = DeviceSwitchCopy.TITLE,
+        message = DeviceSwitchCopy.MESSAGE,
+        confirmText = if (isSubmitting) DeviceSwitchCopy.CONFIRM_BUSY else DeviceSwitchCopy.CONFIRM,
+        dismissText = DeviceSwitchCopy.CANCEL,
+        onConfirm = {
+            if (isSubmitting) return@AppDialog
+            val token = pendingSwitchToken ?: return@AppDialog
+            // The token stays set so the dialog stays open with the busy label until the switch ends.
+            isSubmitting = true
+            scope.launch {
+                try {
+                    repository.switchDevice(schoolId, token)
+                    goToWorkspace()
+                } catch (error: Exception) {
+                    if (error is CancellationException) throw error
+                    leaveCodeStep()
+                    banner = userFacingMessage(error, "Sign-in could not be completed. Please try again.")
+                } finally {
+                    pendingSwitchToken = null
+                    isSubmitting = false
+                }
+            }
+        },
+    )
 
     PortalScreen {
     Column(
@@ -140,7 +175,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                 else -> "WELCOME BACK"
             },
             style = EyebrowStyle,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = linkInk()
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -149,7 +184,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                 else -> "Sign in"
             },
             style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.webPalette.headerText
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
@@ -158,7 +193,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                     "We sent a six-digit code to ${activeChallenge.emailHint}. " +
                         "It expires in ${(activeChallenge.expiresInSeconds / 60).coerceAtLeast(1)} minutes."
                 else ->
-                    "For students and faculty. Use your school ID and password, then enter the code sent to your school email."
+                    "For students and faculty. Use your Student ID or Employee ID and password, then enter the code sent to your school email."
             },
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
             fontSize = 14.sp,
@@ -191,8 +226,10 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                     notice = null
                     scope.launch {
                         try {
-                            repository.verifyLoginCode(schoolId, activeChallenge.challengeId, code)
-                            goToWorkspace()
+                            when (val outcome = repository.verifyLoginCode(schoolId, activeChallenge.challengeId, code)) {
+                                is LoginOutcome.DeviceSwitchRequired -> pendingSwitchToken = outcome.switchToken
+                                else -> goToWorkspace()
+                            }
                         } catch (error: ApiException) {
                             code = ""
                             val message = userFacingMessage(error, "The code could not be verified.")
@@ -231,12 +268,12 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
             )
         } else {
         PortalField(
-            label = "School ID",
+            label = "User ID",
             value = schoolId,
             onValueChange = { value ->
                 schoolId = value.filter { it.isLetterOrDigit() || it in "._-" }.take(50)
             },
-            placeholder = "Enter your Student or Faculty ID",
+            placeholder = "Enter your Student ID or Employee ID",
             leadingIcon = Lucide.IdCard,
             error = schoolIdError
         )
@@ -280,7 +317,11 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
             Checkbox(
                 checked = showPassword,
                 onCheckedChange = { showPassword = it },
-                colors = CheckboxDefaults.colors(checkedColor = ElmsCyan, uncheckedColor = ElmsCyan)
+                colors = CheckboxDefaults.colors(
+                    checkedColor = StiBrandBlue,
+                    checkmarkColor = androidx.compose.ui.graphics.Color.White,
+                    uncheckedColor = MaterialTheme.webPalette.borderStrong,
+                )
             )
             Text(
                 "Show password",
@@ -308,6 +349,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                     try {
                         when (val outcome = repository.login(normalized, password)) {
                             is LoginOutcome.SignedIn -> goToWorkspace()
+                            is LoginOutcome.DeviceSwitchRequired -> pendingSwitchToken = outcome.switchToken
                             is LoginOutcome.CodeRequired -> {
                                 password = ""
                                 code = ""
@@ -318,7 +360,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                             }
                         }
                     } catch (error: ApiException) {
-                        banner = userFacingMessage(error, "Invalid school ID or password.")
+                        banner = userFacingMessage(error, "Invalid Student ID / Employee ID or password.")
                         schoolIdError = error.fieldErrors["school_id"]
                         passwordError = error.fieldErrors["password"]
                     } catch (error: Exception) {
@@ -338,7 +380,7 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             Text(
                 text = "Forgot password?",
-                color = ElmsCyan,
+                color = linkInk(),
                 fontWeight = FontWeight.Bold,
                 textDecoration = TextDecoration.Underline,
                 fontSize = 14.sp,
@@ -350,32 +392,13 @@ fun LoginScreen(navController: NavHostController, previewChallenge: LoginChallen
                     .padding(vertical = 12.dp)
             )
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = "Librarians and library staff: please use the library website.",
-            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-            fontSize = 14.sp,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 4.dp)
-        )
         Spacer(modifier = Modifier.height(4.dp))
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Text(
-                text = buildAnnotatedString {
-                    append("New student? ")
-                    withStyle(
-                        SpanStyle(
-                            fontWeight = FontWeight.Black,
-                            textDecoration = TextDecoration.Underline,
-                            color = ElmsCyan
-                        )
-                    ) {
-                        append("Activate your account")
-                    }
-                },
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                text = "Activate your account",
+                color = linkInk(),
+                fontWeight = FontWeight.Black,
+                textDecoration = TextDecoration.Underline,
                 fontSize = 14.sp,
                 modifier = Modifier
                     .sizeIn(minHeight = 48.dp)
